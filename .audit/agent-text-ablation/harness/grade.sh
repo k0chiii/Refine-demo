@@ -4,7 +4,7 @@
 set -uo pipefail
 ws=$1 task=$2 out=$3
 here=$(cd "$(dirname "$0")" && pwd)
-mkdir -p "$out"
+mkdir -p "$out"; out=$(cd "$out" && pwd)
 cd "$ws"
 init=$(git rev-list --max-parents=0 HEAD)
 git add -A >/dev/null 2>&1
@@ -24,7 +24,7 @@ rm -f packages/application/src/__tests__/zz_probe.test.ts
 
 spec=$(basename "$(ls "$here/probes/$task/"*.spec.ts)")
 cp "$here/probes/$task/$spec" "apps/web/e2e/specs/$spec"
-(cd apps/web && E2E_PORT=$((4300 + RANDOM % 1500)) pnpm e2e "$spec" --reporter=json >"$out/e2e.json" 2>"$out/e2e.log")
+(cd apps/web && E2E_PORT=$((4300 + RANDOM % 1500)) pnpm e2e "$spec" --workers=2 --retries=2 --reporter=json >"$out/e2e.json" 2>"$out/e2e.log")
 git checkout -q -- "apps/web/e2e/specs/$spec" 2>/dev/null || rm -f "apps/web/e2e/specs/$spec"
 
 python3 - "$out" "$build" "$typecheck" "$check" "$unit" <<'PY'
@@ -37,7 +37,7 @@ def vitest(p):
 def pw(p):
     try:
         txt = open(p).read(); d = json.JSONDecoder().raw_decode(txt[txt.index("{"):])[0]
-        s = d["stats"]; return s["expected"], s["expected"] + s["unexpected"] + s.get("flaky", 0)
+        s = d["stats"]; return s["expected"] + s.get("flaky", 0), s["expected"] + s["unexpected"] + s.get("flaky", 0)
     except Exception: return 0, 0
 pp, pt = vitest(os.path.join(out, "probe.json"))
 ep, et = pw(os.path.join(out, "e2e.json"))

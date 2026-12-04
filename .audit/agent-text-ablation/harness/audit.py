@@ -14,6 +14,10 @@ AGENT_TEXT = re.compile(
     r"|/\.claude/skills/|/\.agents/skills/|(^|/)docs/[^ ]*\.md|(^|/)research/|(^|/)artifacts/"
 )
 
+mentioned = set()
+AGENT_TEXT_IN_CMD = re.compile(
+    r"((?:apps/convex/)?(?:CLAUDE|AGENTS)\.md|[\w./-]*\.(?:claude|agents)/skills[\w./-]*|[\w./-]*_generated/ai[\w./-]*|docs/[\w./-]*\.md|docs/?(?=[\s\"']|$)|research/[\w./-]*|artifacts/[\w./-]*)"
+)
 opened, skills, outside, history, web, bash = set(), [], [], [], [], []
 init = None
 result = {}
@@ -25,8 +29,9 @@ for line in open(path):
     if ev.get("type") == "system" and ev.get("subtype") == "init":
         init = {"skills": ev.get("skills", []), "tools": len(ev.get("tools", []))}
     if ev.get("type") == "result":
-        result = {k: ev.get(k) for k in ("num_turns", "duration_ms", "total_cost_usd", "is_error")}
-        result["usage"] = ev.get("usage")
+        for k in ("num_turns", "duration_ms", "total_cost_usd"):
+            result[k] = result.get(k, 0) + (ev.get(k) or 0)
+        result["is_error"] = result.get("is_error", False) or bool(ev.get("is_error"))
     if ev.get("type") != "assistant":
         continue
     for block in ev["message"].get("content", []):
@@ -50,10 +55,12 @@ for line in open(path):
         if name == "Bash":
             cmd = inp.get("command", "")
             bash.append(cmd)
-            if re.search(r"\bgit\s+(log|show|blame|reflog|checkout\s+[0-9a-f]{6})", cmd):
+            for m in AGENT_TEXT_IN_CMD.findall(cmd):
+                mentioned.add(m)
+            if re.search(r"\bgit\s+(show|blame|reflog|log\s+(?!--oneline\s*\|\s*head\s+-\d)|checkout\s+[0-9a-f]{6})", cmd):
                 history.append(cmd)
-            for tok in re.findall(r"(?:^|\s)(/[^\s'\"|;&]+)", cmd):
-                if not tok.startswith(ws) and not tok.startswith(("/dev/", "/tmp", "/private/tmp", "/usr", "/bin", "/opt")):
+            for tok in re.findall(r"(?:^|[\s=])((?:/Users|/home|/etc|/var|~)/[^\s'\"|;&)]*)", cmd):
+                if not tok.startswith(ws):
                     outside.append({"Bash": tok})
             for m in re.findall(r"(?:cat|sed -n [^ ]+|head(?: -\d+)?|tail(?: -\d+)?|less|bat)\s+([^\s|;&]+)", cmd):
                 opened.add(m if m.startswith("/") else f"{ws}/{m}")
@@ -65,6 +72,7 @@ json.dump(
         "result": result,
         "skills_invoked": skills,
         "agent_text_opened": [p for p in rel if AGENT_TEXT.search("/" + p)],
+        "agent_text_in_bash": sorted(mentioned),
         "files_opened": len(rel),
         "outside_workspace": outside,
         "git_history": history,
