@@ -56,9 +56,65 @@ export default defineConfig({
       typeAware: true,
       typeCheck: true,
     },
-    rules: {
-      // 依存の向きは tsconfig/ESLint ではなく package.json の dependencies で強制する
-    },
+    rules: {},
+    overrides: [
+      {
+        files: ["packages/domain/src/**"],
+        rules: {
+          "no-restricted-imports": [
+            "error",
+            {
+              patterns: [
+                {
+                  group: ["@mf100/*", "convex", "convex/*", "**/apps/**", "**/application/**"],
+                  message: "domain は他の層・Convex に依存しない（apps → application → domain）",
+                },
+              ],
+            },
+          ],
+        },
+      },
+      {
+        files: ["packages/application/src/**"],
+        rules: {
+          "no-restricted-imports": [
+            "error",
+            {
+              patterns: [
+                {
+                  group: ["@mf100/*", "!@mf100/domain", "convex", "convex/*", "**/apps/**"],
+                  message: "application は domain だけに依存する（apps → application → domain）",
+                },
+              ],
+            },
+          ],
+        },
+      },
+      {
+        files: ["apps/web/e2e/specs/**"],
+        rules: {
+          "no-restricted-imports": [
+            "error",
+            {
+              paths: [
+                {
+                  name: "@playwright/test",
+                  importNames: ["test", "expect"],
+                  message: "spec は ../support/app の test / expect を使う（画面の部品は app.ts に集める）",
+                },
+              ],
+            },
+          ],
+          "no-restricted-properties": [
+            "error",
+            {
+              property: "waitForTimeout",
+              message: "固定の待ちは使わない。expect の自動の待ち・expect.poll・app.settle() を使う",
+            },
+          ],
+        },
+      },
+    ],
   },
   test: {
     coverage: {
