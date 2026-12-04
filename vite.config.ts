@@ -32,9 +32,6 @@ export default defineConfig({
       // `npx convex dev` が再生成する。lint と同じく整形対象にしない
       "apps/convex/convex/_generated/**",
       "apps/api/worker-configuration.d.ts",
-      // `npx convex ai-files install` が置くベンダー文書。プロジェクトの整形規則で書き換えない
-      "apps/convex/.agents/**",
-      "apps/convex/.claude/**",
       // Claude Code の作業用ワークツリー（リポジトリの複製）
       ".claude/**",
       "research/**",
@@ -100,7 +97,8 @@ export default defineConfig({
                 {
                   name: "@playwright/test",
                   importNames: ["test", "expect"],
-                  message: "spec は ../support/app の test / expect を使う（画面の部品は app.ts に集める）",
+                  message:
+                    "spec は ../support/app の test / expect を使う（画面の部品は app.ts に集める）",
                 },
               ],
             },
@@ -109,7 +107,8 @@ export default defineConfig({
             "error",
             {
               property: "waitForTimeout",
-              message: "固定の待ちは使わない。expect の自動の待ち・expect.poll・app.settle() を使う",
+              message:
+                "固定の待ちは使わない。expect の自動の待ち・expect.poll・app.settle() を使う",
             },
           ],
         },

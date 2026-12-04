@@ -1,5 +1,5 @@
 # CI: 変更ごとに、手元で回しているのと同じ確認を走らせる（CLAUDE.md: pnpm check / pnpm test / pnpm typecheck）。
-# 方針は docs/TESTING_AGENT_POLICY.md、時間の内訳は docs/CI_CD.md。
+# 方針は docs/TEST_PLAN.md、時間の内訳は docs/CI_CD.md。
 # - verify-* : 整形・lint、型、単体テスト、codegen 差分を並列。集約ジョブ verify が必須チェック用。
 # - PR の単体は pnpm test。main / 手動は pnpm test:coverage（成果物）。
 # - e2e-smoke（PR）: 各ジョブ内でデモ版をビルドしてから @smoke と PWA。
