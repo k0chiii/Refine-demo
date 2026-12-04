@@ -103,7 +103,9 @@ export async function streamPlayback(
   const response = await fetch(`${api.url}/${uid}/token`, {
     method: "POST",
     headers: { ...api.headers, "Content-Type": "application/json" },
-    body: JSON.stringify({ exp: Math.floor(Date.now() / 1000) + 60 }),
+    body: JSON.stringify({
+      exp: Math.floor(Temporal.Now.instant().add({ seconds: 60 }).epochMilliseconds / 1000),
+    }),
   });
   const tokenResult = (await response.json()) as { result?: { token?: string } };
   const token = tokenResult.result?.token;

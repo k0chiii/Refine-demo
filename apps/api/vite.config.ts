@@ -18,5 +18,7 @@ export default defineConfig({
     name: "api",
     include: ["src/**/*.test.ts"],
     environment: "node",
+    // Workers は compatibility_flags の temporal で Temporal を持つ。Node 22 では V8 の実装をフラグで有効にする（polyfill は入れない）
+    execArgv: ["--harmony-temporal"],
   },
 });

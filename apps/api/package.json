@@ -25,9 +25,9 @@
     "jose": "6.2.12"
   },
   "devDependencies": {
-    "@cloudflare/vite-plugin": "^1.64.0",
-    "typescript": "5.9.3",
+    "@cloudflare/vite-plugin": "^1.72.0",
+    "typescript": "6.0.3",
     "vite-plus": "1.2.0",
-    "wrangler": "^4.151.3"
+    "wrangler": "^4.171.0"
   }
 }
