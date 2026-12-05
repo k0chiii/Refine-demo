@@ -48,7 +48,8 @@ async function precache() {
           }
         }
       }
-      await cache.add(new Request(p, { cache: "reload" }));
+      // /assets/* はハッシュ付きで中身が変わらない（immutable）。画面がすでに取ったものはブラウザのキャッシュから写し、取り直さない
+      await cache.add(new Request(p, { cache: p.startsWith("/assets/") ? "default" : "reload" }));
     }),
   );
 }
