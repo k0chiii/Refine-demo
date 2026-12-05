@@ -511,7 +511,9 @@ export function SubmitDialog({
               >
                 <M3eIcon name="upload_file" />
                 <span>
-                  {input.noun ? `${input.noun} をここに置くか、` : "ここにファイルを置くか、"}
+                  {input.noun
+                    ? `${input.noun} をここにドロップするか、`
+                    : "ここにファイルをドロップするか、"}
                 </span>
                 <label className="file-drop__pick">
                   選択
@@ -579,7 +581,7 @@ export function SubmitDialog({
                 placeholder={
                   isFirst
                     ? "意識したこと・この表現にした理由など"
-                    : "どこを変えたか・なぜ変えたか・この表現にした理由など"
+                    : "どこを変更したか・なぜ変更したか・この表現にした理由など"
                 }
               />
             </Field>

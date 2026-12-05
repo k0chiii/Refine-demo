@@ -59,7 +59,7 @@ export function ImportDialog({
           {
             line: 0,
             message:
-              "ファイルを読み込めませんでした。CSV か、この画面で書き出した JSON かを確かめてください。",
+              "ファイルを読み込めませんでした。CSV か、この画面で書き出した JSON かを確認してください。",
           },
         ],
         duplicates: [],

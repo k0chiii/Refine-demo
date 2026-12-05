@@ -37,19 +37,19 @@ const messages: Record<string, string> = {
   comment_invalid_resolution_transition: "このコメントの状態からは変更できません",
   comment_reply_not_allowed: "受付が終わった版には返信できません。制作者は採否だけ記録できます。",
   social_profile_invalid:
-    "SNS アカウントの内容を確かめてください。ユーザー名は各サービスの規則に合わせ、アイコンは画像を選びます。",
+    "SNS アカウントの内容を確認してください。ユーザー名は各サービスの規則に合わせ、アイコンは画像を選びます。",
   social_profile_limit: "SNS アカウントはこれ以上登録できません",
   work_import_invalid: "取り込めない行があります。確認の表で理由を見て、CSV を直してください。",
   work_invalid: "制作物の内容を確認してください。名称・区分・制作者・校了者は必須です。",
   social_profile_in_use:
     "この SNS アカウントは制作物に割り当てられているため削除できません。先に割り当てを外してください。",
   team_invalid:
-    "局・担当の内容を確かめてください。名前は 40 文字まで、担当は局の下に作ります。使われている局・担当は種類を変えられません。",
+    "局・担当の内容を確認してください。名前は 40 文字まで、担当は局の下に作成します。使われている局・担当は種類を変更できません。",
   team_duplicate: "同じ局の中に同じ名前があります。別の名前にしてください",
   team_in_use: "制作物が使っている、または担当がある局は削除できません",
   team_not_found: "選んだ局・担当が見つかりません。画面を更新してから選び直してください",
   group_invalid:
-    "グループの内容を確かめてください。名前は 30 文字まで（「@」は使えません）、所属する人は 100 人までです。",
+    "グループの内容を確認してください。名前は 30 文字まで（「@」は使えません）、所属する人は 100 人までです。",
   group_duplicate: "同じ名前のグループがあります。別の名前にしてください",
   group_not_found: "選んだグループが見つかりません。画面を更新してから選び直してください",
   mention_too_many: "一度にメンションできるのは 10 人までです",
@@ -97,16 +97,16 @@ const messages: Record<string, string> = {
     "投稿の内容と添付する画像が対応していません。画像をそろえ直してから提出してください。",
   document_format_mismatch:
     "この制作物の下書きとは形式が違うため保存できません。制作物に合ったエディタで開いてください。",
-  notation_rule_invalid: "ルールの内容を確かめてください",
+  notation_rule_invalid: "ルールの内容を確認してください",
   notation_not_manager: "このカテゴリのルールを編集・承認する権限がありません",
   notation_category_invalid:
-    "カテゴリの設定を確かめてください。存在しない継承元や、継承の循環があります。",
+    "カテゴリの設定を確認してください。存在しない継承元や、継承の循環があります。",
   notation_proposal_closed: "この提案はもう処理されています",
   idempotency_conflict: "同じ操作はもう処理されています",
   push_subscription_invalid:
     "この端末への通知を設定できませんでした。ブラウザを更新してやり直してください。",
   notification_prefs_invalid: "通知の設定を保存できませんでした。もう一度お試しください。",
-  comment_file_invalid: "添付を確かめてください。1 つのコメントに付けられるのは 10 件までです。",
+  comment_file_invalid: "添付を確認してください。1 つのコメントに付けられるのは 10 件までです。",
   comment_file_not_found: "この添付は見つかりません。",
   comment_file_not_ready:
     "まだ添付できないファイルがあります。アップロードが終わってから投稿してください。",
@@ -169,7 +169,7 @@ function withDetails(code: string, details: unknown): string | null {
   if (code === "mention_not_allowed" && typeof d.groupId === "string")
     return "メンションしたグループが見つかりません。画面を更新してから選び直してください";
   if (code === "group_invalid" && d.reason === "limit")
-    return `グループはこれ以上作れません${typeof d.max === "number" ? `（${d.max} まで）` : ""}`;
+    return `グループはこれ以上作成できません${typeof d.max === "number" ? `（${d.max} まで）` : ""}`;
   if (code === "team_invalid" && d.reason === "limit")
     return `局・担当はこれ以上登録できません${typeof d.max === "number" ? `（${d.max} まで）` : ""}`;
   if (code === "comment_invalid_resolution_transition" && typeof d.from === "string") {
@@ -189,7 +189,7 @@ function withDetails(code: string, details: unknown): string | null {
   }
   if (code === "notation_rule_invalid" && Array.isArray(d.errors) && d.errors.length > 0) {
     const list = d.errors.filter((e): e is string => typeof e === "string").slice(0, 3);
-    if (list.length) return `ルールの内容を確かめてください: ${list.join("、")}`;
+    if (list.length) return `ルールの内容を確認してください: ${list.join("、")}`;
   }
   return null;
 }
@@ -212,7 +212,7 @@ function workInvalidMessage(details: unknown): string | null {
   const name = typeof d.field === "string" ? label[d.field] : undefined;
   if (!name) return null;
   if (d.reason === "too_many")
-    return `${name}は ${max ?? 1} つまでです。選び直してください（あとから変えられます）`;
+    return `${name}は ${max ?? 1} つまでです。選び直してください（あとから変更できます）`;
   if (d.reason === "required")
     return d.field === "creatorIds"
       ? "制作者を 1 人以上選んでください"

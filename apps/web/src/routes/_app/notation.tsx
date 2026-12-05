@@ -224,7 +224,7 @@ function Notation() {
             <div className="row notation__filters">
               <Field label="カテゴリ" className="notation__cat">
                 <Select
-                  aria-label="カテゴリで絞り込み"
+                  aria-label="カテゴリのフィルター"
                   value={cat || "all"}
                   onChange={(e) => setCat(e.target.value === "all" ? "" : e.target.value)}
                 >
@@ -236,7 +236,7 @@ function Notation() {
                   ))}
                 </Select>
               </Field>
-              <M3eFilterChipSet aria-label="絞り込み">
+              <M3eFilterChipSet aria-label="フィルター">
                 <M3eFilterChip selected={onlyThisYear} onClick={() => setOnlyThisYear((x) => !x)}>
                   MF100 に適用
                 </M3eFilterChip>

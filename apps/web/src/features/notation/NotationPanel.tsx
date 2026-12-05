@@ -199,7 +199,7 @@ export function NotationPanel({
       {!readOnly && fixable.length > 1 ? (
         <M3eButton variant="tonal" onClick={fixAll}>
           <M3eIcon slot="icon" name="auto_fix_high" />
-          まとめて修正（{fixable.length} 件）
+          一括修正（{fixable.length} 件）
         </M3eButton>
       ) : null}
       {lastFix ? (

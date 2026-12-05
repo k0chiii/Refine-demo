@@ -57,7 +57,7 @@ export function VersionsTab({
               slot="icon"
               name={work.work.mediaType === "sns" ? "post_add" : "edit_document"}
             />
-            {work.work.mediaType === "sns" ? "投稿を作る" : "文章を書く"}
+            {work.work.mediaType === "sns" ? "投稿を作成" : "文章を書く"}
           </M3eButton>
         </div>
       ) : null}

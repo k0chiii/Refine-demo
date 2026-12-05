@@ -741,7 +741,7 @@ export function InfoTab({
           </p>
           <UserPicker
             label="校正者"
-            hint="グループを選ぶと、所属する人をまとめて加えます"
+            hint="グループを選ぶと、所属する人を一括で加えます"
             groups
             value={reviewerIds}
             onChange={setReviewerIds}

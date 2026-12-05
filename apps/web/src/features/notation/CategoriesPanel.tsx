@@ -148,7 +148,7 @@ function CategoryDialog({
       <span slot="header">{isNew ? "カテゴリを追加" : `${category.code} ${category.name}`}</span>
       <div className="dialog-body">
         {isNew ? (
-          <Field label="コード" required hint="例: F（英字と数字。あとから変えられません）">
+          <Field label="コード" required hint="例: F（英字と数字。あとから変更できません）">
             <TextInput
               value={form.code}
               onChange={(e) => setForm((f) => ({ ...f, code: e.target.value.toUpperCase() }))}
@@ -178,7 +178,7 @@ function CategoryDialog({
           hint={
             book.canAssignManagers
               ? "カンマ区切り。例: A1, A2, A3"
-              : "継承を変えられるのはシステム管理者だけです"
+              : "継承を変更できるのはシステム管理者だけです"
           }
           {...(parentError ? { error: parentError } : {})}
         >
