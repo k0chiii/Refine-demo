@@ -8,6 +8,8 @@ import { fnv1a } from "./ruleset.ts";
  * - API キーはサーバーだけが持つ。キーが無ければ機能ごと無効（画面にも出さない理由を返す）
  * - 機密区分で使えるかを決める（既定: 非公開・取扱注意は送らない）。制度上の判断は設定で変えられるポリシー
  * - 結果は候補だけ。ルールやコメントを AI が自動で作ったり変えたりしない
+ * 例外: コメントの性質の判定（comment/nature.ts）は押さなくても投稿のあとに自動で送る。既定は無効（COMMENT_NATURE_AI_ENABLED）で、
+ * 送るのは本文だけ、取扱注意は allowRestricted に依らず送らず（mayAutoClassifyWork）、変えるのは未判定の性質だけ。
  */
 export interface AiPolicy {
   /** API キーがあり、運用で有効にしている */

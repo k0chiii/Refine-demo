@@ -1,5 +1,6 @@
 import type { ApprovalEvent } from "../approval/ApprovalPolicy.ts";
 import type { CommentEvent, CommentThread } from "../comment/CommentThread.ts";
+import { natureOf } from "../comment/nature.ts";
 import { teamPath, type Team } from "../org/team.ts";
 import { revisionLabel, type Revision } from "../revision/Revision.ts";
 import { toJstDate } from "../shared/deadline.ts";
@@ -11,7 +12,7 @@ import type { Work, WorkLifecycle } from "./Work.ts";
  * 数え方:
  * - 版の数は void でない通常版（0版は数えない）。初回提出は void でない最初の版（0版を含む）の提出時刻。
  * - 校了日は、今校了している制作物の最後の校了（例外校了を含む）の時刻。再開中・未校了は null。
- * - コメントは人の投稿だけ（自動校正の指摘・持ち越しで作られた写しは数えない）。void の版のコメントも数えない。
+ * - コメントは人の投稿だけ（自動校正の指摘・持ち越しで作られた写し・メッセージ（あいさつなど。comment/nature.ts）は数えない）。void の版のコメントも数えない。
  * - 不採用・持ち越しの数は今の採否。理由は最後の採否記録の理由を「 / 」でつなぐ。
  */
 export interface WorkStatsRow {
@@ -88,7 +89,8 @@ export function computeWorkStats(input: WorkStatsInput): WorkStatsRow {
     ({ thread }) =>
       liveIds.has(thread.revisionId) &&
       isHumanComment(thread) &&
-      thread.carriedFromThreadId === undefined,
+      thread.carriedFromThreadId === undefined &&
+      natureOf(thread) !== "note",
   );
   const perRevision = [...live]
     .sort((a, b) => (a.kind === b.kind ? a.sequence - b.sequence : a.kind === "rough" ? -1 : 1))

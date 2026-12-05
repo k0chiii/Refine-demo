@@ -6,11 +6,13 @@ import {
   COMMENT_UNREAD_TRACKED_SINCE,
   type CommentBodyFormat,
   type CommentFileView,
+  type CommentNaturePolicy,
   type CommentThread,
   type DecisionAction,
   decideThread as decideThreadDomain,
   deriveThreadActivity,
   DomainError,
+  initialNature,
   initialThreadActivity,
   isAccepting,
   isThreadUnread,
@@ -87,6 +89,8 @@ export interface PostCommentInput {
   mentions?: string[];
   /** 添付（prepareCommentFiles で準備し、Hono で検証済みになった自分の添付。上限 10。本文が空でも添付があれば投稿できる） */
   fileIds?: string[];
+  /** 性質を決める段の設定（省略で既定）。書く人は性質を選ばない（comment/nature.ts） */
+  naturePolicy?: CommentNaturePolicy;
 }
 
 /** 本文の無いコメント・返信（添付だけ）の通知や一覧に出す代わりの文 */
@@ -102,6 +106,8 @@ export async function postComment(
   ctx: AppContext,
   principal: Principal,
   input: PostCommentInput,
+  /** onCreated: スレッドを作ったときだけ呼ぶ（同じ requestId の再送では呼ばない） */
+  options: { onCreated?: (thread: CommentThread) => Promise<void> } = {},
 ): Promise<CommentThread> {
   const revision = await ctx.revisions.findById(input.revisionId);
   if (!revision) throw new DomainError("forbidden", { revisionId: input.revisionId });
@@ -170,6 +176,8 @@ export async function postComment(
       if (mentions.length) data.mentions = mentions;
       if (checked.groupIds.length) data.mentionGroupIds = checked.groupIds;
       if (attach.ids.length) data.fileIds = attach.ids;
+      // 性質は保存する本文・添付・メンションだけから決める（種別は見ない）
+      Object.assign(data, initialNature(data, input.naturePolicy));
       const thread = await ctx.threads.insert(data);
       await attachCommentFiles(ctx, attach.files, { threadId: thread.id, revisionId: revision.id });
       await ctx.threads.appendEvent({
@@ -203,6 +211,7 @@ export async function postComment(
         revisionId: revision.id,
         threadId: thread.id,
       });
+      await options.onCreated?.(thread);
       return thread;
     },
   );
@@ -773,6 +782,9 @@ export async function carryForwardThread(
   if (!isAccepting(target))
     throw new DomainError("comment_carry_target_not_accepting", { targetRevisionId: target.id });
   assertThreadNotDeleted(source);
+  // 一覧（listCarryCandidates）に出るものだけ。メッセージ・決着した相談は ID を指定しても持ち越さない
+  if (!source.carriedToThreadId && !isCarryCandidate(source))
+    throw new DomainError("comment_not_carry_candidate", { threadId: source.id });
   const now = ctx.clock.now();
   const plan = planCarryForward(source, target.id, now);
   const created = await ctx.threads.insert(plan.target);

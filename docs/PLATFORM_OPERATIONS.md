@@ -23,19 +23,20 @@ staging は専用 Convex/Worker/R2/Queue/Workflow/フロントエンド origin �
 
 秘密は Wrangler/Convex の環境設定だけに保存し、Git や PR 本文に書かない。
 
-| 設定先           | 名前                                                                                    | 用途                                                                             |
-| ---------------- | --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| Worker と Convex | `PROCESSING_SECRET`（32 文字以上）                                                      | ジョブの照会・採用を行うサービス境界                                             |
-| Convex           | `PROCESSING_ENABLED=true`                                                               | ジョブ作成の許可                                                                 |
-| Convex           | `PROCESSING_CAPABILITIES=image,video-frame,stream,web-snapshot,container-preview,figma` | 実際に接続できた処理だけを列挙。未設定なら UI/作成とも無効                       |
-| Convex           | `PROCESSING_ALLOW_RESTRICTED=true`                                                      | 非公開制作物の処理を明示許可する場合だけ                                         |
-| Worker           | `FIGMA_ACCESS_TOKEN`                                                                    | Figma の read-only API。利用者の操作で取り込み                                   |
-| Worker           | `SNAPSHOT_ALLOWED_HOSTS`                                                                | 収集を許可する公開 HTTPS host の完全一致リスト。自組織で管理する公開 host に限定 |
-| Worker           | `STREAM_ACCOUNT_ID`, `STREAM_API_TOKEN`                                                 | 専用 Stream account と必要最小権限の API token                                   |
-| Worker と Convex | `WORKERS_AI_SECRET`（32 文字以上）                                                      | Workers AI の private endpoint                                                   |
-| Convex           | `AI_PROVIDER=workers-ai`, `WORKERS_AI_URL=https://<worker>/internal/ai/proofread`       | Workers AI provider を選ぶ場合                                                   |
-| Convex           | `AI_MODEL=@cf/meta/llama-3.3-70b-instruct-fp8-fast`                                     | Worker の `WORKERS_AI_MODEL` と一致させる                                        |
-| Convex           | `RULE_EMBEDDINGS_ENABLED=true`                                                          | ルール本文の埋め込み送信と意味検索を有効化                                       |
+| 設定先           | 名前                                                                                    | 用途                                                                                                                                     |
+| ---------------- | --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Worker と Convex | `PROCESSING_SECRET`（32 文字以上）                                                      | ジョブの照会・採用を行うサービス境界                                                                                                     |
+| Convex           | `PROCESSING_ENABLED=true`                                                               | ジョブ作成の許可                                                                                                                         |
+| Convex           | `PROCESSING_CAPABILITIES=image,video-frame,stream,web-snapshot,container-preview,figma` | 実際に接続できた処理だけを列挙。未設定なら UI/作成とも無効                                                                               |
+| Convex           | `PROCESSING_ALLOW_RESTRICTED=true`                                                      | 非公開制作物の処理を明示許可する場合だけ                                                                                                 |
+| Worker           | `FIGMA_ACCESS_TOKEN`                                                                    | Figma の read-only API。利用者の操作で取り込み                                                                                           |
+| Worker           | `SNAPSHOT_ALLOWED_HOSTS`                                                                | 収集を許可する公開 HTTPS host の完全一致リスト。自組織で管理する公開 host に限定                                                         |
+| Worker           | `STREAM_ACCOUNT_ID`, `STREAM_API_TOKEN`                                                 | 専用 Stream account と必要最小権限の API token                                                                                           |
+| Worker と Convex | `WORKERS_AI_SECRET`（32 文字以上）                                                      | Workers AI の private endpoint                                                                                                           |
+| Convex           | `AI_PROVIDER=workers-ai`, `WORKERS_AI_URL=https://<worker>/internal/ai/proofread`       | Workers AI provider を選ぶ場合                                                                                                           |
+| Convex           | `AI_MODEL=@cf/meta/llama-3.3-70b-instruct-fp8-fast`                                     | Worker の `WORKERS_AI_MODEL` と一致させる                                                                                                |
+| Convex           | `RULE_EMBEDDINGS_ENABLED=true`                                                          | ルール本文の埋め込み送信と意味検索を有効化                                                                                               |
+| Convex           | `COMMENT_NATURE_AI_ENABLED=true`                                                        | コメントの性質の自動判定（本文だけを送る。既定は無効）。判定は偽のモデルでしか試験していないので、有効にする前に実際のコメントで評価する |
 
 AI Gateway/Access/既存 upload/cleanup の秘密については [PLATFORM_IMPLEMENTATION.md](PLATFORM_IMPLEMENTATION.md) と [RECOVERY.md](RECOVERY.md) を参照。通常の同期 AI は本文・候補を保存しない。Workflow は利用者の一時保存同意が必要で、保存原稿の版を参照し、候補を本人にだけ最大 1 時間表示する。削除 cron は 5 分間隔。外部提供元の保持方針は別途確認する。
 

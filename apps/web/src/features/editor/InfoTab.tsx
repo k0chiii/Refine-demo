@@ -101,8 +101,8 @@ export function InfoTab({
     (a) => a.state === "responded" || a.state === "excused",
   ).length;
   const pendingChecks = checks.filter((c) => c.state === "pending").length;
-  // 人の未対応のコメント（自動校正は校了を止めないので別に数える）
-  const blocking = Math.max(0, (candidate?.unresolvedCount ?? 0) - (candidate?.openBotCount ?? 0));
+  // 校了を止める未対応の指摘（サーバーの校了の判定と同じ数え方。相談・メッセージ・自動校正は入らない）
+  const blocking = candidate?.openFindingCount ?? 0;
   const lifecycleTargets: Array<"active" | "on_hold" | "cancelled"> =
     w.lifecycle === "active"
       ? ["on_hold", "cancelled"]
@@ -602,7 +602,13 @@ export function InfoTab({
           ) : null}
           {blocking > 0 ? (
             <div className="alert--warn alert">
-              <span>未対応のコメントが {blocking} 件あります。理由なしでは校了できません。</span>
+              <span>未対応の指摘が {blocking} 件あります。理由なしでは校了できません。</span>
+            </div>
+          ) : null}
+          {/* 規則・AI が指摘から外したもの（校了を止めない）。誤りが無いか校了者が見られるように件数を出す */}
+          {candidate && candidate.autoExcludedCount > 0 ? (
+            <div className="alert--info alert" data-testid="finalize-auto-excluded">
+              <span>自動判定で指摘から除外 {candidate.autoExcludedCount} 件</span>
             </div>
           ) : null}
           {candidate && candidate.openBotCount > 0 ? (

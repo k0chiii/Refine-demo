@@ -27,6 +27,26 @@ test.describe("校了", { tag: "@core" }, () => {
     await expectFinalizedForCreator(app);
   });
 
+  test("あいさつだけのコメント（メッセージ）は校了を止めず、理由なしで校了できる", async ({
+    app,
+  }) => {
+    const { workPath, revisionPath } = await submitFirstRevision(app);
+    await reviewerComments(app, revisionPath, "おつかれさまです！ありがとうございます✨");
+
+    await app.signInAs("mock-nogiku-approver");
+    await app.go(workPath);
+    await app.pdfReady();
+    await app.drawer("情報");
+    await app.btn("校了を宣言").click();
+    const dialog = app.dialog();
+    await expect(dialog.locator(".alert--warn")).toHaveCount(0);
+    // 自動判定で指摘から外れたものの件数は、校了の前に見える
+    await expect(dialog.getByTestId("finalize-auto-excluded")).toBeVisible();
+    await dialog.locator("m3e-button", { hasText: "校了を確定する" }).click();
+    await expect(dialog).toHaveCount(0, { timeout: 15_000 });
+    await expectFinalizedForCreator(app);
+  });
+
   test("未解決のコメントが残っていると理由なしでは校了できず、例外校了の理由を書けば校了できる", async ({
     app,
   }) => {

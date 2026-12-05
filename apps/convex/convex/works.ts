@@ -18,10 +18,12 @@ import {
   approvalProgressOf,
   approvalSetupOf,
   approversOf,
+  countThreads,
   isAccepting,
   isAllowed,
   isGrantActive,
   revisionLabel,
+  type ThreadCounts,
   workTeamIdsOf,
   type Principal,
   type Work,
@@ -235,8 +237,7 @@ export const get = query({
         ...revisions.map((r) => r.submittedBy),
         ...approvals.map((a) => a.actorId),
       ]);
-      const openCounts = new Map<string, number>();
-      const openBotCounts = new Map<string, number>();
+      const counts = new Map<string, ThreadCounts>();
       const pendingChecks = new Map<string, string[]>();
       // 版ごとの読み取りは互いに独立なので並べて待つ（版の数だけ順番に往復しない）
       await Promise.all(
@@ -249,24 +250,7 @@ export const get = query({
             r.id,
             checks.filter((c) => c.state === "pending").map((c) => c.label),
           );
-          // 自動校正の未確認（校了時に確認メモを求める。校了は止めない）
-          openBotCounts.set(
-            r.id,
-            threads.filter(
-              (t) =>
-                t.origin?.kind === "bot" &&
-                (t.resolution === "open" || t.resolution === "acknowledged"),
-            ).length,
-          );
-          openCounts.set(
-            r.id,
-            threads.filter(
-              (t) =>
-                t.resolution === "open" ||
-                t.resolution === "acknowledged" ||
-                t.resolution === "accepted",
-            ).length,
-          );
+          counts.set(r.id, countThreads(threads));
         }),
       );
       // 既定で開く版（受付中、無ければ最新の有効な版）の添付の要約。校正画面は版 → 添付の順に 2 回の問い合わせを待ってからファイルを
@@ -320,8 +304,12 @@ export const get = query({
           ...r,
           label: revisionLabel(r),
           submitter: users.get(r.submittedBy),
-          unresolvedCount: openCounts.get(r.id) ?? 0,
-          openBotCount: openBotCounts.get(r.id) ?? 0,
+          /** 校了を止める未対応の指摘（校了の判定と同じ数え方。相談・メッセージは入らない） */
+          openFindingCount: counts.get(r.id)?.openFindings ?? 0,
+          /** 自動校正の未確認（校了のときに確認メモを求める。校了は止めない） */
+          openBotCount: counts.get(r.id)?.bot ?? 0,
+          /** 自動判定（規則・AI）で指摘から外れたもの。校了の前に校了者に見せる */
+          autoExcludedCount: counts.get(r.id)?.autoExcluded ?? 0,
           pendingChecks: pendingChecks.get(r.id) ?? [],
         })),
         acceptingRevisionId: revisions.find(isAccepting)?.id ?? null,

@@ -12,6 +12,7 @@ import {
   isReviewableArtifact,
   isWebLiveArtifact,
   type MediaType,
+  countThreads,
   formatVideoSpan,
   pickCompareArtifact,
   textRangeAnchor,
@@ -778,9 +779,8 @@ export function Editor({
     });
   const revision = data?.revision ?? null;
   const can = data?.can ?? null;
-  const resolvedCount = allThreads.filter(isClosed).length;
-  const botCount = allThreads.filter((t) => t.origin && !isClosed(t)).length;
-  const openCount = allThreads.length - resolvedCount;
+  // 件数はサーバーと同じ数え方（メッセージは未解決の件数に入れない。comment/threadCounts.ts）
+  const { resolved: resolvedCount, bot: botCount, open: openCount } = countThreads(allThreads);
   const overlayThreads: OverlayThread[] = marksHidden
     ? []
     : threads
