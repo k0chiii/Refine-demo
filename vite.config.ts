@@ -32,6 +32,8 @@ export default defineConfig({
       // `npx convex dev` が再生成する。lint と同じく整形対象にしない
       "apps/convex/convex/_generated/**",
       "apps/api/worker-configuration.d.ts",
+      // `node scripts/ui-strings.mjs` が作り直す。整形すると --check が落ちる
+      "docs/UI_STRINGS.md",
       // `npx convex ai-files install` が置くベンダー文書。プロジェクトの整形規則で書き換えない
       "apps/convex/.agents/**",
       "apps/convex/.claude/**",
