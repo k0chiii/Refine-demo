@@ -9,6 +9,8 @@ test.describe("次の版への持ち越し", { tag: "@core" }, () => {
   }) => {
     const { revisionPath } = await submitFirstRevision(app);
     await reviewerComments(app, revisionPath, "凡例の文字が小さく、印刷時に読めません。");
+    // あいさつだけのコメント（メッセージ）は持ち越しの候補に出ない
+    await app.freeComment("おつかれさまです！");
 
     await app.signInAs("mock-nogiku-creator");
     await app.go(revisionPath);
@@ -18,6 +20,7 @@ test.describe("次の版への持ち越し", { tag: "@core" }, () => {
 
     const carry = page.locator('[aria-label="前版の未解決コメント"]');
     await expect(carry).toContainText("凡例の文字が小さく");
+    await expect(carry).not.toContainText("おつかれさま");
     const before = await app.threads().count();
     await carry.locator("m3e-button", { hasText: "この版へ持ち越す" }).first().click();
     await expect(app.threads()).toHaveCount(before + 1);
