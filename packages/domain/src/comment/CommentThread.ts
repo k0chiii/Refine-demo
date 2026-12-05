@@ -123,7 +123,7 @@ export function decideThread(
 
 /** 校了をブロックする「未対応の重大な指摘」か。閾値はポリシーで差し替え可能（D6）。 */
 export function isBlockingForApproval(
-  thread: CommentThread,
+  thread: Pick<CommentThread, "kind" | "nature" | "origin" | "severity" | "resolution">,
   blockingSeverities: readonly Severity[],
 ): boolean {
   if (!natureRules[natureOf(thread)].canBlockFinalization) return false;

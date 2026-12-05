@@ -22,7 +22,9 @@ const closed: readonly string[] = ["rejected", "deferred", "resolved"];
 
 /** スレッドの一覧から件数を数える。削除されたものは数えない */
 export function countThreads(
-  threads: readonly CommentThread[],
+  threads: ReadonlyArray<
+    Pick<CommentThread, "kind" | "nature" | "origin" | "severity" | "resolution" | "deletedAt">
+  >,
   blockingSeverities: readonly Severity[] = defaultApprovalPolicy.blockingSeverities,
 ): ThreadCounts {
   const c: ThreadCounts = {
