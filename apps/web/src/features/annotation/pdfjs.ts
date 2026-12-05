@@ -13,17 +13,26 @@ pdfjs.GlobalWorkerOptions.workerSrc = new URL(
 
 export { pdfjs };
 
+let sharedWorker: pdfjs.PDFWorker | null = null;
+
 /**
- * 文字・フォントのデータの置き場（自前配信。SW が版をまたいで残す）。
+ * PDF.js に文書を開かせるときの共通の指定。
+ * - 文字・フォントのデータの置き場（自前配信。SW が版をまたいで残す）
+ * - ワーカーは 1 つを使い回す。指定しないと PDF.js は文書ごとに Worker を作り、閉じると止めるので、制作物を開くたびに
+ *   ワーカー（約 1MB）の読み込み・評価と初期化のやり取りが走っていた。渡した Worker は、文書を閉じても PDF.js が止めない
  * 範囲取得の単位（rangeChunkSize）は PDF.js の既定（64KB）のまま: 平らなページ木の PDF では全ページの定義を一斉に要求し、
  * 大きい単位だと要求のたびに余分なバイトを運ぶ（256KB にして計測したところ、1 ページ目までの時間は同じで転送量だけ増えた）
  */
-export const pdfDocumentParams = {
-  cMapUrl: `${import.meta.env.BASE_URL}pdfjs/cmaps/`,
-  cMapPacked: true,
-  standardFontDataUrl: `${import.meta.env.BASE_URL}pdfjs/standard_fonts/`,
-  useSystemFonts: true,
-} as const;
+export function pdfDocumentParams() {
+  if (!sharedWorker || sharedWorker.destroyed) sharedWorker = new pdfjs.PDFWorker();
+  return {
+    cMapUrl: `${import.meta.env.BASE_URL}pdfjs/cmaps/`,
+    cMapPacked: true,
+    standardFontDataUrl: `${import.meta.env.BASE_URL}pdfjs/standard_fonts/`,
+    useSystemFonts: true,
+    worker: sharedWorker,
+  };
+}
 
 /** 届いた分を PDF.js に渡す前にまとめる大きさ・間隔（ネットワークの細かい断片を 1 つずつワーカーに送らない） */
 const FLUSH_BYTES = 128 * 1024;
@@ -55,7 +64,7 @@ export async function openPdfFromDownload(
     const blob = download.completed ?? (await download.blob);
     return pdfjs.getDocument({
       data: new Uint8Array(await blob.arrayBuffer()),
-      ...pdfDocumentParams,
+      ...pdfDocumentParams(),
     });
   };
   await download.ready;
@@ -92,7 +101,7 @@ export async function openPdfFromDownload(
   if (!sub) return whole();
 
   transport = new ArtifactRangeTransport(download, download.total, concat(sub.initial), onError);
-  return pdfjs.getDocument({ range: transport, ...pdfDocumentParams });
+  return pdfjs.getDocument({ range: transport, ...pdfDocumentParams() });
 }
 
 /** PDF.js の PDFDataRangeTransport: 離れた範囲の要求を、添付の範囲取得（または受け取り済みの分）で満たす */
