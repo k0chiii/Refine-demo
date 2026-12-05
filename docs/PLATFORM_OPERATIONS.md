@@ -36,6 +36,7 @@ staging は専用 Convex/Worker/R2/Queue/Workflow/フロントエンド origin �
 | Convex           | `AI_PROVIDER=workers-ai`, `WORKERS_AI_URL=https://<worker>/internal/ai/proofread`       | Workers AI provider を選ぶ場合                                                   |
 | Convex           | `AI_MODEL=@cf/meta/llama-3.3-70b-instruct-fp8-fast`                                     | Worker の `WORKERS_AI_MODEL` と一致させる                                        |
 | Convex           | `RULE_EMBEDDINGS_ENABLED=true`                                                          | ルール本文の埋め込み送信と意味検索を有効化                                       |
+| Convex           | `COMMENT_NATURE_AI_ENABLED=true`                                                        | コメントの性質の自動判定（本文だけを送る。既定は無効）                           |
 
 AI Gateway/Access/既存 upload/cleanup の秘密については [PLATFORM_IMPLEMENTATION.md](PLATFORM_IMPLEMENTATION.md) と [RECOVERY.md](RECOVERY.md) を参照。通常の同期 AI は本文・候補を保存しない。Workflow は利用者の一時保存同意が必要で、保存原稿の版を参照し、候補を本人にだけ最大 1 時間表示する。削除 cron は 5 分間隔。外部提供元の保持方針は別途確認する。
 
