@@ -121,7 +121,7 @@ export function ThreadCard({
                     : index}
             </M3eButton>
           ) : null}
-          {canDecide && !closed ? (
+          {canDecide && t.can.decide && !closed ? (
             <M3eIconButton
               aria-label="解決済みにする"
               size="extra-small"

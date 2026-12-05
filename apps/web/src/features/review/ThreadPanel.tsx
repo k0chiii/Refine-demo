@@ -7,7 +7,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { webViewportLabel } from "@/features/annotation/webBridge";
 import { buildTimeline, type TimelineItem } from "./timeline";
 import { formatJstShort, formatJstTime } from "@/lib/format";
-import { resolutionLabel } from "@/lib/labels";
+import { natureLabel, resolutionLabel } from "@/lib/labels";
 import { scrollBehavior } from "@/lib/motion";
 import { useAction } from "@/lib/useAction";
 import { useWindowClass } from "@/lib/useMedia";
@@ -35,6 +35,12 @@ type Mode = null | "rejected" | "deferred" | "assign" | "edit";
 /** 採否の確定ボタン（動詞）と理由欄の見出し */
 const decisionAction = { rejected: "不採用にする", deferred: "次版へ持ち越す" } as const;
 const decisionLabel = { rejected: "不採用の", deferred: "持ち越しの" } as const;
+/** 性質の変更の操作（今の性質のものは出さない） */
+const natureMenu = [
+  { nature: "finding", icon: "rate_review", label: "指摘に変更" },
+  { nature: "discussion", icon: "forum", label: "相談に変更" },
+  { nature: "note", icon: "chat", label: "メッセージに変更" },
+] as const;
 
 type ThreadEvent = NonNullable<FunctionReturnType<typeof api.comments.events>>["events"][number];
 
@@ -129,7 +135,14 @@ export function ThreadPanel({
   // 訂正の入力欄に読み込む本文（Markdown）。平文のコメントは記号を打ち消して Markdown にする
   const editInitial = t.bodyFormat === "markdown" ? t.body : plainToMarkdown(t.body);
   const menuId = `tm-${t.id}`;
-  const hasMenu = canDecide || canEdit || t.can.delete;
+  // 採否の操作はサーバーが返すスレッドごとの可否に従う（メッセージは採否の対象外）
+  const decidable = canDecide && t.can.decide;
+  const natureChoices = t.can.changeNature ? natureMenu.filter((n) => n.nature !== t.nature) : [];
+  const setNature = useMutation(api.commentNature.setNature);
+  const doSetNature = useAction(async (nature: (typeof natureMenu)[number]["nature"]) => {
+    await setNature({ threadId: t.id as Id<"commentThreads">, nature });
+  });
+  const hasMenu = canDecide || canEdit || t.can.delete || natureChoices.length > 0;
   const [confirmDelete, setConfirmDelete] = useState(false);
   const doDelete = useAction(async () => {
     await onDelete();
@@ -138,7 +151,7 @@ export function ThreadPanel({
   const toggleReaction = useMutation(api.comments.toggleReaction);
   const [sheetOpen, setSheetOpen] = useState(false);
   const actions: ActionSheetItem[] = [
-    ...(canDecide && !closed
+    ...(decidable && !closed
       ? [
           { icon: "block", label: "不採用にする", onSelect: () => openMode("rejected") },
           { icon: "move_down", label: "次版へ持ち越す", onSelect: () => openMode("deferred") },
@@ -147,6 +160,11 @@ export function ThreadPanel({
     ...(canDecide
       ? [{ icon: "person_pin", label: "担当者を指定", onSelect: () => openMode("assign") }]
       : []),
+    ...natureChoices.map((n) => ({
+      icon: n.icon,
+      label: n.label,
+      onSelect: () => void doSetNature.run(n.nature),
+    })),
     ...(canEdit && t.authorId === meId
       ? [{ icon: "edit", label: "訂正", onSelect: () => openMode("edit", editInitial) }]
       : []),
@@ -278,7 +296,7 @@ export function ThreadPanel({
           <span className="thread-panel__title">コメント{index ? ` ${index}` : ""}</span>
         )}
         <span className="spacer" />
-        {canDecide && !closed ? (
+        {decidable && !closed ? (
           <M3eIconButton
             aria-label="解決済みにする"
             size="extra-small"
@@ -372,7 +390,7 @@ export function ThreadPanel({
             <div className="thread__form">
               <M3eFormField variant="outlined" hideSubscript="always" className="thread__field">
                 <label slot="label" htmlFor={`${t.id}-${mode}`}>
-                  {`${decisionLabel[mode]}理由（必須）`}
+                  {`${decisionLabel[mode]}理由（${t.reasonRequired ? "必須" : "任意"}）`}
                 </label>
                 <textarea
                   id={`${t.id}-${mode}`}
@@ -383,7 +401,12 @@ export function ThreadPanel({
                   onChange={(e) => setText(e.target.value)}
                   onKeyDown={(e) => {
                     if (e.key === "Escape") setMode(null);
-                    if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && text.trim()) void submit();
+                    if (
+                      e.key === "Enter" &&
+                      (e.metaKey || e.ctrlKey) &&
+                      (text.trim() || !t.reasonRequired)
+                    )
+                      void submit();
                   }}
                 />
               </M3eFormField>
@@ -394,7 +417,7 @@ export function ThreadPanel({
                 </M3eButton>
                 <M3eButton
                   variant="filled"
-                  disabled={pending === true || !text.trim()}
+                  disabled={pending === true || (t.reasonRequired && !text.trim())}
                   onClick={() => void submit()}
                 >
                   {decisionAction[mode]}
@@ -505,13 +528,13 @@ export function ThreadPanel({
       ) : null}
       {hasMenu && !compact ? (
         <M3eMenu id={menuId} positionX="before">
-          {canDecide && !closed ? (
+          {decidable && !closed ? (
             <M3eMenuItem onClick={() => openMode("rejected")}>
               <M3eIcon slot="icon" name="block" />
               不採用にする
             </M3eMenuItem>
           ) : null}
-          {canDecide && !closed ? (
+          {decidable && !closed ? (
             <M3eMenuItem onClick={() => openMode("deferred")}>
               <M3eIcon slot="icon" name="move_down" />
               次版へ持ち越す
@@ -529,6 +552,12 @@ export function ThreadPanel({
               訂正
             </M3eMenuItem>
           ) : null}
+          {natureChoices.map((n) => (
+            <M3eMenuItem key={n.nature} onClick={() => void doSetNature.run(n.nature)}>
+              <M3eIcon slot="icon" name={n.icon} />
+              {n.label}
+            </M3eMenuItem>
+          ))}
           {t.can.delete ? (
             <M3eMenuItem onClick={() => setConfirmDelete(true)}>
               <M3eIcon slot="icon" name="delete" />
@@ -689,7 +718,9 @@ function TimelineRow({
             ? "本文を訂正（原文）"
             : e.eventType === "carried_forward"
               ? "次版へ持ち越し"
-              : e.eventType}
+              : e.eventType === "nature_changed"
+                ? `${natureLabel[String(p.to ?? "")] ?? "性質"}に変更`
+                : e.eventType}
       <span className="thread__time">{` ・ ${e.actor?.name ?? ""}・${formatJstShort(e.createdAt)}`}</span>
       {e.eventType === "edited" ? (
         <CommentBody
