@@ -115,7 +115,39 @@ const limiter = new RateLimiter(components.rateLimiter, {
   aiUser: { kind: "token bucket", rate: 6, period: MINUTE, capacity: 2 },
   aiWork: { kind: "token bucket", rate: 12, period: MINUTE, capacity: 3 },
   aiCharacters: { kind: "fixed window", rate: 200_000, period: DAY },
+  // コメントの性質の自動判定（commentNature.ts）。人が押す AI 校正の枠（aiUser・aiWork）は使わない
+  aiNature: { kind: "token bucket", rate: 30, period: MINUTE, capacity: 10 },
 });
+type LimitRequest = {
+  name: "aiUser" | "aiWork" | "aiCharacters" | "aiNature";
+  key: string;
+  count: number;
+};
+/** 全部の枠が空いているときだけまとめて使う（一部だけ使って止まらない） */
+async function consume(
+  ctx: MutationCtx,
+  requests: readonly LimitRequest[],
+): Promise<{ ok: boolean; retryAfter: number; blocked?: string }> {
+  for (const { name, ...options } of requests) {
+    const status = await limiter.check(ctx, name, options);
+    if (!status.ok) return { ok: false, retryAfter: status.retryAfter ?? 0 };
+  }
+  for (const { name, ...options } of requests) await limiter.limit(ctx, name, options);
+  return { ok: true, retryAfter: 0 };
+}
+/** コメントの性質の自動判定の枠（制作物ごとの回数と、投稿者の 1 日の文字数。文字数は AI 校正と合わせて数える） */
+export async function reserveNatureAi(
+  ctx: MutationCtx,
+  authorId: string,
+  workId: string,
+  chars: number,
+): Promise<boolean> {
+  const quota = await consume(ctx, [
+    { name: "aiNature", key: workId, count: 1 },
+    { name: "aiCharacters", key: authorId, count: chars },
+  ]);
+  return quota.ok;
+}
 export const reserve = internalMutation({
   args: { workId: v.string(), chars: v.number() },
   handler: async (ctx, { workId, chars }) => {
@@ -200,15 +232,9 @@ export async function reserveAi(
   if (blocked) return { ok: false, retryAfter: 0, blocked };
   if (!Number.isInteger(chars) || chars < 1 || chars > aiConfig().policy.maxChars)
     throw new DomainError("forbidden");
-  const requests = [
-    { name: "aiUser" as const, key: principal.userId, count: 1 },
-    { name: "aiWork" as const, key: workId, count: 1 },
-    { name: "aiCharacters" as const, key: principal.userId, count: chars },
-  ];
-  for (const { name, ...options } of requests) {
-    const status = await limiter.check(ctx, name, options);
-    if (!status.ok) return { ok: false, retryAfter: status.retryAfter ?? 0 };
-  }
-  for (const { name, ...options } of requests) await limiter.limit(ctx, name, options);
-  return { ok: true, retryAfter: 0 };
+  return consume(ctx, [
+    { name: "aiUser", key: principal.userId, count: 1 },
+    { name: "aiWork", key: workId, count: 1 },
+    { name: "aiCharacters", key: principal.userId, count: chars },
+  ]);
 }

@@ -25,6 +25,7 @@ import {
 } from "@mf100/domain";
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
+import { scheduleNatureClassification } from "./commentNature.ts";
 import { createAppContext, createReadContext } from "./lib/adapters.ts";
 import { runUseCase } from "./lib/errors.ts";
 import { requireUser } from "./lib/principal.ts";
@@ -54,6 +55,8 @@ export const post = mutation({
     const { principal } = await requireUser(ctx);
     return runUseCase(async () => {
       const thread = await postComment(createAppContext(ctx), principal, args);
+      // 性質は規則で決まらなければ、設定していれば AI に判定させる（既定は無効）
+      await scheduleNatureClassification(ctx, thread);
       return thread.id;
     });
   },

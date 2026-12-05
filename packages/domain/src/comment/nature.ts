@@ -148,6 +148,55 @@ export function changeNature(t: CommentThread, nature: CommentNature): CommentTh
   return { ...t, nature, natureSource: "user" };
 }
 
+/** 画面に渡す性質と、閲覧者ができる操作（画面は権限を推測せず、これに従う） */
+export interface ThreadNatureView {
+  nature: CommentNature;
+  natureSource: NatureSource;
+  /** 不採用・持ち越しに理由が要るか */
+  reasonRequired: boolean;
+  /** 採否の操作を出すか（メッセージは採否の対象外） */
+  canDecide: boolean;
+  canChangeNature: boolean;
+}
+
+export function presentNature(
+  t: CommentThread,
+  who: { isAuthor: boolean; canDecide: boolean },
+  lifecycle: WorkLifecycle,
+): ThreadNatureView {
+  const nature = natureOf(t);
+  const rule = natureRules[nature];
+  return {
+    nature,
+    natureSource: t.natureSource ?? "default",
+    reasonRequired: rule.reasonOnDecline,
+    canDecide: who.canDecide && lifecycle !== "finalized" && rule.decision !== "none",
+    canChangeNature: canChangeNature(t, who, lifecycle),
+  };
+}
+
+/** AI に送る本文の上限。長い本文は送らない（切り詰めると後ろの依頼を見落とすので、指摘のままにする） */
+export const NATURE_AI_MAX_CHARS = 1000;
+
+/**
+ * AI に性質を判定させる対象か: 未判定の指摘で、送る本文（平文）が空でなく上限以内。
+ * 送ってよいか（AI の設定・機密区分）は呼び出し側が aiBlockReason で確かめる。
+ */
+export function needsAiNature(
+  t: CommentThread,
+  text: string,
+  policy: CommentNaturePolicy = defaultCommentNaturePolicy,
+): boolean {
+  return (
+    policy.ai &&
+    (t.natureSource ?? "default") === "default" &&
+    natureOf(t) === "finding" &&
+    isNatureChangeable(t) &&
+    text.trim() !== "" &&
+    text.length <= NATURE_AI_MAX_CHARS
+  );
+}
+
 /**
  * AI の判定を当てる。まだ未判定（default）で、確信度が下限以上、性質を変えられる状態のときだけ。
  * 規則・人が決めたものは上書きしない。当てないときは null（同じ判定を何度当てても変わらない）。

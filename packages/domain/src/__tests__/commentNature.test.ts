@@ -18,6 +18,9 @@ import {
   changeNature,
   initialNature,
   natureOf,
+  NATURE_AI_MAX_CHARS,
+  needsAiNature,
+  presentNature,
   suggestNatureByRule,
 } from "../comment/nature.ts";
 import { countThreads } from "../comment/threadCounts.ts";
@@ -251,6 +254,43 @@ describe("性質を直せる人（画面の操作を出すか）", () => {
         { isAuthor: true, canDecide: true },
         "active",
       ),
+    ).toBe(false);
+  });
+});
+
+describe("画面に渡す性質と操作", () => {
+  it("メッセージには採否の操作を出さず、相談は理由なしで不採用・持ち越しにできる", () => {
+    const decider = { isAuthor: false, canDecide: true };
+    expect(presentNature(note(), decider, "active")).toMatchObject({
+      nature: "note",
+      natureSource: "rule",
+      canDecide: false,
+      canChangeNature: true,
+    });
+    expect(presentNature(discussion(), decider, "active")).toMatchObject({
+      canDecide: true,
+      reasonRequired: false,
+    });
+    expect(presentNature(makeThread(), decider, "active")).toMatchObject({
+      nature: "finding",
+      natureSource: "default",
+      canDecide: true,
+      reasonRequired: true,
+    });
+    expect(presentNature(makeThread(), decider, "finalized").canDecide).toBe(false);
+  });
+});
+
+describe("AI に判定させる対象", () => {
+  it("未判定の指摘で、本文が空でなく上限以内のときだけ", () => {
+    expect(needsAiNature(finding(), "どう思いますか")).toBe(true);
+    expect(needsAiNature(finding(), "")).toBe(false);
+    expect(needsAiNature(finding(), "あ".repeat(NATURE_AI_MAX_CHARS + 1))).toBe(false);
+    expect(needsAiNature(note(), "x")).toBe(false);
+    expect(needsAiNature(makeThread({ origin: bot }), "x")).toBe(false);
+    expect(needsAiNature(makeThread({ kind: "decision" }), "x")).toBe(false);
+    expect(
+      needsAiNature(finding(), "x", { ruleBased: true, ai: false, aiMinConfidence: 0.8 }),
     ).toBe(false);
   });
 });
