@@ -183,7 +183,7 @@ function Works() {
       {dash ? <DashboardOverview data={dash} twoColumns={twoColumns} /> : null}
       <div className="works__controls">
         {pinnedIds.size > 0 || search.pinned ? (
-          <M3eFilterChipSet aria-label="ピン留めで絞り込み" className="works__filters">
+          <M3eFilterChipSet aria-label="ピン留めのフィルター" className="works__filters">
             <M3eFilterChip
               selected={search.pinned === true}
               onClick={() => setSearch({ pinned: search.pinned ? undefined : true })}
@@ -193,7 +193,7 @@ function Works() {
             </M3eFilterChip>
           </M3eFilterChipSet>
         ) : null}
-        <M3eFilterChipSet aria-label="状態で絞り込み" className="works__filters">
+        <M3eFilterChipSet aria-label="状態のフィルター" className="works__filters">
           {(["active", "on_hold", "finalized"] as const).map((k) => (
             <M3eFilterChip
               key={k}
@@ -207,7 +207,7 @@ function Works() {
         {hasTeams ? (
           // 状態のチップとは別のまとまり。M3E の filter chip set は 1 つしか選べないか（radiogroup）、multi にすると
           // 持てない属性（aria-allowed-attr）が付くので、ただの group にする（チップはメニューを開くボタン）
-          <div role="group" aria-label="担当で絞り込み" className="works__filters works__teams">
+          <div role="group" aria-label="担当のフィルター" className="works__filters works__teams">
             {(["owner", "production"] as const).map((axis) => (
               <TeamFilterChip
                 key={axis}
@@ -224,7 +224,7 @@ function Works() {
           id="works-genre-menu"
           className="works__genre"
           label={search.genre ? workGenreLabels[search.genre] : "大ジャンル"}
-          ariaLabel={`大ジャンルで絞り込み: ${search.genre ? workGenreLabels[search.genre] : "指定なし"}（変える）`}
+          ariaLabel={`大ジャンルのフィルター: ${search.genre ? workGenreLabels[search.genre] : "指定なし"}（変更）`}
           active={search.genre !== undefined}
         >
           <M3eMenuItemGroup aria-label="大ジャンル">
@@ -250,7 +250,7 @@ function Works() {
           className="works__sort"
           icon="sort"
           label={sortLabel[effectiveSort]}
-          ariaLabel={`並べ替え: ${sortLabel[effectiveSort]}（変える）`}
+          ariaLabel={`並べ替え: ${sortLabel[effectiveSort]}（変更）`}
           active={false}
         >
           <M3eMenuItemGroup aria-label="並べ替え">
@@ -331,7 +331,7 @@ function TeamFilterChip({
       id={`works-${axis}-menu`}
       className={`works__team works__team--${axis}`}
       label={picked ? `${short}: ${picked.name}` : axisLabel[axis]}
-      ariaLabel={`${axisLabel[axis]}で絞り込み: ${picked ? picked.name : "指定なし"}（変える）`}
+      ariaLabel={`${axisLabel[axis]}のフィルター: ${picked ? picked.name : "指定なし"}（変更）`}
       active={picked !== undefined}
     >
       <M3eMenuItemGroup aria-label={axisLabel[axis]}>

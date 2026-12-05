@@ -108,16 +108,16 @@ export function GroupsAdmin() {
       <div className="row admin-works__actions">
         <M3eButton variant="filled" onClick={() => openEdit(null)}>
           <M3eIcon slot="icon" name="group_add" />
-          グループを作る
+          グループを作成
         </M3eButton>
       </div>
       <p className="muted small">
-        校正者の割り当てでグループを選ぶと、所属する人をまとめて加えます。コメントで「@グループ名」と書くと、所属する人のうち制作物を見られる人に知らせます。
+        校正者の割り当てでグループを選ぶと、所属する人を一括で加えます。コメントで「@グループ名」と書くと、所属する人のうち制作物を見られる人に通知します。
       </p>
       {groups === undefined ? (
         <Loading label="グループを読み込んでいます" />
       ) : list.length === 0 ? (
-        <div className="empty">まだグループがありません。「グループを作る」から作れます</div>
+        <div className="empty">まだグループがありません。「グループを作成」から作成できます</div>
       ) : (
         <M3eList className="list" aria-label="グループ">
           {list.map((g) => (
@@ -144,7 +144,7 @@ export function GroupsAdmin() {
         closeLabel="閉じる"
         className={compact ? "dialog--full" : ""}
       >
-        <span slot="header">{edit?.group ? "グループを編集" : "グループを作る"}</span>
+        <span slot="header">{edit?.group ? "グループを編集" : "グループを作成"}</span>
         <div className="dialog-body">
           <Field
             label="グループの名前"

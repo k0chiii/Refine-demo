@@ -308,7 +308,7 @@ const drawer = async (label) => {
  * アプリバーの「比べる」（比べる入口はここ 1 つ。利用者指示 2026-10-17）。広い画面は Menu、compact は Bottom sheet。
  * 「この制作物の版」から版を選ぶ（label は「第1版」など）。比べているときは「比べるのをやめる」も同じところ
  */
-const compareButton = () => page.locator('.shell__appbar m3e-icon-button[aria-label^="比べる"]');
+const compareButton = () => page.locator('.shell__appbar m3e-icon-button[aria-label^="比較"]');
 const isCompact = () => (page.viewportSize()?.width ?? 1440) < 600;
 const openComparePicker = async () => {
   await compareButton().click();
@@ -339,7 +339,7 @@ const mouseHold = async (x, y, ms = 700) => {
 };
 const stopCompare = async () => {
   await openComparePicker();
-  await comparePickItem("比べるのをやめる");
+  await comparePickItem("比較を終了");
 };
 
 /** 部をまたいで使う、core で登録・提出した制作物（公式パンフレット）の URL と校正者 */
@@ -475,7 +475,7 @@ async function main() {
   await page.keyboard.press("Escape");
   await settle();
   // 31b レールの FAB「作る」→ メニュー（版を提出・新しく書く）→ 版を提出する制作物を選ぶ（自分が制作者の進行中の制作物を納期順。§36 L-15）
-  await page.locator('m3e-nav-rail m3e-fab[aria-label="作る"]').click();
+  await page.locator('m3e-nav-rail m3e-fab[aria-label="作成"]').click();
   await page.waitForSelector("#make-menu m3e-menu-item:visible");
   await settle();
   await shot("31c-make-fab-menu");
@@ -1389,13 +1389,13 @@ async function lateScenes() {
   // 比べているあいだはボタンが選択状態で、同じところに「比べるのをやめる」
   expectTrue(
     (await compareButton().getAttribute("selected")) !== null,
-    "比べている間、比べるボタンが選択状態にならない",
+    "比較している間、比較ボタンが選択状態にならない",
   );
   await stopCompare();
   await page.waitForFunction(() => document.querySelectorAll(".compare__pane").length === 0);
   expectTrue(
     (await compareButton().getAttribute("selected")) === null,
-    "比べるのをやめても、比べるボタンが選択状態のまま",
+    "比較を終了しても、比較ボタンが選択状態のまま",
   );
 
   // 38 比較しながら新しい版にコメント（校正者）: 第1版を開いて第2版と比較 → 第2版が右（操作できる側）に入れ替わる
@@ -1815,7 +1815,7 @@ async function compactScenes() {
   });
   await shot("39-write-editor");
   // 39a レールの FAB「作る」→「新しく書く」: 書ける担当の制作物を選ぶ（最近書いた下書きが上）→ 選ぶとエディタへ
-  await page.locator('m3e-nav-rail m3e-fab[aria-label="作る"]').click();
+  await page.locator('m3e-nav-rail m3e-fab[aria-label="作成"]').click();
   await page.locator("#make-menu m3e-menu-item", { hasText: "新しく書く" }).click();
   await page.waitForURL(/\/write$/);
   await page.waitForSelector(".write-picker m3e-list-action");
@@ -2309,7 +2309,7 @@ async function v2Scenes() {
   //    左の見出しは「題名・版」、比較の状況に「別の制作物」、比べるボタンは選択状態
   await openComparePicker();
   await shot("67a-compare-picker-menu");
-  await comparePickItem("制作物を探して比べる");
+  await comparePickItem("制作物を探して比較");
   await page.waitForSelector(".cross-picker[open] .cross-picker__list m3e-list-action");
   await page.fill(".cross-picker[open] input", "パンフレット");
   await page.waitForTimeout(500);
@@ -2325,7 +2325,7 @@ async function v2Scenes() {
       .evaluate((el) => el.classList.contains("list__item--selected")),
     "最新の版が選ばれていない",
   );
-  await page.locator(".cross-picker[open] m3e-button", { hasText: "比べる" }).click();
+  await page.locator(".cross-picker[open] m3e-button", { hasText: "比較" }).click();
   await page.waitForFunction(
     () =>
       document
@@ -2357,7 +2357,7 @@ async function v2Scenes() {
   );
   expectTrue(
     (await compareButton().getAttribute("selected")) !== null,
-    "別の制作物と比べている間、比べるボタンが選択状態にならない",
+    "別の制作物と比較している間、比較ボタンが選択状態にならない",
   );
   await page.waitForTimeout(800);
   await shot("67-compare-cross-work");
@@ -2370,7 +2370,7 @@ async function v2Scenes() {
   // 67b compact: アプリバーの「比べる」はピンの横。押すと Bottom sheet（この制作物の版・ほかの制作物）→ 相手を選ぶダイアログは全画面（M3 Dialogs）
   await openComparePicker();
   await shot("67c-compare-sheet-compact");
-  await comparePickItem("制作物を探して比べる");
+  await comparePickItem("制作物を探して比較");
   await page.waitForSelector(".cross-picker[open] .cross-picker__list m3e-list-action");
   await shot("67b-compare-cross-picker-compact");
   await page.locator(".cross-picker[open] m3e-button", { hasText: "キャンセル" }).click();
@@ -2477,7 +2477,7 @@ async function v2Scenes() {
 
   // 56–59 SNS 投稿: 編集とプレビュー → 提出 → 校正画面のプレビュー → 校了版の書き出し
   const sns = await openWork("公式 Instagram 開催告知");
-  await btn("投稿を作る").click();
+  await btn("投稿を作成").click();
   await page.waitForSelector(".post-edit");
   // アカウントは制作物に割り当てた SNS アカウント（本体の設定）から写る。編集欄は本文と画像だけ
   await page.waitForSelector(".sp-figure");
@@ -3091,7 +3091,7 @@ async function webFigmaScenes() {
     .first()
     .evaluate((el) => el.outerHTML);
   await page.locator('m3e-icon-button[aria-label^="アカウント"]').click();
-  await page.locator("m3e-menu-item", { hasText: "アバターを変える" }).click();
+  await page.locator("m3e-menu-item", { hasText: "アバターを変更" }).click();
   const picker = page.locator("m3e-dialog.avatar-picker[open]");
   await page.waitForSelector("m3e-dialog.avatar-picker[open] .avatar-part", { timeout: 20_000 });
   await page.waitForTimeout(400);
@@ -3139,7 +3139,7 @@ async function webFigmaScenes() {
     timeout: 10_000,
   });
   await settle(); // ボトムシートが上がり切るまで
-  await page.locator("m3e-list-action", { hasText: "アバターを変える" }).click();
+  await page.locator("m3e-list-action", { hasText: "アバターを変更" }).click();
   await page.waitForSelector("m3e-dialog.avatar-picker[open] .avatar-part", { timeout: 20_000 });
   await picker.locator("m3e-tab", { hasText: "色" }).click();
   await page.waitForSelector("m3e-dialog.avatar-picker[open] .avatar-swatches");

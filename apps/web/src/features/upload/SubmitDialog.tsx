@@ -511,7 +511,9 @@ export function SubmitDialog({
               >
                 <M3eIcon name="upload_file" />
                 <span>
-                  {input.noun ? `${input.noun} をここに置くか、` : "ここにファイルを置くか、"}
+                  {input.noun
+                    ? `${input.noun} をここにドロップするか、`
+                    : "ここにファイルをドロップするか、"}
                 </span>
                 <label className="file-drop__pick">
                   選択
@@ -572,14 +574,14 @@ export function SubmitDialog({
                 min={Date.now()}
               />
             </div>
-            <Field label={isFirst ? "この案の意図" : "変更した点とその理由"}>
+            <Field label={isFirst ? "この案の意図" : "変更点とその理由"}>
               <TextArea
                 value={form.changeSummary}
                 onChange={set("changeSummary")}
                 placeholder={
                   isFirst
                     ? "意識したこと・この表現にした理由など"
-                    : "どこを変えたか・なぜ変えたか・この表現にした理由など"
+                    : "どこを変更したか・なぜ変更したか・この表現にした理由など"
                 }
               />
             </Field>
@@ -752,7 +754,7 @@ export function SubmitDialog({
       </div>
       <div slot="actions" className="row">
         <M3eButton variant="text" onClick={onClose}>
-          {flow ? "中止して戻る" : "キャンセル"}
+          {flow ? "キャンセルして戻る" : "キャンセル"}
         </M3eButton>
         {!flow ? (
           <M3eButton variant="filled" disabled={startDisabled} onClick={() => void start()}>

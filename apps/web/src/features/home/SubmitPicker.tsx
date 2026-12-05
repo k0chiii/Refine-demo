@@ -117,7 +117,7 @@ const EMPTY = (
     <M3eIcon name="upload_file" />
     <span className="title-medium">版を提出できる制作物はありません</span>
     <span className="small">
-      あなたが制作者になっている進行中の制作物がないためです。制作物の担当は管理者が登録します。
+      あなたが制作者になっている進行中の制作物がないためです。制作物の担当はシステム管理者が登録します。
     </span>
   </div>
 );

@@ -528,7 +528,7 @@ export function InfoTab({
             ) : null}
           </h2>
           <p className="small muted" style={{ margin: 0 }}>
-            制作者本人が校了するため、制作者・校了権限者以外の人（主管・校正者など）が
+            制作者本人が校了するため、制作者・校了者以外の人（主管・校正者など）が
             {confirmationTarget ? `${confirmationTarget.label}を` : "最新の版を"}
             確認した記録が要ります。
           </p>
@@ -637,7 +637,7 @@ export function InfoTab({
             ) : (
               <div className="alert--warn alert">
                 <span>
-                  制作者本人が校了するため、制作者・校了権限者以外の人（主管・校正者など）がこの版の独立確認をするまで校了できません。確認する人は、引き出し「情報」の「独立確認をする」から記録します。
+                  制作者本人が校了するため、制作者・校了者以外の人（主管・校正者など）がこの版の独立確認をするまで校了できません。確認する人は、サイドパネル「情報」の「独立確認をする」から記録します。
                 </span>
               </div>
             )
@@ -663,7 +663,7 @@ export function InfoTab({
         <div className="dialog-body">
           <p style={{ margin: 0 }}>
             対象版: <strong>{confirmationTarget?.label ?? "（通常版がありません）"}</strong>
-            。制作者・校了権限者とは別の立場で、この版の内容を確認したことを記録します。記録はあなたの名前で残り、校了の証跡になります。
+            。制作者・校了者とは別の立場で、この版の内容を確認したことを記録します。記録はあなたの名前で残り、校了の証跡になります。
           </p>
           <Field label="確認のメモ（任意）" hint="確認した範囲など。500 文字まで">
             <TextArea
@@ -741,7 +741,7 @@ export function InfoTab({
           </p>
           <UserPicker
             label="校正者"
-            hint="グループを選ぶと、所属する人をまとめて加えます"
+            hint="グループを選ぶと、所属する人を一括で加えます"
             groups
             value={reviewerIds}
             onChange={setReviewerIds}

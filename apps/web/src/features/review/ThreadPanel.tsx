@@ -478,7 +478,7 @@ export function ThreadPanel({
         <span slot="header">コメントを削除しますか？</span>
         <div className="dialog-body" tabIndex={0}>
           <p>本文は見えなくなります。元に戻せません</p>
-          {replyCount ? <p>返信 {replyCount} 件もまとめて削除します</p> : null}
+          {replyCount ? <p>返信 {replyCount} 件も一括で削除します</p> : null}
         </div>
         <div slot="actions" className="row">
           <span className="spacer" />

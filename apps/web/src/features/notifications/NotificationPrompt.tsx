@@ -55,7 +55,7 @@ export function NotificationPrompt() {
     try {
       const ok = await push.enable();
       if (!ok)
-        toast("通知は許可されませんでした。端末の設定 › 通知 から変えられます", {
+        toast("通知は許可されませんでした。端末の設定 › 通知 から変更できます", {
           kind: "warning",
         });
       setOpen(false);
@@ -82,7 +82,7 @@ export function NotificationPrompt() {
       </span>
       <div className="dialog-body">
         <p className="notify-prompt__lead">
-          コメントやメンション、締切の知らせを、この端末のバナーで受け取れます。未読の数はアプリのアイコンにも出ます。
+          コメントやメンション、締切の通知を、この端末のバナーで受け取れます。未読の数はアプリのアイコンにも出ます。
         </p>
         <p className="small muted">
           あとからでも、右上のアカウントの「通知の設定」でオン・オフできます

@@ -430,13 +430,13 @@ export function WebLiveViewer({
         {/* CM-03: ライブ表示は今の内容。版の内容は添付 */}
         <p className="wlive__banner" role="note">
           <M3eIcon name="info" />
-          ライブ表示は今のサイトの内容です。この版の内容はこの版の添付（スクリーンショット・画像）で確かめてください。サイト側のコメントは同期されません
+          ライブ表示は今のサイトの内容です。この版の内容はこの版の添付（スクリーンショット・画像）で確認してください。サイト側のコメントは同期されません
         </p>
         <div className="wlive__bar" role="toolbar" aria-label="ライブ表示の操作">
           <M3eButton
             variant="tonal"
             className="wlive__device"
-            aria-label={`端末 ${spec.label}（変える）`}
+            aria-label={`端末 ${spec.label}（変更）`}
             {...(compact ? { onClick: () => setSheet(true) } : {})}
           >
             <M3eIcon slot="icon" name={deviceIcon} />

@@ -298,7 +298,7 @@ export class ArtifactDownload {
   /** 取得を止める（サインアウト・利用者の切り替え） */
   abort() {
     this.controller.abort();
-    this.fail(new ArtifactError(0, "取得を中止しました"));
+    this.fail(new ArtifactError(0, "取得をキャンセルしました"));
   }
 
   private nearBytes(): number {

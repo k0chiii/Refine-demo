@@ -1110,7 +1110,7 @@ export function Editor({
               </M3eButton>
               <M3eButton variant="tonal" onClick={openAuthoring}>
                 <M3eIcon slot="icon" name={isSns ? "post_add" : "edit_document"} />
-                {isSns ? "投稿を作る" : "文章を書く"}
+                {isSns ? "投稿を作成" : "文章を書く"}
               </M3eButton>
             </div>
           ) : null}
@@ -1162,7 +1162,7 @@ export function Editor({
         <div className="external external--record">
           <Field
             label="外部での議論の結果"
-            hint="外部で話した結論は合意事項としてコメントに残ります"
+            hint="外部で議論した結論は合意事項としてコメントに残ります"
           >
             <TextArea value={externalNote} onChange={(e) => setExternalNote(e.target.value)} />
           </Field>
@@ -1412,7 +1412,7 @@ export function Editor({
     if (!compareWith) return null;
     if (!other || !otherArtifact) return <div className="empty">比較する添付がありません</div>;
     if (!(otherArtifact.type === "pdf" ? otherBlob.download : otherBlob.blob))
-      return <Loading label="比べる版のファイルを取得しています" caption />;
+      return <Loading label="比較する版のファイルを取得しています" caption />;
     const none = {
       threads: [],
       activeThreadId: null,
@@ -1435,7 +1435,7 @@ export function Editor({
         />
       );
     if (otherArtifact.type === "document") {
-      if (!cmp.otherText) return <Loading label="比べる版の文章を読み込んでいます" />;
+      if (!cmp.otherText) return <Loading label="比較する版の文章を読み込んでいます" />;
       return cmp.otherText.html !== undefined ? (
         <RichTextViewer
           html={cmp.otherText.html}
@@ -1463,7 +1463,7 @@ export function Editor({
         <ImageViewer
           url={otherBlob.url}
           artifactId={otherArtifact.id}
-          alt={`${otherLabel ?? "比べる版"}の添付「${otherArtifact.fileName}」`}
+          alt={`${otherLabel ?? "比較する版"}の添付「${otherArtifact.fileName}」`}
           {...none}
           draft={null}
           onDraft={() => undefined}
@@ -1476,7 +1476,7 @@ export function Editor({
         <VideoViewer
           url={otherBlob.url}
           artifactId={otherArtifact.id}
-          label={`${otherLabel ?? "比べる版"}の添付「${otherArtifact.fileName}」`}
+          label={`${otherLabel ?? "比較する版"}の添付「${otherArtifact.fileName}」`}
           {...none}
           draft={null}
           onDraft={() => undefined}
@@ -1560,7 +1560,7 @@ export function Editor({
                 位置なしでコメント
               </M3eButton>
             ) : null}
-            <M3eFilterChipSet aria-label="コメントの絞り込み">
+            <M3eFilterChipSet aria-label="コメントのフィルター">
               {botCount > 0 ? (
                 <>
                   <M3eFilterChip
@@ -1644,7 +1644,7 @@ export function Editor({
   );
   const drawerTabs = (current: Drawer | null, onPick: (d: Drawer) => void) => (
     <PaneTabs
-      label="引き出し"
+      label="サイドパネル"
       stretch
       value={current ?? "comments"}
       onChange={onPick}
@@ -1732,13 +1732,13 @@ export function Editor({
         <AppBarSlot slot="subtitle">
           {revision && work && !initial ? (
             <>
-              {revision.label} ·{" "}
+              {revision.label}・
               {open
-                ? `受付中 · ${remaining(revision.deadlineAt, now)}`
+                ? `受付中・${remaining(revision.deadlineAt, now)}`
                 : revision.reviewClosedReason
                   ? `受付終了（${closedReasonLabel[revision.reviewClosedReason]}）`
                   : reviewStateLabel[revision.reviewState]}
-              {work.finalRevisionId === revision.id ? " · 校了版" : ""}
+              {work.finalRevisionId === revision.id ? "・校了版" : ""}
             </>
           ) : (
             "\u00A0"
@@ -1973,7 +1973,7 @@ export function Editor({
                     cmp.kind === "document" ||
                     (cmp.kind === "image" && !swipe)) ? (
                     <M3eIconButton
-                      aria-label={cmp.syncOn ? "スクロール同期をやめる" : "スクロールを同期する"}
+                      aria-label={cmp.syncOn ? "スクロール同期を解除" : "スクロールを同期する"}
                       toggle
                       selected={cmp.syncOn}
                       onClick={() => cmp.setSyncOn(!cmp.syncOn)}
@@ -2040,7 +2040,7 @@ export function Editor({
                 className="ws__toolbar"
                 shape="rounded"
                 elevated
-                aria-label="引き出しの操作"
+                aria-label="サイドパネルの操作"
               >
                 <div className="ws__toolbar-items">{sheetButtons}</div>
               </M3eToolbar>
@@ -2134,7 +2134,7 @@ export function Editor({
                 className={`ws__side-toolbar ${desktopDrawer ? "ws__side-toolbar--hidden" : ""}`}
                 shape="rounded"
                 elevated
-                aria-label="引き出しの操作"
+                aria-label="サイドパネルの操作"
               >
                 <M3eIconButton
                   aria-label={`コメント（${openCount}）`}
@@ -2176,7 +2176,7 @@ export function Editor({
             </div>
           ) : null}
           {desktopDrawer ? (
-            <aside className="drawer" aria-label="引き出し">
+            <aside className="drawer" aria-label="サイドパネル">
               {drawerTabs(drawer, (d) => openDrawer(d))}
               <div className="drawer__body">{drawerBody(drawer)}</div>
             </aside>
@@ -2187,7 +2187,7 @@ export function Editor({
             ref={attachSheet as never}
             handle
             hideable
-            handleLabel="引き出し"
+            handleLabel="サイドパネル"
             className="ws__sheet"
           >
             <div className="drawer drawer--sheet">
@@ -2252,7 +2252,7 @@ function CompareStatus({
   otherWork: string | null;
 }) {
   const parts: string[] = [];
-  if (otherWork !== null) parts.push(`別の制作物「${otherWork}」の版と比べています`);
+  if (otherWork !== null) parts.push(`別の制作物「${otherWork}」の版と比較しています`);
   if (cmp.kind === "pdf") {
     if (cmp.pdf.status === "analyzing") parts.push("ページの対応を解析中…");
     else if (cmp.pdf.status === "error")

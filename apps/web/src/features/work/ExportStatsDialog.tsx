@@ -42,7 +42,7 @@ export function ExportStatsDialog({ open, onClose }: { open: boolean; onClose: (
         <p className="small muted">
           制作物ごとに、版の数・提出から校了までの日数・コメント数（版ごと）・不採用と持ち越しの件数と理由を書き出します。
         </p>
-        <TeamSelect label="担当で絞る（なしならすべて）" value={team} onChange={setTeam} />
+        <TeamSelect label="担当でフィルター（なしならすべて）" value={team} onChange={setTeam} />
       </div>
       <div slot="actions" className="row">
         <span className="spacer" />
