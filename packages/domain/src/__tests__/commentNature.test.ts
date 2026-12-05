@@ -14,6 +14,7 @@ import {
 } from "../comment/CommentThread.ts";
 import {
   applyAiNature,
+  canChangeNature,
   changeNature,
   initialNature,
   natureOf,
@@ -234,6 +235,23 @@ describe("人が性質を直す", () => {
     expect(() => changeNature(finding({ deletedAt: T0 }), "note")).toThrowError(
       code("comment_nature_locked"),
     );
+  });
+});
+
+describe("性質を直せる人（画面の操作を出すか）", () => {
+  it("投稿者本人か採否判断者で、校了前・採否が決まる前だけ", () => {
+    const t = note();
+    expect(canChangeNature(t, { isAuthor: true, canDecide: false }, "active")).toBe(true);
+    expect(canChangeNature(t, { isAuthor: false, canDecide: true }, "active")).toBe(true);
+    expect(canChangeNature(t, { isAuthor: false, canDecide: false }, "active")).toBe(false);
+    expect(canChangeNature(t, { isAuthor: true, canDecide: true }, "finalized")).toBe(false);
+    expect(
+      canChangeNature(
+        finding({ resolution: "resolved" }),
+        { isAuthor: true, canDecide: true },
+        "active",
+      ),
+    ).toBe(false);
   });
 });
 

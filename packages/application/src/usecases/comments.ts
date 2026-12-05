@@ -6,11 +6,13 @@ import {
   COMMENT_UNREAD_TRACKED_SINCE,
   type CommentBodyFormat,
   type CommentFileView,
+  type CommentNaturePolicy,
   type CommentThread,
   type DecisionAction,
   decideThread as decideThreadDomain,
   deriveThreadActivity,
   DomainError,
+  initialNature,
   initialThreadActivity,
   isAccepting,
   isThreadUnread,
@@ -87,6 +89,8 @@ export interface PostCommentInput {
   mentions?: string[];
   /** 添付（prepareCommentFiles で準備し、Hono で検証済みになった自分の添付。上限 10。本文が空でも添付があれば投稿できる） */
   fileIds?: string[];
+  /** 性質を決める段の設定（省略で既定）。書く人は性質を選ばない（comment/nature.ts） */
+  naturePolicy?: CommentNaturePolicy;
 }
 
 /** 本文の無いコメント・返信（添付だけ）の通知や一覧に出す代わりの文 */
@@ -159,6 +163,7 @@ export async function postComment(
         ...(bodyFormat ? { bodyFormat } : {}),
         kind: input.kind,
         severity: input.severity,
+        ...initialNature(input.kind, text, input.naturePolicy),
         resolution: "open",
         createdAt: now,
         ...initialThreadActivity({ authorId: principal.userId, createdAt: now }),

@@ -1,4 +1,5 @@
 import { DomainError } from "../shared/DomainError.ts";
+import type { WorkLifecycle } from "../work/Work.ts";
 import type { CommentThread, Resolution, ThreadKind } from "./CommentThread.ts";
 
 /**
@@ -124,6 +125,18 @@ export function isNatureChangeable(t: CommentThread): boolean {
     t.deletedAt === undefined &&
     (t.resolution === "open" || t.resolution === "acknowledged")
   );
+}
+
+/**
+ * 閲覧者が性質を直せるか（画面の操作を出すか）: 投稿者本人か採否判断者（comment.decide）で、校了前、直せる状態のスレッド。
+ * 投稿者・採否判断者かは呼び出し側が認可（isAllowed）で決めて渡す。
+ */
+export function canChangeNature(
+  t: CommentThread,
+  who: { isAuthor: boolean; canDecide: boolean },
+  lifecycle: WorkLifecycle,
+): boolean {
+  return (who.isAuthor || who.canDecide) && lifecycle !== "finalized" && isNatureChangeable(t);
 }
 
 /**
