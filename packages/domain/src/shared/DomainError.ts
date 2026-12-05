@@ -58,6 +58,10 @@ export const domainErrorCodes = [
   "comment_already_carried",
   "comment_carry_same_revision",
   "comment_thread_revision_mismatch",
+  /** メッセージは採否の対象外 */
+  "comment_nature_no_decision",
+  /** 採否の決定後・自動校正の指摘は性質を変えられない */
+  "comment_nature_locked",
   "anchor_invalid",
   "anchor_artifact_mismatch",
   "mention_too_many",
