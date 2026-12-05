@@ -9,7 +9,7 @@ const messages: Record<string, string> = {
   acl_group_principal_not_enabled: "グループには権限を付けられません。個人を選んでください。",
   work_not_active: "この制作物は進行中ではありません",
   work_already_finalized:
-    "この制作物は校了済みです。変更するには校了権限者が理由を書いて再開してください。",
+    "この制作物は校了済みです。変更するには校了者が理由を書いて再開してください。",
   work_not_finalized: "この制作物は校了されていません",
   revision_rough_after_standard: "通常版を提出した後は 0版（ラフ）を提出できません",
   revision_not_accepting: "この版は校正を受け付けていません",
@@ -40,7 +40,7 @@ const messages: Record<string, string> = {
     "SNS アカウントの内容を確かめてください。ユーザー名は各サービスの規則に合わせ、アイコンは画像を選びます。",
   social_profile_limit: "SNS アカウントはこれ以上登録できません",
   work_import_invalid: "取り込めない行があります。確認の表で理由を見て、CSV を直してください。",
-  work_invalid: "制作物の内容を確かめてください。名称・区分・制作者・校了権限者は必須です。",
+  work_invalid: "制作物の内容を確認してください。名称・区分・制作者・校了者は必須です。",
   social_profile_in_use:
     "この SNS アカウントは制作物に割り当てられているため削除できません。先に割り当てを外してください。",
   team_invalid:
@@ -60,7 +60,7 @@ const messages: Record<string, string> = {
   anchor_invalid:
     "コメントの位置を選び直してください。文章は 1 文字以上、引用は 200 文字までです。",
   anchor_artifact_mismatch: "コメントの位置がこの版のファイルにありません",
-  approval_not_approver: "校了できるのは、この制作物の校了権限者だけです",
+  approval_not_approver: "校了できるのは、この制作物の校了者だけです",
   approval_already_declared:
     "この版の校了はすでに宣言しています。ほかの校了者が宣言すると校了になります",
   approval_revision_not_candidate: "校了できるのは最新の通常版だけです",
@@ -68,8 +68,8 @@ const messages: Record<string, string> = {
   approval_blocking_threads_remain:
     "未対応のコメントが残っています。採否を決めるか、理由を書いて例外校了してください。",
   approval_self_approval_not_allowed:
-    "制作者本人が校了するには、制作者・校了権限者以外の人（主管・校正者など）が、この版の独立確認をしておく必要があります",
-  approval_confirmer_not_independent: "制作者・校了権限者は独立確認をできません",
+    "制作者本人が校了するには、制作者・校了者以外の人（主管・校正者など）が、この版の独立確認をしておく必要があります",
+  approval_confirmer_not_independent: "制作者・校了者は独立確認をできません",
   approval_confirmation_not_needed:
     "この制作物は独立確認なしで校了できます（独立確認は、制作者本人が校了するときだけ必要です）",
   approval_reopen_reason_required: "再開の理由を書いてください",
@@ -85,7 +85,7 @@ const messages: Record<string, string> = {
   revision_void_reason_required: "無効化の理由を書いてください",
   check_not_found: "専門確認が見つかりません",
   check_already_done: "この専門確認はもう完了しているか、免除されています",
-  check_not_assignee: "この専門確認を完了できるのは担当者（または主管・校了権限者）だけです",
+  check_not_assignee: "この専門確認を完了できるのは担当者（または主管・校了者）だけです",
   check_waive_reason_required: "免除の理由を書いてください",
   approval_required_checks_incomplete:
     "未完了の専門確認があります。確認を完了するか免除するか、理由を書いて例外校了してください。",
@@ -202,7 +202,7 @@ function workInvalidMessage(details: unknown): string | null {
     title: "名称",
     category: "区分",
     creatorIds: "制作者",
-    approverIds: "校了権限者",
+    approverIds: "校了者",
     approvalQuorum: "校了とみなす人数",
     managerIds: "主管・制作統括",
     mediaType: "媒体",
@@ -217,17 +217,17 @@ function workInvalidMessage(details: unknown): string | null {
     return d.field === "creatorIds"
       ? "制作者を 1 人以上選んでください"
       : d.field === "approverIds"
-        ? "校了権限者を 1 人以上選んでください"
+        ? "校了者を 1 人以上選んでください"
         : `${name}を入力してください`;
   if (d.reason === "too_long") return `${name}は ${max ?? "決められた"} 文字までです`;
   if (d.reason === "creator_is_approver")
-    return "制作者は校了権限者にできません。校了権限者は制作者以外の人から選んでください";
+    return "制作者は校了者にできません。校了者は制作者以外の人から選んでください";
   if (d.reason === "blank_id") return `${name}に空の値があります。選び直してください`;
   if (d.reason === "unknown_user")
     return `${name}に名簿にいない人が含まれています。一度サインインした人から選び直してください`;
   if (d.reason === "unknown") return `${name}の値が正しくありません`;
   if (d.reason === "out_of_range")
-    return `${name}は 1 以上、校了権限者の人数（${max ?? "選んだ人数"}）以下にしてください`;
+    return `${name}は 1 以上、校了者の人数（${max ?? "選んだ人数"}）以下にしてください`;
   return null;
 }
 
