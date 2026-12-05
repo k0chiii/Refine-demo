@@ -96,17 +96,18 @@ export class MF100Database extends DurableObject<Env> {
    * cron（毎分）。Convex の crons.ts の配分: 受付終了は毎分、残りは毎時。あとで動く仕事の取りこぼしも毎分拾う。
    * processing.expire は毎時、aiWorkflow.expire（AI の一時結果の期限切れ）は 5 分ごと
    */
-  async runJobs(at: Date): Promise<void> {
+  async runJobs(scheduledTime: number): Promise<void> {
     const touched = new Set<string>();
     const ctx = createJobContext(
-      { sql: this.sql, env: this.env, now: () => at.getTime() },
+      { sql: this.sql, env: this.env, now: () => scheduledTime },
       tracked(this.sql, touched),
     );
-    const minute = at.getUTCMinutes();
+    const { minute } =
+      Temporal.Instant.fromEpochMilliseconds(scheduledTime).toZonedDateTimeISO("UTC");
     type Task = [name: string, run: () => unknown];
     const tasks: Task[] = [["closeExpiredReviews", () => closeExpiredReviews(ctx)]];
     if (minute % 5 === 0)
-      tasks.push(["expireAiJobs", () => expireAiJobs(tracked(this.sql, touched), at.getTime())]);
+      tasks.push(["expireAiJobs", () => expireAiJobs(tracked(this.sql, touched), scheduledTime)]);
     if (minute === 0)
       tasks.push(
         ["remindUpcomingDeadlines", () => remindUpcomingDeadlines(ctx)],
@@ -114,7 +115,7 @@ export class MF100Database extends DurableObject<Env> {
         ["expireCommentFiles", () => expireCommentFiles(ctx)],
         [
           "expireProcessingJobs",
-          () => expireProcessingJobs(tracked(this.sql, touched), at.getTime()),
+          () => expireProcessingJobs(tracked(this.sql, touched), scheduledTime),
         ],
       );
     // 仕事ごとに 1 トランザクション: 1 つが落ちても他の仕事と、下の drainJobs まで道連れにしない

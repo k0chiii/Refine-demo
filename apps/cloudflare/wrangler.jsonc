@@ -2,8 +2,8 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "mf100-cloudflare-development",
   "main": "src/index.ts",
-  "compatibility_date": "2026-10-01",
-  "compatibility_flags": ["nodejs_compat"],
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "fetch_redirect_error"],
   "observability": { "enabled": true, "head_sampling_rate": 0.1 },
   // 業務データの正本は 1 つの Durable Object（SQLite）。入力ゲートが呼び出しを直列にするので、
   // Convex の mutation と同じ「1 呼び出し = 1 つの直列化されたトランザクション」になる
