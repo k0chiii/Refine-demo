@@ -3,7 +3,7 @@ import { defineConfig, devices } from "@playwright/test";
 /**
  * 機能の E2E（e2e/specs/*.spec.ts）。デモ版（ブラウザ内の Convex。実データなし）を建てて流す。
  * - spec は 1 本ずつ新しいページ（= 新しいデモのデータ）から始まり、前提は e2e/support/scenarios.ts で自分で用意する。
- *   ほかの spec の結果に頼らないので、単独・並列・逆順で流せる（docs/TESTING_AGENT_POLICY.md）
+ *   ほかの spec の結果に頼らないので、単独・並列・逆順で流せる
  * - 画面の撮影と a11y（axe）は e2e/screenshots.mjs の受け持ち。ここでは操作と結果だけを確かめる
  * - タグ: @smoke（PR で必ず流す主要な流れ）・@core（main で流す業務の流れ）
  *

@@ -55,7 +55,7 @@
 
 - 機能の E2E: `apps/web/e2e/specs/*.spec.ts`（Playwright Test）。1 本 1 つの業務の流れで、前提は spec ごとに自分で用意する（ほかの spec に頼らない）。`@smoke` は PR、全部は main。`pnpm --filter @mf100/web e2e`。
 - 画面の撮影と a11y: `apps/web/e2e/screenshots.mjs`（main と手動）。上の表の「画面」「a11y」の欄はこちら。
-- 書き方・流す範囲・エージェントの手順は `docs/TESTING_AGENT_POLICY.md`、CI と時間の内訳は `docs/CI_CD.md`。
+- CI と時間の内訳は `docs/CI_CD.md`。spec の決まりのうち機械で確かめられるもの（固定の待ちを使わない・`support/app` の `test` を使う）は lint が落とす。
 
 | 旧 smoke（screenshots.mjs）                 | spec（@smoke）                       |
 | ------------------------------------------- | ------------------------------------ |
@@ -72,7 +72,7 @@
 
 ## 未実施・手動確認が必要なもの
 
-**優先**: E2E を増やすより先に、3 の A-13（負荷）と A-14（バックアップからの復元）。本番運用での影響が大きく、いまは自動の検証が無い（`docs/TESTING_AGENT_POLICY.md`）。
+**優先**: E2E を増やすより先に、3 の A-13（負荷）と A-14（バックアップからの復元）。本番運用での影響が大きく、いまは自動の検証が無い。
 
 1. 実 Convex deployment・実 Nogiku Auth との接続（本セッションはクラウド未接続。モック provider と convex-test で代替）
 2. 実 Convex / Hono 経由でのブラウザ動作（デモモードでは M3E 表示・PDF.js 描画・ドラッグ位置指定を確認済み）

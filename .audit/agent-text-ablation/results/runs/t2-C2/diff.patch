@@ -1,0 +1,161 @@
+diff --git a/apps/convex/convex/works.ts b/apps/convex/convex/works.ts
+--- a/apps/convex/convex/works.ts
++++ b/apps/convex/convex/works.ts
+@@ -13,6 +13,7 @@ import {
+   hasOrgPermission,
+   normalizePersonKey,
+   orgPermissions,
++  canCancelWork,
+   overridesAllPermissions,
+   type DirectoryUser,
+   approvalProgressOf,
+@@ -575,6 +576,8 @@ async function summarizeWorkList(
+       work.lifecycle !== "finalized" &&
+       (overridesAllPermissions(principal) || work.managerIds.includes(principal.userId)),
+     canTransferCreators: canChangeCreators(work, principal),
++    /** 中止できるか（統括・校了者・システム管理者。ACL の manage や制作者は不可） */
++    canCancel: canCancelWork(work, principal),
+     reviewers: (work.reviewerIds ?? []).map((id) => ({
+       id,
+       name: users.get(id)?.name ?? "（不明なユーザー）",
+diff --git a/apps/convex/convex/worksRowMenu.test.ts b/apps/convex/convex/worksRowMenu.test.ts
+--- a/apps/convex/convex/worksRowMenu.test.ts
++++ b/apps/convex/convex/worksRowMenu.test.ts
+@@ -78,4 +78,41 @@ describe("Convex: works.listMine の canEdit（一覧の行メニュー）", ()
+       patch: { creatorIds: [cast.reviewer.id] },
+     });
+   });
++
++  it("中止できるのは統括・校了者・システム管理者だけ（manage の ACL だけの人と制作者は不可。保留は従来どおり）", async () => {
++    const t = createHarness();
++    const cast = await createCast(t);
++    const workId = (await cast.manager.as.mutation(api.works.create, {
++      title: "ポスター",
++      purpose: "",
++      category: "印刷物",
++      mediaType: "pdf",
++      year: 100,
++      creatorIds: [cast.creator.id],
++      approverId: cast.approver.id,
++    })) as Id<"works">;
++    await cast.admin.as.mutation(api.acl.grant, {
++      workId,
++      userIds: [cast.reviewer.id],
++      permission: "manage",
++    });
++    const row = async (who: (typeof cast)[keyof typeof cast]) =>
++      (await who.as.query(api.works.listMine, {})).find((w) => w.id === workId);
++    expect(await row(cast.manager)).toMatchObject({ canEdit: true, canCancel: true });
++    expect(await row(cast.admin)).toMatchObject({ canEdit: true, canCancel: true });
++    expect(await row(cast.approver)).toMatchObject({ canEdit: false, canCancel: true });
++    expect(await row(cast.creator)).toMatchObject({ canCancel: false });
++    expect(await row(cast.reviewer)).toMatchObject({ canCancel: false });
++
++    await expect(
++      cast.reviewer.as.mutation(api.works.changeLifecycle, { workId, to: "cancelled" }),
++    ).rejects.toThrow();
++    await expect(
++      cast.creator.as.mutation(api.works.changeLifecycle, { workId, to: "cancelled" }),
++    ).rejects.toThrow();
++    // manage を持つ人の保留は通る
++    await cast.reviewer.as.mutation(api.works.changeLifecycle, { workId, to: "on_hold" });
++    await cast.approver.as.mutation(api.works.changeLifecycle, { workId, to: "cancelled" });
++    expect((await row(cast.manager))?.lifecycle).toBe("cancelled");
++  });
+ });
+diff --git a/apps/web/src/features/work/WorkRowMenu.tsx b/apps/web/src/features/work/WorkRowMenu.tsx
+--- a/apps/web/src/features/work/WorkRowMenu.tsx
++++ b/apps/web/src/features/work/WorkRowMenu.tsx
+@@ -12,6 +12,8 @@ export interface WorkRowMenuWork {
+   canEdit: boolean;
+   /** 制作者だけを変えられるか（listMine の canTransferCreators） */
+   canTransferCreators?: boolean;
++  /** 中止できるか（listMine の canCancel: 統括・校了者・システム管理者） */
++  canCancel?: boolean;
+   /** 進行中・保留・中止・校了（保留・中止・戻すの項目を出し分ける） */
+   lifecycle?: string;
+ }
+@@ -61,12 +63,14 @@ export function WorkRowMenu({
+     ...(w.canTransferCreators
+       ? [{ icon: "group", label: "制作者を変更", onSelect: onTransferCreators }]
+       : []),
+-    ...(w.canEdit && onLifecycle
+-      ? rowLifecycleTargets(w.lifecycle).map((to) => ({
+-          icon: lifecycleIcon[to],
+-          label: lifecycleActionLabel[to],
+-          onSelect: () => onLifecycle(to),
+-        }))
++    ...(onLifecycle
++      ? rowLifecycleTargets(w.lifecycle)
++          .filter((to) => (to === "cancelled" ? w.canCancel : w.canEdit))
++          .map((to) => ({
++            icon: lifecycleIcon[to],
++            label: lifecycleActionLabel[to],
++            onSelect: () => onLifecycle(to),
++          }))
+       : []),
+     ...(canDuplicate
+       ? [
+diff --git a/packages/application/src/usecases/works.ts b/packages/application/src/usecases/works.ts
+--- a/packages/application/src/usecases/works.ts
++++ b/packages/application/src/usecases/works.ts
+@@ -2,6 +2,7 @@ import {
+   applyWorkPatch,
+   approversChanged,
+   approversOf,
++  canCancelWork,
+   assertExpectedVersion,
+   assignWorkMetadata,
+   DomainError,
+@@ -321,7 +322,16 @@ export async function changeWorkLifecycle(
+   principal: Principal,
+   input: { workId: string; to: Exclude<WorkLifecycle, "finalized">; expectedVersion?: number },
+ ): Promise<Work> {
+-  const { work } = await loadAuthorizedWork(ctx, principal, input.workId, "work.edit");
++  // 中止は統括・校了者・システム管理者だけ（ACL の manage や制作者は不可）。保留・進行中に戻すは work.edit
++  const cancelling = input.to === "cancelled";
++  const { work } = await loadAuthorizedWork(
++    ctx,
++    principal,
++    input.workId,
++    cancelling ? "work.view" : "work.edit",
++  );
++  if (cancelling && !canCancelWork(work, principal))
++    throw new DomainError("forbidden", { action: "work.cancel", workId: work.id });
+   assertExpectedVersion(work, input.expectedVersion);
+   // 校了・再開は approvals ユースケース経由のみ（監査イベントを伴う）。
+   if (work.lifecycle === "finalized")
+diff --git a/packages/domain/src/index.ts b/packages/domain/src/index.ts
+--- a/packages/domain/src/index.ts
++++ b/packages/domain/src/index.ts
+@@ -9,6 +9,7 @@ export * from "./acl/authorize.ts";
+ export * from "./acl/OrgPermission.ts";
+ export * from "./work/Work.ts";
+ export * from "./work/approvers.ts";
++export * from "./work/cancel.ts";
+ export * from "./work/reviewers.ts";
+ export * from "./work/workInput.ts";
+ export * from "./work/approvalTargetFromFinish.ts";
+diff --git a/packages/domain/src/work/cancel.ts b/packages/domain/src/work/cancel.ts
+new file mode 100644
+--- /dev/null
++++ b/packages/domain/src/work/cancel.ts
+@@ -0,0 +1,18 @@
++import type { Principal } from "../acl/Permission.ts";
++import { overridesAllPermissions } from "../acl/Permission.ts";
++import { approversOf } from "./approvers.ts";
++import type { Work } from "./Work.ts";
++
++/**
++ * 制作物を中止できる人: 統括（managerIds）・校了者・システム管理者。
++ * ACL の manage を付けられただけの人や制作者は中止できない（保留・進行中に戻すは従来どおり制作物を編集できる人）。
++ * 状態（中止できる段階か）は見ない。遷移の可否は transitionLifecycle が決める
++ */
++export function canCancelWork(
++  work: Pick<Work, "managerIds" | "approverId" | "approverIds">,
++  principal: Pick<Principal, "userId" | "isSystemAdmin">,
++): boolean {
++  if (overridesAllPermissions(principal)) return true;
++  if (work.managerIds.includes(principal.userId)) return true;
++  return approversOf(work).includes(principal.userId);
++}
