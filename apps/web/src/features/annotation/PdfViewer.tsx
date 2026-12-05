@@ -165,7 +165,7 @@ export function PdfViewer({
           ? await openPdfFromDownload(download, fail)
           : pdfjs.getDocument({
               data: await blob!.arrayBuffer(),
-              ...pdfDocumentParams,
+              ...pdfDocumentParams(),
             });
         const d = await task.promise;
         if (cancelled) return;
