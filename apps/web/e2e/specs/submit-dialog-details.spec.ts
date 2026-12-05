@@ -23,7 +23,7 @@ test.describe("版提出のダイアログの「詳細」", { tag: "@core" }, ()
     );
     await details.locator('[slot="header"]').click();
     await closed;
-    await page.waitForTimeout(500);
+    await app.settle();
 
     await expect(page.locator("m3e-dialog[open]")).toHaveCount(1);
     await expect(page.locator("m3e-dialog[open] textarea").first()).toHaveValue("初稿。");

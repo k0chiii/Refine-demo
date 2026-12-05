@@ -1,0 +1,266 @@
+diff --git a/apps/convex/convex/comments.ts b/apps/convex/convex/comments.ts
+--- a/apps/convex/convex/comments.ts
++++ b/apps/convex/convex/comments.ts
+@@ -193,6 +193,10 @@ export const events = query({
+           thread.deletedAt === undefined &&
+           isAllowed("comment.decide", { work, grants, principal }) &&
+           work.lifecycle !== "finalized",
++        canResolve:
++          thread.deletedAt === undefined &&
++          isAllowed("comment.resolve", { work, grants, principal }) &&
++          work.lifecycle !== "finalized",
+         events: (
+           await Promise.all(
+             events.map(async (e) => ({
+diff --git a/apps/convex/convex/revisions.ts b/apps/convex/convex/revisions.ts
+--- a/apps/convex/convex/revisions.ts
++++ b/apps/convex/convex/revisions.ts
+@@ -130,6 +130,7 @@ export const get = query({
+         can: {
+           comment: canPostNow,
+           decide: isAllowed("comment.decide", authz) && work.lifecycle !== "finalized",
++          resolve: isAllowed("comment.resolve", authz) && work.lifecycle !== "finalized",
+           reply: isAllowed("comment.reply", authz) && work.lifecycle !== "finalized",
+           assign: isAllowed("review.assign", authz),
+           addCheck: isAllowed("review.assign", authz) && work.lifecycle !== "finalized",
+diff --git a/apps/web/src/features/editor/Editor.tsx b/apps/web/src/features/editor/Editor.tsx
+--- a/apps/web/src/features/editor/Editor.tsx
++++ b/apps/web/src/features/editor/Editor.tsx
+@@ -927,6 +927,7 @@ export function Editor({
+         {...(webStates.has(t.id) ? { placeState: webStates.get(t.id)! } : {})}
+         active={t.id === activeThreadId}
+         canDecide={can?.decide ?? false}
++        canResolve={can?.resolve ?? false}
+         canReply={can?.reply ?? false}
+         pending={busy}
+         now={now}
+@@ -1585,6 +1586,7 @@ export function Editor({
+         {...(threadNav ? { nav: threadNav } : {})}
+         meId={me?.id ?? null}
+         canDecide={can?.decide ?? false}
++        canResolve={can?.resolve ?? false}
+         canReply={can?.reply ?? false}
+         revisionId={revisionId}
+         pending={busy}
+diff --git a/apps/web/src/features/review/ThreadCard.tsx b/apps/web/src/features/review/ThreadCard.tsx
+--- a/apps/web/src/features/review/ThreadCard.tsx
++++ b/apps/web/src/features/review/ThreadCard.tsx
+@@ -35,6 +35,7 @@ export function ThreadCard({
+   thread: t,
+   active,
+   canDecide,
++  canResolve,
+   canReply,
+   onSelect,
+   onOpen,
+@@ -53,6 +54,8 @@ export function ThreadCard({
+   thread: Thread;
+   active: boolean;
+   canDecide: boolean;
++  /** 「解決」で閉じられる（校了者は採否を決められないが、これだけはできる） */
++  canResolve: boolean;
+   canReply: boolean;
+   /** 制作物の機密区分（添付の写しを端末に残してよいかの判断） */
+   /** 最後の返信の「n 分前」を数える現在時刻 */
+@@ -77,7 +80,7 @@ export function ThreadCard({
+   const pressing = useRef(false);
+   // 操作（採否・返信・開く）は選んだカードだけ。ほかのカードは読むだけの見た目にする
+   const selected = active || focused;
+-  const showDecide = canDecide && !closed && selected;
++  const showDecide = (canDecide || canResolve) && !closed && selected;
+   const repliesText =
+     hidden > 0 ? `ほか ${hidden} 件の返信` : t.replyCount > 0 ? `${t.replyCount}件の返信` : null;
+   return (
+@@ -181,16 +184,20 @@ export function ThreadCard({
+               onClick={() => void onResolve()}
+             >
+               <M3eIcon slot="icon" name="check" />
+-              反映する
+-            </M3eButton>
+-            <M3eButton variant="tonal" size="small" onClick={() => onDecideStart("rejected")}>
+-              <M3eIcon slot="icon" name="block" />
+-              反映しない
+-            </M3eButton>
+-            <M3eButton variant="text" size="small" onClick={() => onDecideStart("deferred")}>
+-              <M3eIcon slot="icon" name="move_down" />
+-              次の版で対応
++              {canDecide ? "反映する" : "解決"}
+             </M3eButton>
++            {canDecide ? (
++              <>
++                <M3eButton variant="tonal" size="small" onClick={() => onDecideStart("rejected")}>
++                  <M3eIcon slot="icon" name="block" />
++                  反映しない
++                </M3eButton>
++                <M3eButton variant="text" size="small" onClick={() => onDecideStart("deferred")}>
++                  <M3eIcon slot="icon" name="move_down" />
++                  次の版で対応
++                </M3eButton>
++              </>
++            ) : null}
+           </div>
+         ) : null}
+         {replies.length > 0 ? (
+diff --git a/apps/web/src/features/review/ThreadPanel.tsx b/apps/web/src/features/review/ThreadPanel.tsx
+--- a/apps/web/src/features/review/ThreadPanel.tsx
++++ b/apps/web/src/features/review/ThreadPanel.tsx
+@@ -65,6 +65,7 @@ export function ThreadPanel({
+   placeState,
+   meId,
+   canDecide,
++  canResolve,
+   canReply,
+   revisionId,
+   pending,
+@@ -91,6 +92,8 @@ export function ThreadPanel({
+   placeState?: WebAnchorState | undefined;
+   meId: string | null;
+   canDecide: boolean;
++  /** 「解決」で閉じられる（校了者は採否を決められないが、これだけはできる） */
++  canResolve: boolean;
+   canReply: boolean;
+   revisionId: string;
+   pending?: boolean;
+@@ -175,7 +178,8 @@ export function ThreadPanel({
+   };
+   const menuId = `tm-${t.id}`;
+   const hasMenu = canDecide || t.can.edit || t.can.delete;
+-  const showDecide = canDecide && !closed && mode !== "rejected" && mode !== "deferred";
++  const showDecide =
++    (canDecide || canResolve) && !closed && mode !== "rejected" && mode !== "deferred";
+   const [confirmDelete, setConfirmDelete] = useState(false);
+   const doDelete = useAction(async () => {
+     await onDelete();
+@@ -424,16 +428,20 @@ export function ThreadPanel({
+                 onClick={() => void onResolve()}
+               >
+                 <M3eIcon slot="icon" name="check" />
+-                反映する
+-              </M3eButton>
+-              <M3eButton variant="tonal" size="small" onClick={() => openMode("rejected")}>
+-                <M3eIcon slot="icon" name="block" />
+-                反映しない
+-              </M3eButton>
+-              <M3eButton variant="text" size="small" onClick={() => openMode("deferred")}>
+-                <M3eIcon slot="icon" name="move_down" />
+-                次の版で対応
++                {canDecide ? "反映する" : "解決"}
+               </M3eButton>
++              {canDecide ? (
++                <>
++                  <M3eButton variant="tonal" size="small" onClick={() => openMode("rejected")}>
++                    <M3eIcon slot="icon" name="block" />
++                    反映しない
++                  </M3eButton>
++                  <M3eButton variant="text" size="small" onClick={() => openMode("deferred")}>
++                    <M3eIcon slot="icon" name="move_down" />
++                    次の版で対応
++                  </M3eButton>
++                </>
++              ) : null}
+             </div>
+           ) : null}
+           {mode === "edit" ? (
+diff --git a/packages/application/src/__tests__/comments.test.ts b/packages/application/src/__tests__/comments.test.ts
+--- a/packages/application/src/__tests__/comments.test.ts
++++ b/packages/application/src/__tests__/comments.test.ts
+@@ -251,6 +251,35 @@ describe("採否判断（A-07, D5）", () => {
+       createdAt: ctx.clock.now(),
+     });
+   });
++  it("校了者は「解決」で閉じられるが、ほかの採否は決められない", async () => {
++    const { ctx, revision } = await setup();
++    const thread = await postComment(ctx, principals.reviewer, {
++      revisionId: revision.id,
++      body: "x",
++      kind: "correction",
++      severity: "minor",
++    });
++    await expect(
++      decideThread(ctx, principals.approver, {
++        threadId: thread.id,
++        action: "rejected",
++        reason: "不要",
++      }),
++    ).rejects.toThrow(code("forbidden"));
++    await expect(
++      decideThread(ctx, principals.approver, {
++        threadId: thread.id,
++        action: "deferred",
++        reason: "あとで",
++      }),
++    ).rejects.toThrow(code("forbidden"));
++    await expect(
++      decideThread(ctx, principals.approver, { threadId: thread.id, action: "accepted" }),
++    ).rejects.toThrow(code("forbidden"));
++    await expect(
++      decideThread(ctx, principals.approver, { threadId: thread.id, action: "resolved" }),
++    ).resolves.toMatchObject({ resolution: "resolved" });
++  });
+   it("校正者は採否を決められない", async () => {
+     const { ctx, revision } = await setup();
+     const thread = await postComment(ctx, principals.reviewer, {
+diff --git a/packages/application/src/usecases/comments.ts b/packages/application/src/usecases/comments.ts
+--- a/packages/application/src/usecases/comments.ts
++++ b/packages/application/src/usecases/comments.ts
+@@ -545,7 +545,13 @@ export async function decideThread(
+   if (!thread) throw new DomainError("forbidden", { threadId: input.threadId });
+   const revision = await ctx.revisions.findById(thread.revisionId);
+   if (!revision) throw new DomainError("forbidden", { threadId: input.threadId });
+-  const { work } = await loadAuthorizedWork(ctx, principal, revision.workId, "comment.decide");
++  // 「解決」で閉じるだけは校了者にも許す。ほかの採否は制作者（edit 委任者）だけ
++  const { work } = await loadAuthorizedWork(
++    ctx,
++    principal,
++    revision.workId,
++    input.action === "resolved" ? "comment.resolve" : "comment.decide",
++  );
+   if (work.lifecycle === "finalized")
+     throw new DomainError("work_already_finalized", { workId: work.id });
+ 
+diff --git a/packages/domain/src/__tests__/acl.test.ts b/packages/domain/src/__tests__/acl.test.ts
+--- a/packages/domain/src/__tests__/acl.test.ts
++++ b/packages/domain/src/__tests__/acl.test.ts
+@@ -130,6 +130,13 @@ describe("isAllowed（§7.2 操作権限）", () => {
+       true,
+     );
+   });
++  it("校了者は解決で閉じられるが、採否は決められない", () => {
++    const ctx = (who: string) => ({ work, grants: [], principal: principal(who) });
++    expect(isAllowed("comment.resolve", ctx("approver"))).toBe(true);
++    expect(isAllowed("comment.decide", ctx("approver"))).toBe(false);
++    expect(isAllowed("comment.resolve", ctx("creator"))).toBe(true);
++    expect(isAllowed("comment.resolve", ctx("viewer"))).toBe(false);
++  });
+   it("ACL 変更はシステム管理者のみ。校了は校了権限者（とシステム管理者）", () => {
+     expect(isAllowed("acl.manage", { work, grants: [], principal: principal("manager") })).toBe(
+       false,
+@@ -178,6 +185,7 @@ describe("システム管理者はすべての操作権限を持つ（利用者
+     "comment.reply": true,
+     "review.participate": true,
+     "comment.decide": true,
++    "comment.resolve": true,
+     "review.assign": true,
+     "work.finalize": true,
+     "work.reopen": true,
+diff --git a/packages/domain/src/acl/authorize.ts b/packages/domain/src/acl/authorize.ts
+--- a/packages/domain/src/acl/authorize.ts
++++ b/packages/domain/src/acl/authorize.ts
+@@ -24,6 +24,8 @@ export type WorkAction =
+   | "comment.reply"
+   | "review.participate"
+   | "comment.decide"
++  /** 「解決」で閉じるだけ（反映しない・次の版で対応・反映するの採否は comment.decide）。校了者にも許す */
++  | "comment.resolve"
+   | "review.assign"
+   | "work.finalize"
+   | "work.reopen"
+@@ -115,6 +117,8 @@ export function isAllowed(action: WorkAction, ctx: AuthorizationContext): boolea
+       return roles.isCreator || roles.isApprover || roles.isManager || hasLevel(ctx, "review");
+     case "comment.decide":
+       return roles.isCreator || hasLevel(ctx, "edit");
++    case "comment.resolve":
++      return roles.isCreator || roles.isApprover || hasLevel(ctx, "edit");
+     case "review.assign":
+       return roles.isManager || roles.isCreator || hasLevel(ctx, "edit");
+     case "work.finalize":
