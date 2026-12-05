@@ -1,4 +1,4 @@
-import { api } from "./_generated/api";
+import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { createCast, createHarness, HOUR, uploadVerified } from "../test/harness";
@@ -50,8 +50,14 @@ async function setup(t: Harness, cast: Cast, confidentiality: "normal" | "restri
     }) as Promise<Id<"commentThreads">>;
   const threadAs = async (who: Cast["reviewer"], id: string) =>
     (await who.as.query(api.revisions.get, { revisionId: rid })).threads.find((x) => x.id === id)!;
+  const edit = (id: string, body: string) =>
+    cast.reviewer.as.mutation(api.comments.edit, {
+      threadId: id as Id<"commentThreads">,
+      body,
+      bodyFormat: "markdown",
+    });
   void t;
-  return { workId, rid, post, threadAs };
+  return { workId, rid, post, edit, threadAs };
 }
 
 const fetchMock = vi.fn<typeof fetch>();
@@ -95,8 +101,44 @@ describe("Convex 統合: コメントの性質（規則・人の変更・件数�
       can: { decide: true },
     });
     const work = await cast.creator.as.query(api.works.get, { workId });
-    expect(work.revisions[0]).toMatchObject({ openFindingCount: 1, openBotCount: 0 });
+    expect(work.revisions[0]).toMatchObject({
+      openFindingCount: 1,
+      openBotCount: 0,
+      autoExcludedCount: 1,
+    });
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("API から種別 decision・discussion で投稿しても、依頼は指摘（校了には理由が要る）", async () => {
+    const t = createHarness();
+    const cast = await createCast(t);
+    const { workId, rid, threadAs } = await setup(t, cast);
+    for (const kind of ["decision", "discussion"] as const) {
+      const id = (await cast.reviewer.as.mutation(api.comments.post, {
+        revisionId: rid,
+        body: "日付を直してください",
+        kind,
+        severity: "major",
+      })) as Id<"commentThreads">;
+      expect(await threadAs(cast.creator, id)).toMatchObject({ nature: "finding" });
+    }
+    const work = await cast.creator.as.query(api.works.get, { workId });
+    expect(work.revisions[0]).toMatchObject({ openFindingCount: 2, autoExcludedCount: 0 });
+  });
+
+  it("お礼を依頼に訂正すると指摘に戻り、件数に入る", async () => {
+    const t = createHarness();
+    const cast = await createCast(t);
+    const { workId, post, edit, threadAs } = await setup(t, cast);
+    const id = await post("ありがとう");
+    await edit(id, "日付を直してください");
+    expect(await threadAs(cast.creator, id)).toMatchObject({
+      nature: "finding",
+      natureSource: "default",
+      can: { decide: true },
+    });
+    const work = await cast.creator.as.query(api.works.get, { workId });
+    expect(work.revisions[0]).toMatchObject({ openFindingCount: 1, autoExcludedCount: 0 });
   });
 
   it("性質を直せるのは投稿者本人と採否判断者。履歴に残る", async () => {
@@ -200,6 +242,89 @@ describe("Convex 統合: コメントの性質の AI 判定（既定は無効）
       nature: "finding",
       natureSource: "user",
     });
+  });
+
+  it("判定が届く前に本文が訂正されたら、古い本文への判定は当てない", async () => {
+    const t = createHarness();
+    const cast = await createCast(t);
+    configureWorkersAi();
+    vi.stubEnv("COMMENT_NATURE_AI_ENABLED", "true");
+    const { post, edit, threadAs } = await setup(t, cast);
+    let id = "";
+    fetchMock.mockImplementation(async (_url, init) => {
+      const { text } = JSON.parse(init!.body as string) as { text: string };
+      // 1 回目の判定の応答が届く前に、投稿者が依頼に訂正する
+      if (text === "この配色はどう思いますか") {
+        await edit(id, "日付を直して");
+        return Response.json({ nature: "discussion", confidence: 0.95 });
+      }
+      return Response.json({ nature: "finding", confidence: 0.4 });
+    });
+    id = await post("この配色はどう思いますか");
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    // 訂正した本文はもう一度判定する（確信度が低いので変えない）
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(await threadAs(cast.creator, id)).toMatchObject({
+      nature: "finding",
+      natureSource: "default",
+    });
+  });
+
+  it("同じ requestId の再送では判定をもう一度予約しない（応答が失敗し続けても送るのは 1 回）", async () => {
+    const t = createHarness();
+    const cast = await createCast(t);
+    configureWorkersAi();
+    vi.stubEnv("COMMENT_NATURE_AI_ENABLED", "true");
+    aiReplies({}, 502);
+    const { rid } = await setup(t, cast);
+    const ids = new Set<string>();
+    for (let i = 0; i < 3; i++) {
+      ids.add(
+        await cast.reviewer.as.mutation(api.comments.post, {
+          revisionId: rid,
+          body: "どう思いますか",
+          bodyFormat: "markdown",
+          kind: "correction",
+          severity: "major",
+          requestId: "req-1",
+        }),
+      );
+      await t.finishAllScheduledFunctions(vi.runAllTimers);
+    }
+    expect(ids.size).toBe(1);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("同じ本文の版は 1 回しか判定しない。訂正した本文はもう一度判定する", async () => {
+    const t = createHarness();
+    const cast = await createCast(t);
+    configureWorkersAi();
+    vi.stubEnv("COMMENT_NATURE_AI_ENABLED", "true");
+    aiReplies({}, 502);
+    const { post, edit } = await setup(t, cast);
+    const id = await post("どう思いますか");
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    await t.action(internal.commentNature.classify, { threadId: id });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await edit(id, "この色はどうですか");
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    await t.action(internal.commentNature.classify, { threadId: id });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("取扱注意の制作物は、AI 校正で送ってよい設定（AI_ALLOW_RESTRICTED）でも自動では送らない", async () => {
+    const t = createHarness();
+    const cast = await createCast(t);
+    configureWorkersAi();
+    vi.stubEnv("AI_ALLOW_RESTRICTED", "true");
+    vi.stubEnv("COMMENT_NATURE_AI_ENABLED", "true");
+    aiReplies({ nature: "note", confidence: 1 });
+    const { post, threadAs } = await setup(t, cast, "restricted");
+    const id = await post("どう思いますか");
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    await t.action(internal.commentNature.classify, { threadId: id });
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(await threadAs(cast.creator, id)).toMatchObject({ natureSource: "default" });
   });
 
   it("非公開・取扱注意の制作物は送らない", async () => {

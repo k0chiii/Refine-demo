@@ -1,8 +1,9 @@
 import { applySuggestedNature, setThreadNature } from "@mf100/application";
 import {
-  aiBlockReason,
   type CommentThread,
   defaultCommentNaturePolicy,
+  mayAutoClassifyWork,
+  natureAiVersion,
   needsAiNature,
   plainTextOf,
   type Work,
@@ -39,7 +40,7 @@ export const setNature = mutation({
 /**
  * AI に性質を判定させてよいなら送る本文（平文）、だめなら null。条件はすべて要る:
  * COMMENT_NATURE_AI_ENABLED（既定は無効）、Workers AI の送り先、運用で有効にした AI（ai.ts と同じ設定）、
- * 機密区分（非公開・取扱注意は AiPolicy.allowRestricted が無ければ送らない）、校了前、性質の設定（policy.ai）、
+ * 取扱注意でない（AiPolicy.allowRestricted に依らない。mayAutoClassifyWork）、校了前、性質の設定（policy.ai）、
  * 未判定の指摘で本文が上限以内。
  */
 function textToClassify(
@@ -48,13 +49,12 @@ function textToClassify(
 ): string | null {
   if (process.env.COMMENT_NATURE_AI_ENABLED !== "true") return null;
   if (!process.env.WORKERS_AI_URL || !process.env.WORKERS_AI_SECRET) return null;
-  if (aiBlockReason(aiConfig().policy, work) !== null || work.lifecycle === "finalized")
-    return null;
+  if (!mayAutoClassifyWork(aiConfig().policy, work)) return null;
   const text = plainTextOf(thread.body, thread.bodyFormat);
   return needsAiNature(thread, text, defaultCommentNaturePolicy) ? text : null;
 }
 
-/** 投稿の mutation から呼ぶ。送ってよいときだけ判定を予約する（無効なら何も読まない） */
+/** 投稿・訂正の mutation から呼ぶ。送ってよいときだけ判定を予約する（無効なら何も読まない） */
 export async function scheduleNatureClassification(
   ctx: MutationCtx,
   thread: CommentThread,
@@ -77,13 +77,28 @@ export const prepareClassify = internalQuery({
     const work = revision ? await app.works.findById(revision.workId) : null;
     if (!thread || !work) return null;
     const text = textToClassify(thread, work);
-    return text === null ? null : { text, workId: work.id, authorId: thread.authorId };
+    if (text === null) return null;
+    return { text, editCount: natureAiVersion(thread), workId: work.id, authorId: thread.authorId };
   },
 });
 
+/** 判定の枠を使う。同じスレッドの同じ本文の版は 1 回だけ（予約が重なっても、失敗しても二度は送らない） */
 export const reserve = internalMutation({
-  args: { workId: v.string(), authorId: v.string(), chars: v.number() },
-  handler: (ctx, a) => reserveNatureAi(ctx, a.authorId, a.workId, a.chars),
+  args: {
+    threadId: v.string(),
+    editCount: v.number(),
+    workId: v.string(),
+    authorId: v.string(),
+    chars: v.number(),
+  },
+  handler: async (ctx, a) => {
+    const app = createAppContext(ctx);
+    const key = `${a.threadId}:${a.editCount}`;
+    if (await app.idempotency.get("commentNatureAi", key)) return false;
+    const reserved = await reserveNatureAi(ctx, a.authorId, a.workId, a.chars);
+    if (reserved) await app.idempotency.put("commentNatureAi", key, true);
+    return reserved;
+  },
 });
 
 /** 判定を当て（条件は applySuggestedNature が確かめる）、送ったことを監査に残す */
@@ -95,6 +110,9 @@ export const apply = internalMutation({
     chars: v.number(),
     nature: v.string(),
     confidence: v.number(),
+    /** 送った本文の版。届くまでに訂正されていれば当てない */
+    editCount: v.number(),
+    text: v.string(),
   },
   handler: async (ctx, a) => {
     const app = createAppContext(ctx);
@@ -119,19 +137,19 @@ export const apply = internalMutation({
 });
 
 /**
- * コメントの性質を Workers AI に判定させる（投稿のあとに 1 回だけ。人が押す AI 校正と違い自動で動く）。
+ * コメントの性質を Workers AI に判定させる（投稿・訂正のあとに本文の版ごとに 1 回だけ。人が押す AI 校正と違い自動で動く）。
  * 失敗・時間切れ・不正な応答のときはスレッドを変えず、再試行しない（指摘のまま）。
  */
 export const classify = internalAction({
   args: { threadId: v.string() },
   handler: async (ctx, { threadId }): Promise<null> => {
-    const prep: { text: string; workId: string; authorId: string } | null = await ctx.runQuery(
-      internal.commentNature.prepareClassify,
-      { threadId },
-    );
+    const prep: { text: string; editCount: number; workId: string; authorId: string } | null =
+      await ctx.runQuery(internal.commentNature.prepareClassify, { threadId });
     if (!prep) return null;
     const chars = prep.text.length;
     const reserved: boolean = await ctx.runMutation(internal.commentNature.reserve, {
+      threadId,
+      editCount: prep.editCount,
       workId: prep.workId,
       authorId: prep.authorId,
       chars,
@@ -145,6 +163,8 @@ export const classify = internalAction({
       authorId: prep.authorId,
       chars,
       ...result,
+      editCount: prep.editCount,
+      text: prep.text,
     });
     return null;
   },

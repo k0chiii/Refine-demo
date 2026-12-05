@@ -308,6 +308,8 @@ export const get = query({
           openFindingCount: counts.get(r.id)?.openFindings ?? 0,
           /** 自動校正の未確認（校了のときに確認メモを求める。校了は止めない） */
           openBotCount: counts.get(r.id)?.bot ?? 0,
+          /** 自動判定（規則・AI）で指摘から外れたもの。校了の前に校了者に見せる */
+          autoExcludedCount: counts.get(r.id)?.autoExcluded ?? 0,
           pendingChecks: pendingChecks.get(r.id) ?? [],
         })),
         acceptingRevisionId: revisions.find(isAccepting)?.id ?? null,

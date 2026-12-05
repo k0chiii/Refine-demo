@@ -1,4 +1,5 @@
 import {
+  type AiNatureSuggestion,
   applyAiNature,
   assertThreadNotDeleted,
   changeNature,
@@ -16,12 +17,12 @@ import { loadAuthorizedWork } from "../shared.ts";
 
 /**
  * AI の判定を当てる（サーバーの内部の処理から呼ぶ。人の操作ではないので認可は無い）。
- * まだ未判定で、確信度が下限以上、制作物が校了前のときだけ当てる。規則・人が決めたものは上書きしない。
- * 当てたら true。何度呼んでも同じ結果になる。
+ * まだ未判定で、確信度が下限以上、制作物が校了前、送った本文の版が今の本文と同じときだけ当てる。
+ * 規則・人が決めたものは上書きしない。当てたら true。何度呼んでも同じ結果になる。
  */
 export async function applySuggestedNature(
   ctx: AppContext,
-  input: { threadId: string; nature: string; confidence: number },
+  input: AiNatureSuggestion & { threadId: string },
   policy: CommentNaturePolicy = defaultCommentNaturePolicy,
 ): Promise<boolean> {
   const thread = await ctx.threads.findById(input.threadId);

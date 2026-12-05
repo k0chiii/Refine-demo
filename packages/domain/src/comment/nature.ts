@@ -1,6 +1,8 @@
+import { type AiPolicy, aiBlockReason } from "../notation/aiAssist.ts";
 import { DomainError } from "../shared/DomainError.ts";
-import type { WorkLifecycle } from "../work/Work.ts";
-import type { CommentThread, Resolution, ThreadKind } from "./CommentThread.ts";
+import type { Work, WorkLifecycle } from "../work/Work.ts";
+import { plainTextOf } from "./body.ts";
+import type { CommentThread, Resolution } from "./CommentThread.ts";
 
 /**
  * コメントの性質（利用者決定 2026-12-05）。書く人は分類しない（コメントにタグを付けない運用）。
@@ -47,17 +49,13 @@ export const natureRules: Readonly<Record<CommentNature, NatureRule>> = {
 
 /**
  * スレッドの性質。保存した値が無い行（この変更より前の行。移行しない）は種別から読む:
- * discussion → 相談、decision（外部の確認の記録）→ メッセージ、それ以外 → 指摘（今までと同じ）。
- * 自動校正の指摘はいつも指摘。
+ * discussion → 相談、それ以外 → 指摘。decision（外部での議論の結果の記録）も指摘で、重大度 info なので
+ * 今までどおり校了を止めず、持ち越せる。自動校正の指摘はいつも指摘。
  */
 export function natureOf(t: Pick<CommentThread, "kind" | "nature" | "origin">): CommentNature {
   if (t.origin) return "finding";
   if (t.nature) return t.nature;
-  return natureOfKind(t.kind);
-}
-
-function natureOfKind(kind: ThreadKind): CommentNature {
-  return kind === "discussion" ? "discussion" : kind === "decision" ? "note" : "finding";
+  return t.kind === "discussion" ? "discussion" : "finding";
 }
 
 /**
@@ -81,9 +79,12 @@ export const defaultCommentNaturePolicy: CommentNaturePolicy = {
 
 /** 規則で見る本文の長さの上限（長い本文はあいさつだけでないことが多い） */
 const RULE_MAX_CHARS = 40;
-/** 取り除いてよい文字（空白・句読点・感嘆符・長音の波・絵文字）。これ以外の記号（？・矢印・かぎ括弧など）があれば判定しない */
+/**
+ * 取り除いてよい文字: 空白・句読点・感嘆符・長音の波・飾りの記号と、はっきり好意を表す絵文字（肌の色・異体字・結合の部品を含む）。
+ * これ以外の記号・絵文字（？・矢印・かぎ括弧・❌・⚠️・Markdown の記号など）があれば判定しない
+ */
 const IGNORABLE =
-  /[\s。、.,!〜~…・♪☆★♡♥]|\p{Extended_Pictographic}|\p{Emoji_Modifier}|\p{Variation_Selector}|\u200D/gu;
+  /[\s。、.,!〜~…・♪☆★♡♥🙏👍✨🎉😊🙇👏💯🙌♀♂]|\p{Emoji_Modifier}|\p{Variation_Selector}|\u200D/gu;
 const INTENSIFIER = "(?:とても|すごく|本当に|ほんとうに|ほんとに|めっちゃ|大変|たいへん)?";
 const PHRASES = [
   "お(?:つかれ|疲れ)(?:さま|様)?(?:です|でした)?",
@@ -98,6 +99,7 @@ const ONLY_PLEASANTRIES = new RegExp(`^(?:${INTENSIFIER}(?:${PHRASES.join("|")})
 /**
  * 本文だけから決まる性質（通信しない）。短く、あいさつ・お礼・ほめ言葉だけの本文はメッセージ、それ以外は null（決めない）。
  * 誤ってメッセージにすると本当の指摘が隠れるので、依頼・質問・修正の手がかり（？・矢印・かぎ括弧・ほかの語）があれば決めない。
+ * 保存したままの本文を渡す（平文にすると、コードのフェンスの行などが消えて手がかりを落とす）。Markdown の記号があれば決めない。
  */
 export function suggestNatureByRule(body: string): CommentNature | null {
   const text = body.normalize("NFKC").trim();
@@ -106,16 +108,20 @@ export function suggestNatureByRule(body: string): CommentNature | null {
   return core !== "" && ONLY_PLEASANTRIES.test(core) ? "note" : null;
 }
 
-/** 投稿したときの性質: 種別から読んだ性質（未判定）。規則で決まればそれ */
+/**
+ * 投稿・訂正したときの性質。本文だけから決め、種別（書く人・API が渡す kind）は見ない。
+ * 規則で決まればそれ、決まらなければ指摘のまま未判定（default）。添付・メンションがあれば規則は決めない
+ * （書き込んだ画像や、人への依頼を見落とさない）。
+ */
 export function initialNature(
-  kind: ThreadKind,
-  body: string,
+  t: Pick<CommentThread, "body" | "fileIds" | "mentions" | "mentionGroupIds">,
   policy: CommentNaturePolicy = defaultCommentNaturePolicy,
 ): { nature: CommentNature; natureSource: NatureSource } {
-  const byRule = policy.ruleBased ? suggestNatureByRule(body) : null;
+  const bodyOnly = !t.fileIds?.length && !t.mentions?.length && !t.mentionGroupIds?.length;
+  const byRule = policy.ruleBased && bodyOnly ? suggestNatureByRule(t.body) : null;
   return byRule
     ? { nature: byRule, natureSource: "rule" }
-    : { nature: natureOfKind(kind), natureSource: "default" };
+    : { nature: "finding", natureSource: "default" };
 }
 
 /** 性質を変えられる状態か: 採否が決まる前（open・acknowledged）で、自動校正の指摘でなく、削除されていない */
@@ -179,8 +185,23 @@ export function presentNature(
 export const NATURE_AI_MAX_CHARS = 1000;
 
 /**
+ * 投稿のたびに自動で AI に送ってよい制作物か。人が押す AI 校正（aiBlockReason）より厳しく、
+ * 取扱注意は AiPolicy.allowRestricted に依らず送らない。校了後も送らない。
+ */
+export function mayAutoClassifyWork(
+  aiPolicy: AiPolicy,
+  work: Pick<Work, "confidentiality" | "lifecycle">,
+): boolean {
+  return (
+    aiBlockReason(aiPolicy, work) === null &&
+    work.confidentiality !== "restricted" &&
+    work.lifecycle !== "finalized"
+  );
+}
+
+/**
  * AI に性質を判定させる対象か: 未判定の指摘で、送る本文（平文）が空でなく上限以内。
- * 送ってよいか（AI の設定・機密区分）は呼び出し側が aiBlockReason で確かめる。
+ * 送ってよい制作物か（AI の設定・機密区分）は呼び出し側が mayAutoClassifyWork で確かめる。
  */
 export function needsAiNature(
   t: CommentThread,
@@ -197,18 +218,37 @@ export function needsAiNature(
   );
 }
 
+/** AI の判定と、送った本文の版（訂正の回数と、送った平文） */
+export interface AiNatureSuggestion {
+  nature: string;
+  confidence: number;
+  editCount: number;
+  text: string;
+}
+
+/** 送る本文の版（訂正の回数）。判定を当てるときと、同じ版を二度送らないための目印に使う */
+export function natureAiVersion(t: Pick<CommentThread, "editCount">): number {
+  return t.editCount ?? 0;
+}
+
 /**
  * AI の判定を当てる。まだ未判定（default）で、確信度が下限以上、性質を変えられる状態のときだけ。
- * 規則・人が決めたものは上書きしない。当てないときは null（同じ判定を何度当てても変わらない）。
+ * 規則・人が決めたものは上書きしない。送った後に本文が訂正されていれば当てない（古い本文への判定）。
+ * 当てないときは null（同じ判定を何度当てても変わらない）。
  */
 export function applyAiNature(
   t: CommentThread,
-  suggestion: { nature: string; confidence: number },
+  suggestion: AiNatureSuggestion,
   policy: CommentNaturePolicy = defaultCommentNaturePolicy,
 ): CommentThread | null {
   const nature = suggestion.nature as CommentNature;
   if (!policy.ai || !commentNatures.includes(nature)) return null;
   if ((t.natureSource ?? "default") !== "default" || !isNatureChangeable(t)) return null;
+  if (
+    natureAiVersion(t) !== suggestion.editCount ||
+    plainTextOf(t.body, t.bodyFormat) !== suggestion.text
+  )
+    return null;
   const c = suggestion.confidence;
   if (!(c >= policy.aiMinConfidence && c <= 1)) return null;
   return { ...t, nature, natureSource: "ai" };

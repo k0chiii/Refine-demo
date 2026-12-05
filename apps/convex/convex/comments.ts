@@ -54,9 +54,10 @@ export const post = mutation({
   handler: async (ctx, args) => {
     const { principal } = await requireUser(ctx);
     return runUseCase(async () => {
-      const thread = await postComment(createAppContext(ctx), principal, args);
-      // 性質は規則で決まらなければ、設定していれば AI に判定させる（既定は無効）
-      await scheduleNatureClassification(ctx, thread);
+      // 性質は規則で決まらなければ、設定していれば AI に判定させる（既定は無効）。同じ requestId の再送では予約しない
+      const thread = await postComment(createAppContext(ctx), principal, args, {
+        onCreated: (created) => scheduleNatureClassification(ctx, created),
+      });
       return thread.id;
     });
   },
@@ -247,7 +248,9 @@ export const edit = mutation({
   handler: async (ctx, args) => {
     const { principal } = await requireUser(ctx);
     return runUseCase(async () => {
-      await editThread(createAppContext(ctx), principal, args);
+      const edited = await editThread(createAppContext(ctx), principal, args);
+      // 訂正した本文で性質を決め直したので、AI の判定ももう一度（条件は投稿と同じ）
+      await scheduleNatureClassification(ctx, edited);
       return null;
     });
   },

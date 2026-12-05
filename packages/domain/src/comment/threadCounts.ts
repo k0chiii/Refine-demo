@@ -16,6 +16,8 @@ export interface ThreadCounts {
   resolved: number;
   /** 自動校正の未確認（open・acknowledged。校了のときに確認のメモを求める） */
   bot: number;
+  /** 自動判定（規則・AI）で指摘から外れたもの（相談・メッセージ。採否に依らない）。校了の前に校了者に見せる */
+  autoExcluded: number;
 }
 
 const closed: readonly string[] = ["rejected", "deferred", "resolved"];
@@ -23,7 +25,10 @@ const closed: readonly string[] = ["rejected", "deferred", "resolved"];
 /** スレッドの一覧から件数を数える。削除されたものは数えない */
 export function countThreads(
   threads: ReadonlyArray<
-    Pick<CommentThread, "kind" | "nature" | "origin" | "severity" | "resolution" | "deletedAt">
+    Pick<
+      CommentThread,
+      "kind" | "nature" | "natureSource" | "origin" | "severity" | "resolution" | "deletedAt"
+    >
   >,
   blockingSeverities: readonly Severity[] = defaultApprovalPolicy.blockingSeverities,
 ): ThreadCounts {
@@ -34,11 +39,14 @@ export function countThreads(
     notes: 0,
     resolved: 0,
     bot: 0,
+    autoExcluded: 0,
   };
   for (const t of threads) {
     if (t.deletedAt !== undefined) continue;
     if (t.origin && (t.resolution === "open" || t.resolution === "acknowledged")) c.bot++;
     const nature = natureOf(t);
+    if (nature !== "finding" && (t.natureSource === "rule" || t.natureSource === "ai"))
+      c.autoExcluded++;
     if (nature === "note") c.notes++;
     else if (closed.includes(t.resolution)) c.resolved++;
     else {

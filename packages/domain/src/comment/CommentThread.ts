@@ -5,7 +5,15 @@ import type { Anchor } from "./Anchor.ts";
 import type { BotOrigin } from "../notation/autoProofread.ts";
 import type { ReactionEntry } from "../shared/reactions.ts";
 import { type CommentBodyFormat, validateCommentBody } from "./body.ts";
-import { type CommentNature, type NatureSource, natureOf, natureRules } from "./nature.ts";
+import {
+  type CommentNature,
+  type CommentNaturePolicy,
+  defaultCommentNaturePolicy,
+  initialNature,
+  type NatureSource,
+  natureOf,
+  natureRules,
+} from "./nature.ts";
 
 /** スレッド種別（§9.1 設計案） */
 export const threadKinds = ["correction", "question", "discussion", "decision"] as const;
@@ -152,12 +160,15 @@ export type CommentEventType =
 /**
  * 投稿者本人のみ、未判断（open/acknowledged）の間だけ訂正できる。訂正前の本文は呼び出し側がイベントに残す。
  * 書式は訂正後の本文の書式に置き換わる（指定が無ければ平文）。
+ * 本文が変われば、規則・AI・未判定の性質は投稿と同じく訂正後の本文で決め直す（AI はもう一度判定する）。
+ * 人が決めた性質と、性質を保存していない古い行はそのまま。
  */
 export function editThreadBody(
   thread: CommentThread,
   actorId: UserId,
   body: string,
   bodyFormat?: string,
+  policy: CommentNaturePolicy = defaultCommentNaturePolicy,
 ): CommentThread {
   if (thread.authorId !== actorId)
     throw new DomainError("comment_edit_not_author", { threadId: thread.id });
@@ -171,12 +182,14 @@ export function editThreadBody(
   const format = validateCommentBody(body, bodyFormat);
   const { bodyFormat: _previous, ...rest } = thread;
   void _previous;
-  return {
+  const next: CommentThread = {
     ...rest,
     body,
     ...(format ? { bodyFormat: format } : {}),
     editCount: (thread.editCount ?? 0) + 1,
   };
+  const automatic = thread.natureSource !== undefined && thread.natureSource !== "user";
+  return automatic && body !== thread.body ? { ...next, ...initialNature(next, policy) } : next;
 }
 
 /**

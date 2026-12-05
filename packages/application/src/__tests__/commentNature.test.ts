@@ -1,14 +1,20 @@
-import { countThreads } from "@mf100/domain";
+import { countThreads, isCarryCandidate, natureOf } from "@mf100/domain";
 import { describe, expect, it } from "vite-plus/test";
 import { finalizeWork } from "../usecases/approvals.ts";
+import {
+  beginCommentFileUpload,
+  completeCommentFileUpload,
+  prepareCommentFiles,
+} from "../usecases/commentFiles.ts";
 import { applySuggestedNature, setThreadNature } from "../usecases/commentNature.ts";
 import {
   carryForwardThread,
   decideThread,
+  editThread,
   listCarryCandidates,
   postComment,
 } from "../usecases/comments.ts";
-import { createInMemoryContext } from "../testing/inMemory.ts";
+import { createInMemoryContext, type InMemoryContext } from "../testing/inMemory.ts";
 import { HOUR, principals, seedWork, submitRevision } from "../testing/scenario.ts";
 
 const code = (c: string) => expect.objectContaining({ code: c });
@@ -67,6 +73,126 @@ describe("あいさつのコメント（規則でメッセージ）", () => {
       naturePolicy: { ruleBased: false, ai: false, aiMinConfidence: 0.8 },
     });
     expect(t).toMatchObject({ nature: "finding", natureSource: "default" });
+  });
+});
+
+/** 画像を 1 件添付できる状態にする（準備 → Hono の検証と同じ手順） */
+async function uploadImage(ctx: InMemoryContext, revisionId: string) {
+  const [prepared] = await prepareCommentFiles(ctx, principals.reviewer, {
+    revisionId,
+    purpose: "comment",
+    files: [
+      {
+        fileName: "marked.webp",
+        originalName: "marked.png",
+        mimeType: "image/webp",
+        size: 100,
+        originalSize: 900,
+        width: 1280,
+        height: 720,
+      } as never,
+    ],
+  });
+  const { attemptId } = await beginCommentFileUpload(ctx, principals.reviewer, {
+    fileId: prepared!.fileId,
+  });
+  await completeCommentFileUpload(ctx, principals.reviewer, {
+    attemptId,
+    size: 100,
+    sha256: "a".repeat(64),
+  });
+  return prepared!.fileId;
+}
+
+describe("規則が決めないもの（本当の指摘を隠さない）", () => {
+  it("お礼に Markdown のコードが付いていれば、平文で消える行があっても指摘のまま", async () => {
+    const { post } = await setup();
+    const t = await post("ありがとう\n```日付を直して\n```");
+    expect(t).toMatchObject({ nature: "finding", natureSource: "default" });
+  });
+  it("お礼に添付（書き込んだ画像など）が付いていれば指摘のまま", async () => {
+    const { ctx, rev } = await setup();
+    const fileId = await uploadImage(ctx, rev.id);
+    const t = await postComment(ctx, principals.reviewer, {
+      revisionId: rev.id,
+      body: "ありがとう",
+      bodyFormat: "markdown",
+      kind: "correction",
+      severity: "major",
+      fileIds: [fileId],
+    });
+    expect(t).toMatchObject({ nature: "finding", natureSource: "default" });
+  });
+});
+
+describe("種別（kind）は性質を決めない（API から渡されても）", () => {
+  it("decision・discussion で投稿しても、依頼は指摘として校了を止める", async () => {
+    const { ctx, work, rev } = await setup();
+    for (const kind of ["decision", "discussion"] as const) {
+      const t = await postComment(ctx, principals.reviewer, {
+        revisionId: rev.id,
+        body: "日付を直してください",
+        kind,
+        severity: "major",
+      });
+      expect(t).toMatchObject({ nature: "finding", natureSource: "default" });
+    }
+    await expect(
+      finalizeWork(ctx, principals.approver, { workId: work.id, revisionId: rev.id }),
+    ).rejects.toThrow(code("approval_blocking_threads_remain"));
+  });
+  it("外部での議論の結果（decision・info）は指摘になるが、今までどおり校了を止めず持ち越せる", async () => {
+    const { ctx, work, rev } = await setup();
+    const t = await postComment(ctx, principals.creator, {
+      revisionId: rev.id,
+      body: "外部での議論の結果: 表紙の色は青に決まった",
+      kind: "decision",
+      severity: "info",
+    });
+    expect(natureOf(t)).toBe("finding");
+    expect(isCarryCandidate(t)).toBe(true);
+    const { event } = await finalizeWork(ctx, principals.approver, {
+      workId: work.id,
+      revisionId: rev.id,
+    });
+    expect(event.action).toBe("finalized");
+  });
+});
+
+describe("本文の訂正で性質を決め直す", () => {
+  it("お礼を依頼に直すと指摘に戻り、件数・持ち越し・校了の判定に入る", async () => {
+    const { ctx, work, rev, post } = await setup();
+    const t = await post("ありがとう");
+    const edited = await editThread(ctx, principals.reviewer, {
+      threadId: t.id,
+      body: "日付を直してください",
+      bodyFormat: "markdown",
+    });
+    expect(edited).toMatchObject({ nature: "finding", natureSource: "default" });
+    expect(await ctx.threads.findById(t.id)).toMatchObject({ nature: "finding" });
+    expect(countThreads(await ctx.threads.listByRevision(rev.id)).openFindings).toBe(1);
+    await expect(
+      finalizeWork(ctx, principals.approver, { workId: work.id, revisionId: rev.id }),
+    ).rejects.toThrow(code("approval_blocking_threads_remain"));
+    ctx.clock.advance(HOUR);
+    const r2 = await submitRevision(ctx, work.id);
+    expect((await listCarryCandidates(ctx, principals.creator, r2.id)).map((c) => c.id)).toEqual([
+      t.id,
+    ]);
+  });
+});
+
+describe("持ち越しの実行も候補の規則に従う", () => {
+  it("一覧に出ないメッセージは、ID を指定しても持ち越せない", async () => {
+    const { ctx, work, post } = await setup();
+    const t = await post("ありがとう");
+    ctx.clock.advance(HOUR);
+    const r2 = await submitRevision(ctx, work.id);
+    await expect(
+      carryForwardThread(ctx, principals.creator, { threadId: t.id, targetRevisionId: r2.id }),
+    ).rejects.toThrow(code("comment_not_carry_candidate"));
+    expect(await ctx.threads.listByRevision(r2.id)).toEqual([]);
+    expect(await ctx.threads.findById(t.id)).toMatchObject({ resolution: "open" });
   });
 });
 
@@ -145,7 +271,13 @@ describe("AI の判定を当てる（applySuggestedNature）", () => {
   it("未判定の指摘に当てる。何度当てても同じ", async () => {
     const { ctx, post } = await setup();
     const t = await post("このデザインどう思いますか");
-    const s = { threadId: t.id, nature: "discussion", confidence: 0.9 };
+    const s = {
+      threadId: t.id,
+      nature: "discussion",
+      confidence: 0.9,
+      editCount: 0,
+      text: "このデザインどう思いますか",
+    };
     expect(await applySuggestedNature(ctx, s)).toBe(true);
     expect(await applySuggestedNature(ctx, { ...s, nature: "note" })).toBe(false);
     expect(await ctx.threads.findById(t.id)).toMatchObject({
@@ -156,18 +288,34 @@ describe("AI の判定を当てる（applySuggestedNature）", () => {
 
   it("確信度が低い・人や規則が決めた・校了後なら当てない", async () => {
     const { ctx, work, rev, post } = await setup();
+    const v0 = (text: string) => ({ editCount: 0, text });
     const low = await post("どう思いますか");
     expect(
-      await applySuggestedNature(ctx, { threadId: low.id, nature: "note", confidence: 0.5 }),
+      await applySuggestedNature(ctx, {
+        threadId: low.id,
+        nature: "note",
+        confidence: 0.5,
+        ...v0("どう思いますか"),
+      }),
     ).toBe(false);
     const byRule = await post("ありがとう");
     expect(
-      await applySuggestedNature(ctx, { threadId: byRule.id, nature: "finding", confidence: 1 }),
+      await applySuggestedNature(ctx, {
+        threadId: byRule.id,
+        nature: "finding",
+        confidence: 1,
+        ...v0("ありがとう"),
+      }),
     ).toBe(false);
     const byUser = await post("誤字です");
     await setThreadNature(ctx, principals.reviewer, { threadId: byUser.id, nature: "finding" });
     expect(
-      await applySuggestedNature(ctx, { threadId: byUser.id, nature: "note", confidence: 1 }),
+      await applySuggestedNature(ctx, {
+        threadId: byUser.id,
+        nature: "note",
+        confidence: 1,
+        ...v0("誤字です"),
+      }),
     ).toBe(false);
     await finalizeWork(ctx, principals.approver, {
       workId: work.id,
@@ -175,8 +323,36 @@ describe("AI の判定を当てる（applySuggestedNature）", () => {
       exceptionReason: "確認済み",
     });
     expect(
-      await applySuggestedNature(ctx, { threadId: low.id, nature: "note", confidence: 1 }),
+      await applySuggestedNature(ctx, {
+        threadId: low.id,
+        nature: "note",
+        confidence: 1,
+        ...v0("どう思いますか"),
+      }),
     ).toBe(false);
     expect(await ctx.threads.findById(low.id)).toMatchObject({ natureSource: "default" });
+  });
+
+  it("送った後に本文が訂正されていれば当てない", async () => {
+    const { ctx, post } = await setup();
+    const t = await post("この配色はどう思いますか");
+    await editThread(ctx, principals.reviewer, {
+      threadId: t.id,
+      body: "日付を直して",
+      bodyFormat: "markdown",
+    });
+    expect(
+      await applySuggestedNature(ctx, {
+        threadId: t.id,
+        nature: "discussion",
+        confidence: 0.95,
+        editCount: 0,
+        text: "この配色はどう思いますか",
+      }),
+    ).toBe(false);
+    expect(await ctx.threads.findById(t.id)).toMatchObject({
+      nature: "finding",
+      natureSource: "default",
+    });
   });
 });
