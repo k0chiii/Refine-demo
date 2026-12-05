@@ -415,7 +415,7 @@ function ImportTeamsDialog({
   const onFile = async (f: File | undefined) => {
     if (!f) return;
     if (f.size > 500_000) {
-      toast("500KB までの CSV を選んでください", { kind: "warning" });
+      toast("500 KB までの CSV を選んでください", { kind: "warning" });
       return;
     }
     setFileName(f.name);
@@ -464,7 +464,7 @@ function ImportTeamsDialog({
           />
           <M3eButton variant="outlined" onClick={() => fileRef.current?.click()}>
             <M3eIcon slot="icon" name="upload_file" />
-            CSV を選ぶ
+            CSV を選択
           </M3eButton>
           {fileName ? <span className="small">{fileName}</span> : null}
         </div>

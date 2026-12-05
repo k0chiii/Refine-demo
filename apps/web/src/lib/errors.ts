@@ -23,7 +23,7 @@ const messages: Record<string, string> = {
     "校正できるファイルがありません。Illustrator（.ai）と InDesign（.indd）は紙面に出せないことがあるので、書き出した PDF か画像も一緒に出してください。",
   upload_file_too_large:
     "ファイルが大きすぎます。1 ファイルは 100 MB までです。書き出しの画質を下げるか、ファイルを分けて出してください。",
-  upload_session_not_open: "この提出の準備はもう確定したか、取りやめています",
+  upload_session_not_open: "この提出の準備はもう確定したか、キャンセルされています",
   upload_session_expired: "この提出の準備は期限が切れました。もう一度提出し直してください。",
   upload_item_not_found: "アップロードするファイルが見つかりません",
   upload_item_invalid_state: "このファイルは今はアップロードできません",
@@ -79,7 +79,7 @@ const messages: Record<string, string> = {
   comment_thread_deleted: "このコメントは削除されています",
   comment_reply_not_found: "この返信は見つかりません。すでに削除されています。",
   comment_carry_target_not_accepting: "持ち越し先の版は校正を受け付けていません",
-  comment_already_carried: "このコメントはもう次の版へ持ち越されています",
+  comment_already_carried: "このコメントはもう次版へ持ち越されています",
   comment_carry_same_revision: "同じ版へは持ち越せません",
   revision_void_not_allowed: "無効化できるのは受付中の版だけです",
   revision_void_reason_required: "無効化の理由を書いてください",
@@ -92,7 +92,7 @@ const messages: Record<string, string> = {
   version_conflict: "ほかの人が先に変更しました。画面を更新してから、もう一度お試しください。",
   document_invalid: "文章を保存できません。大きすぎるか、形式が壊れています。",
   document_too_large:
-    "下書きが大きすぎて保存できません。文章と書式を合わせて約 900KB までです。文章を分けるか、長い部分を減らしてください。",
+    "下書きが大きすぎて保存できません。文章と書式を合わせて約 900 KB までです。文章を分けるか、長い部分を減らしてください。",
   post_snapshot_mismatch:
     "投稿の内容と添付する画像が対応していません。画像をそろえ直してから提出してください。",
   document_format_mismatch:

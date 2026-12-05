@@ -1732,13 +1732,13 @@ export function Editor({
         <AppBarSlot slot="subtitle">
           {revision && work && !initial ? (
             <>
-              {revision.label} ·{" "}
+              {revision.label}・
               {open
-                ? `受付中 · ${remaining(revision.deadlineAt, now)}`
+                ? `受付中・${remaining(revision.deadlineAt, now)}`
                 : revision.reviewClosedReason
                   ? `受付終了（${closedReasonLabel[revision.reviewClosedReason]}）`
                   : reviewStateLabel[revision.reviewState]}
-              {work.finalRevisionId === revision.id ? " · 校了版" : ""}
+              {work.finalRevisionId === revision.id ? "・校了版" : ""}
             </>
           ) : (
             "\u00A0"
