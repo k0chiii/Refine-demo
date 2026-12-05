@@ -605,6 +605,12 @@ export function InfoTab({
               <span>未対応の指摘が {blocking} 件あります。理由なしでは校了できません。</span>
             </div>
           ) : null}
+          {/* 規則・AI が指摘から外したもの（校了を止めない）。誤りが無いか校了者が見られるように件数を出す */}
+          {candidate && candidate.autoExcludedCount > 0 ? (
+            <div className="alert--info alert" data-testid="finalize-auto-excluded">
+              <span>自動判定で指摘から除外 {candidate.autoExcludedCount} 件</span>
+            </div>
+          ) : null}
           {candidate && candidate.openBotCount > 0 ? (
             <>
               <div className="alert--warn alert">

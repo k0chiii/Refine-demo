@@ -40,6 +40,8 @@ test.describe("校了", { tag: "@core" }, () => {
     await app.btn("校了を宣言").click();
     const dialog = app.dialog();
     await expect(dialog.locator(".alert--warn")).toHaveCount(0);
+    // 自動判定で指摘から外れたものの件数は、校了の前に見える
+    await expect(dialog.getByTestId("finalize-auto-excluded")).toBeVisible();
     await dialog.locator("m3e-button", { hasText: "校了を確定する" }).click();
     await expect(dialog).toHaveCount(0, { timeout: 15_000 });
     await expectFinalizedForCreator(app);
