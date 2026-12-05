@@ -26,5 +26,7 @@ export default defineConfig({
     name: "cloudflare",
     include: ["src/**/*.test.ts", "../../packages/application/src/__tests__/*.test.ts"],
     environment: "node",
+    // Workers は compatibility_date 2026-12-01 から Temporal を持つ。Node 22 では V8 の実装をフラグで有効にする（polyfill は入れない）
+    execArgv: ["--harmony-temporal"],
   },
 });

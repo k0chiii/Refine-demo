@@ -47,8 +47,6 @@ export default {
   },
 
   scheduled(controller: ScheduledController, env: Env, ctx: ExecutionContext): void {
-    ctx.waitUntil(
-      env.DB.get(env.DB.idFromName("main")).runJobs(new Date(controller.scheduledTime)),
-    );
+    ctx.waitUntil(env.DB.get(env.DB.idFromName("main")).runJobs(controller.scheduledTime));
   },
 } satisfies ExportedHandler<Env>;
