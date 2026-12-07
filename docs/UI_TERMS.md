@@ -54,20 +54,20 @@
 
 ### 役割
 
-| 用語           | 意味                                                     | 出てくる場所                                                                | 語種       | ゆれ                               |
-| -------------- | -------------------------------------------------------- | --------------------------------------------------------------------------- | ---------- | ---------------------------------- |
-| 制作者         | 制作物を作り版を提出する人                               | 制作物の「情報」タブ `apps/web/src/features/editor/InfoTab.tsx:177`         | 漢語       | なし                               |
-| 校正者         | 版を確認してコメントする人                               | 制作物の「情報」タブ `apps/web/src/features/editor/InfoTab.tsx:306`         | 漢語       | なし                               |
-| 校了者         | 校了を宣言できる人。登録の欄名                           | 制作物の「情報」タブ `apps/web/src/features/editor/InfoTab.tsx:178`         | 漢語       | なし                               |
-| 主管           | 制作物を取りまとめる人。登録の欄名                       | 制作物の一覧 `apps/web/src/routes/_app/works/index.tsx:322`                 | 漢語       | なし                               |
-| 制作統括       | 制作全体を統括する人。制作物の登録に関わる権限           | 制作物の登録・編集 `apps/web/src/routes/signin.tsx:19`                      | 漢語       | なし                               |
-| 関係者         | 制作物に関わる人。登録の欄名                             | 制作物の「情報」タブ `apps/web/src/features/editor/InfoTab.tsx:180`         | 漢語       | なし                               |
-| システム管理者 | 管理画面を使い、権限や代を設定できる人                   | 管理 `apps/web/src/routes/_app/admin.tsx:250`                               | 混種語     | なし                               |
-| カテゴリ管理者 | 表記ルールのカテゴリを編集・承認する人                   | 表記ルール `apps/web/src/features/notation/CategoriesPanel.tsx:204`         | 混種語     | なし                               |
-| 担当者         | 割り当てられた人（コメントの対応・専門確認・提案の承認） | コメントのスレッド `apps/web/src/features/review/ThreadPanel.tsx:192`       | 漢語       | なし                               |
-| 委員           | 委員会の構成員。通常の制作物を見られる範囲               | サーバー（convex） `apps/convex/convex/presence.ts:51`                      | 漢語       | なし                               |
-| ユーザー       | システムの利用者。管理画面の一覧                         | 管理 `apps/web/src/routes/_app/admin.tsx:40`                                | カタカナ語 | ユーザ（（develop の画面に無い）） |
-| 所属する人     | 局・担当・グループに入っている人                         | 管理（局・担当・グループ） `apps/web/src/features/team/GroupsAdmin.tsx:165` | 和語       | なし                               |
+| 用語           | 意味                                                                  | 出てくる場所                                                                | 語種       | ゆれ                               |
+| -------------- | --------------------------------------------------------------------- | --------------------------------------------------------------------------- | ---------- | ---------------------------------- |
+| 制作者         | 制作物を作り版を提出する人                                            | 制作物の「情報」タブ `apps/web/src/features/editor/InfoTab.tsx:177`         | 漢語       | なし                               |
+| 校正者         | 版を確認してコメントする人                                            | 制作物の「情報」タブ `apps/web/src/features/editor/InfoTab.tsx:306`         | 漢語       | なし                               |
+| 校了者         | 校了を宣言できる人。登録の欄名                                        | 制作物の「情報」タブ `apps/web/src/features/editor/InfoTab.tsx:178`         | 漢語       | なし                               |
+| 統括           | 制作物を取りまとめる人。登録の欄名（2026-12-07 に「主管」から改めた） | 制作物の登録・編集 `apps/web/src/features/work/WorkForm.tsx:291`            | 漢語       | なし                               |
+| 制作統括       | 制作全体を統括する人。制作物の登録に関わる権限                        | 制作物の登録・編集 `apps/web/src/routes/signin.tsx:19`                      | 漢語       | なし                               |
+| 関係者         | 制作物に関わる人。登録の欄名                                          | 制作物の「情報」タブ `apps/web/src/features/editor/InfoTab.tsx:180`         | 漢語       | なし                               |
+| システム管理者 | 管理画面を使い、権限や代を設定できる人                                | 管理 `apps/web/src/routes/_app/admin.tsx:250`                               | 混種語     | なし                               |
+| カテゴリ管理者 | 表記ルールのカテゴリを編集・承認する人                                | 表記ルール `apps/web/src/features/notation/CategoriesPanel.tsx:204`         | 混種語     | なし                               |
+| 担当者         | 割り当てられた人（コメントの対応・専門確認・提案の承認）              | コメントのスレッド `apps/web/src/features/review/ThreadPanel.tsx:192`       | 漢語       | なし                               |
+| 委員           | 委員会の構成員。通常の制作物を見られる範囲                            | サーバー（convex） `apps/convex/convex/presence.ts:51`                      | 漢語       | なし                               |
+| ユーザー       | システムの利用者。管理画面の一覧                                      | 管理 `apps/web/src/routes/_app/admin.tsx:40`                                | カタカナ語 | ユーザ（（develop の画面に無い）） |
+| 所属する人     | 局・担当・グループに入っている人                                      | 管理（局・担当・グループ） `apps/web/src/features/team/GroupsAdmin.tsx:165` | 和語       | なし                               |
 
 ### 制作物と版
 
@@ -94,7 +94,7 @@
 | 年度                   | MF の回（年度）                                      | 表記ルール `apps/web/src/features/notation/RuleTable.tsx:118`         | 漢語       | なし                                                                                                                                           |
 | 局                     | 組織の大きな区分                                     | ホーム `apps/web/src/features/home/DashboardOverview.tsx:411`         | 漢語       | なし                                                                                                                                           |
 | 担当                   | 局の下の小さな区分。制作担当などに使う               | 管理 `apps/web/src/routes/_app/admin.tsx:72`                          | 漢語       | なし                                                                                                                                           |
-| 主管担当               | 制作物を取りまとめる担当（局・担当）                 | 制作物の一覧 `apps/web/src/routes/_app/works/index.tsx:76`            | 漢語       | なし                                                                                                                                           |
+| 統括担当               | 制作物を取りまとめる担当（局・担当）                 | 管理 `packages/domain/src/acl/OrgPermission.ts:32`                    | 漢語       | なし                                                                                                                                           |
 | 制作担当               | 制作する担当                                         | 制作物の一覧 `apps/web/src/routes/_app/works/index.tsx:76`            | 漢語       | なし                                                                                                                                           |
 | 関係担当               | 関わる担当                                           | 制作物の「情報」タブ `apps/web/src/features/editor/InfoTab.tsx:176`   | 漢語       | なし                                                                                                                                           |
 | 校了とみなす人数       | 校了に必要な校了者の人数                             | 制作物の登録・編集 `apps/web/src/features/work/ApproverFields.tsx:44` | 漢語       | なし                                                                                                                                           |
@@ -550,6 +550,13 @@
 - 「取りやめている」（エラー文）→「キャンセルされています」（上のキャンセルに含む）
 
 画面に残した語。「管理者」だけの 2 件（`apps/web/src/features/notation/CategoriesPanel.tsx:66`、同 `:211`）は、カテゴリの画面のカテゴリ管理者を指す。
+
+## 適用済み（2026-12-07）
+
+オーナーの指示（「そもそも「主管」->「統括」にしたい」）に従い、画面の「主管」を「統括」に改めた。識別子（`manager`・`managerIds`）、要件文書、決定ログは「主管」のままにしている。
+
+- 主管 → 統括（エラー文 3 件、登録 CSV の列名と確認の表 2 件、デモの人の名前 1 件。CSV の列名「主管」は別名として読める）
+- 主管担当 → 統括担当（組織の権限の説明 2 件、CSV の確認の表 2 件、制作物の集計 CSV の列名 1 件。CSV の列名「主管担当」は別名として読める）
 
 ## 和語に開いている語と置き換え案
 

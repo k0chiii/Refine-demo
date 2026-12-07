@@ -143,7 +143,7 @@ const lifecycleLabels: Record<WorkLifecycle, string> = {
 const statsColumns: ReadonlyArray<[string, (r: WorkStatsRow) => string]> = [
   ["制作物ID", (r) => r.workId],
   ["制作物名", (r) => r.title],
-  ["主管担当", (r) => r.ownerTeam],
+  ["統括担当", (r) => r.ownerTeam],
   ["制作担当", (r) => r.productionTeams],
   ["状態", (r) => lifecycleLabels[r.lifecycle]],
   ["版の数", (r) => String(r.revisionCount)],

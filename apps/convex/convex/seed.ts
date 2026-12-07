@@ -19,8 +19,8 @@ export const MOCK_USERS = [
   },
   {
     sub: "mock-nogiku-manager",
-    name: "五月 主管",
-    hurigana: "さつき しゅかん",
+    name: "五月 統括",
+    hurigana: "さつき とうかつ",
     email: "mock-manager@example.invalid",
     isSystemAdmin: false,
   },
@@ -316,7 +316,7 @@ export const demo = internalMutation({
         .filter((q) => q.eq(q.field("legacyId"), s.legacyId))
         .unique();
       if (existing) continue;
-      // 校了者が複数の例（EVE-012: 駒場 校了 と 五月 主管 のどちらか 1 人が宣言すれば校了。利用者決定 2026-10-18）
+      // 校了者が複数の例（EVE-012: 駒場 校了 と 五月 統括 のどちらか 1 人が宣言すれば校了。利用者決定 2026-10-18）
       const approverIds =
         s.legacyId === "EVE-012"
           ? [ids["mock-nogiku-approver"]!, ids["mock-nogiku-manager"]!]

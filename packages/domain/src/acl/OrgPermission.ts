@@ -29,11 +29,11 @@ export const orgPermissionCatalog: ReadonlyArray<{ name: OrgPermissionName; desc
   [
     {
       name: orgPermissions.worksCreate,
-      description: "制作物を登録・主管担当として管理できる（制作統括・主管担当）",
+      description: "制作物を登録・統括担当として管理できる（制作統括・統括担当）",
     },
     {
       name: orgPermissions.reviewsAssign,
-      description: "版に校正者を割り当てられる（制作統括・主管担当）",
+      description: "版に校正者を割り当てられる（制作統括・統括担当）",
     },
     {
       name: orgPermissions.approversAssign,
