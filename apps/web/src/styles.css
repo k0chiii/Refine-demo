@@ -2806,19 +2806,23 @@ m3e-dialog {
   outline: var(--mf-focus-ring);
   outline-offset: 1px;
 }
+/* 紙面の上の範囲は、下の絵柄が見えるよう地を薄くし、枠線で示す。選択中は地を濃く・枠を太く */
 .anchor-rect {
-  fill: color-mix(in srgb, var(--mf-primary) 14%, transparent);
+  fill: color-mix(in srgb, var(--mf-primary) 6%, transparent);
   stroke: var(--mf-primary);
   stroke-width: 2;
   cursor: pointer;
 }
 .anchor-rect--active {
-  fill: color-mix(in srgb, var(--mf-primary) 30%, transparent);
+  fill: color-mix(in srgb, var(--mf-primary) 16%, transparent);
   stroke-width: 3;
 }
 .anchor-rect--critical {
   stroke: var(--mf-error);
-  fill: color-mix(in srgb, var(--mf-error) 14%, transparent);
+  fill: color-mix(in srgb, var(--mf-error) 6%, transparent);
+}
+.anchor-rect--critical.anchor-rect--active {
+  fill: color-mix(in srgb, var(--mf-error) 16%, transparent);
 }
 /* ピンの押せる範囲（見えない円 r=24）。キーボードで選んだときは枠を出す */
 .anchor-hit {
@@ -2845,7 +2849,7 @@ m3e-dialog {
 }
 
 .anchor-draft {
-  fill: color-mix(in srgb, var(--mf-primary) 18%, transparent);
+  fill: color-mix(in srgb, var(--mf-primary) 10%, transparent);
   stroke: var(--mf-primary);
   stroke-dasharray: 6 4;
   stroke-width: 2;
