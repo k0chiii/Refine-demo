@@ -88,6 +88,7 @@ export function ThreadPanel({
   onDelete,
   onDeleteReply,
   onEditReply,
+  onReplaceAnchor,
   initialMode,
 }: {
   /** 一覧のカードの「反映しない」「次の版で対応」から開いたとき、理由の欄を開いておく */
@@ -118,6 +119,8 @@ export function ThreadPanel({
   onDelete: () => Promise<void>;
   onDeleteReply: (replyEventId: string) => Promise<void>;
   onEditReply: (replyEventId: string, body: string) => Promise<void>;
+  /** 持ち越したコメントの位置を選び直し始める（「位置を変更」。出せないときは無い） */
+  onReplaceAnchor?: (() => void) | undefined;
 }) {
   const [mode, setMode] = useState<Mode>(initialMode ?? null);
   const [text, setText] = useState("");
@@ -194,7 +197,12 @@ export function ThreadPanel({
   const doConfirmAnchor = useAction(async () => {
     await confirmAnchor({ threadId: t.id as Id<"commentThreads"> });
   });
-  const hasMenu = canDecide || t.can.edit || t.can.delete || natureChoices.length > 0;
+  const hasMenu =
+    canDecide ||
+    t.can.edit ||
+    t.can.delete ||
+    natureChoices.length > 0 ||
+    onReplaceAnchor !== undefined;
   const showDecide = decidable && !closed && mode !== "rejected" && mode !== "deferred";
   const showResolve = canResolve && !canDecide && t.nature !== "note" && !closed;
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -214,6 +222,9 @@ export function ThreadPanel({
       onSelect: () => void doSetNature.run(n.nature),
     })),
     ...(t.can.edit ? [{ icon: "edit", label: "訂正", onSelect: () => openMode("edit") }] : []),
+    ...(onReplaceAnchor
+      ? [{ icon: "location_on", label: "位置を変更", onSelect: onReplaceAnchor }]
+      : []),
     ...(t.can.delete
       ? [{ icon: "delete", label: "削除", onSelect: () => setConfirmDelete(true) }]
       : []),
@@ -659,6 +670,12 @@ export function ThreadPanel({
               訂正
             </M3eMenuItem>
           ) : null}
+          {onReplaceAnchor ? (
+            <M3eMenuItem className="thread__replace-anchor" onClick={onReplaceAnchor}>
+              <M3eIcon slot="icon" name="location_on" />
+              位置を変更
+            </M3eMenuItem>
+          ) : null}
           {t.can.delete ? (
             <M3eMenuItem onClick={() => setConfirmDelete(true)}>
               <M3eIcon slot="icon" name="delete" />
@@ -715,10 +732,10 @@ function dayGroups<P>(items: TimelineItem<P>[]) {
 }
 
 /**
- * コメント・返信のリアクションの行（FB と同じ部品）。付いているものをチップで、「付ける」ボタンから選んで付け外し。
- * 付けられる人は返信できる人と同じ（`canReact`）。それ以外の人には付いているものだけを見せる。
+ * コメント・返信・版のリアクションの行（FB と同じ部品）。付いているものをチップで、「付ける」ボタンから選んで付け外し。
+ * 付けられる人は `canReact`。それ以外の人には付いているものだけを見せる。
  */
-function ReactionRow({
+export function ReactionRow({
   id,
   reactions,
   canReact,
@@ -817,7 +834,9 @@ function TimelineRow({
             ? "次版へ持ち越し"
             : e.eventType === "nature_changed"
               ? `${natureLabel[String(p.to ?? "")] ?? "性質"}に変更`
-              : e.eventType}
+              : e.eventType === "anchor_replaced"
+                ? "位置を変更"
+                : e.eventType}
       <span className="thread__time">{` ・ ${e.actor?.name ?? ""}・${formatJstShort(e.createdAt)}`}</span>
     </div>
   );
