@@ -117,6 +117,14 @@ export function isProxySubmitter(ctx: AuthorizationContext): boolean {
   );
 }
 
+/**
+ * 専門確認を完了できる立場か: 校正に参加できる人（review.participate）か、その版に校正者として割り当てられた人。
+ * 利用者決定 2026-12-07「校正自体に権限は設けたくない」。担当外の確認を完了できるかは completeCheck が決める
+ */
+export function canCompleteChecks(ctx: AuthorizationContext, assignedToRevision: boolean): boolean {
+  return assignedToRevision || isAllowed("review.participate", ctx);
+}
+
 export function isAllowed(action: WorkAction, ctx: AuthorizationContext): boolean {
   if (overridesAllPermissions(ctx.principal)) return true;
   const roles = rolesOf(ctx.work, ctx.principal);

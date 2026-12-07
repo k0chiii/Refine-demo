@@ -112,24 +112,38 @@ describe("専門確認の操作可否（checkCapabilities）", () => {
       grantedBy: principals.sysadmin.userId,
       grantedAt: 0,
     };
-    const asReviewer = { work: w, principal: principals.reviewer };
+    const asReviewer = { work: w, principal: principals.reviewer, assignedToRevision: false };
     expect(checkCapabilities({ ...asReviewer, grants: [review] })(check)).toEqual({
       canComplete: true,
       canWaive: false,
     });
-    // 校正に参加できない担当者は完了できない（completeRequiredCheck が review.participate で断る）
+    // 割り当ても ACL も職責も無い担当者は完了できない（completeRequiredCheck が断る）
     expect(checkCapabilities({ ...asReviewer, grants: [] })(check).canComplete).toBe(false);
     for (const p of [principals.manager, principals.approver])
-      expect(checkCapabilities({ work: w, grants: [], principal: p })(check)).toEqual({
+      expect(
+        checkCapabilities({ work: w, grants: [], principal: p, assignedToRevision: false })(check),
+      ).toEqual({
         canComplete: true,
         canWaive: true,
       });
   });
 
+  it("版に割り当てられた校正者は、ACL も職責も無くても自分の確認を完了できる（担当外は出さない）", async () => {
+    const assigned = {
+      work: await work(),
+      grants: [],
+      principal: principals.reviewer,
+      assignedToRevision: true,
+    };
+    const mine = { state: "pending" as const, assigneeId: principals.reviewer.userId };
+    expect(checkCapabilities(assigned)(mine)).toEqual({ canComplete: true, canWaive: false });
+    expect(checkCapabilities(assigned)({ state: "pending" }).canComplete).toBe(false);
+  });
+
   it("済んだ確認と校了後の制作物の確認には何もできない", async () => {
     const pending = { state: "pending" as const };
     const done = { state: "done" as const };
-    const manager = { grants: [], principal: principals.manager };
+    const manager = { grants: [], principal: principals.manager, assignedToRevision: false };
     expect(checkCapabilities({ ...manager, work: await work() })(done)).toEqual({
       canComplete: false,
       canWaive: false,
