@@ -79,6 +79,13 @@ export const checkStateLabel: Record<string, string> = {
   done: "確認済み",
   waived: "免除",
 };
+/** 提出の条件（SubmissionPolicy）で足りないもの */
+export const submissionRequirementLabel: Record<string, string> = {
+  change_summary: "変更点",
+  self_check: "セルフチェック",
+  source_data: "元データ（.ai・.indd）",
+  proxy_reason: "代理提出の理由",
+};
 export const notificationKindLabel: Record<string, string> = {
   revision_submitted: "版の提出",
   review_assigned: "校正の割り当て",

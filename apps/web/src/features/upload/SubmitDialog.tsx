@@ -17,6 +17,7 @@ import {
   pickReviewArtifact,
   revisionDeclarationItems,
   suggestedChecksFor,
+  unmetSubmissionRequirements,
   type CheckType,
   type MediaType,
   type RevisionDeclarations,
@@ -28,6 +29,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { figmaStatus, importFigmaFrames, uploadItem } from "@/integrations/api";
 import { describeError } from "@/lib/errors";
 import { endOfJstDay, formatBytes, formatDeadlineUntil } from "@/lib/format";
+import { submissionRequirementLabel } from "@/lib/labels";
 import { StatusText } from "@/ui/Chip";
 import { DateField } from "@/ui/DateField";
 import { Checkbox, Field, Select, TextArea, TextInput } from "@/ui/Field";
@@ -149,6 +151,8 @@ export function SubmitDialog({
     externalUrl: "",
     /** Figma のフレームの URL（1 行 1 つ。取り込んで画像の添付にし、URL も外部リンクとして残す） */
     figmaUrls: "",
+    /** 主管が制作者の代わりに出すとき（代理提出）の理由 */
+    proxyReason: "",
   });
   // Figma 連携（Worker にトークンがあるか）。無ければ URL は外部リンク（埋め込み表示）だけ付く
   const [figmaEnabled, setFigmaEnabled] = useState<boolean | null>(null);
@@ -240,6 +244,8 @@ export function SubmitDialog({
 
   const work = data?.work ?? null;
   const revisions = data?.revisions ?? [];
+  /** 主管が制作者の代わりに出す（代理提出。理由が要る） */
+  const proxy = data?.can.proxySubmit ?? false;
   const hasRough = revisions.some((r) => r.kind === "rough");
   const hasStandard = revisions.some((r) => r.kind === "standard");
   const accepting = revisions.find((r) => r.id === data?.acceptingRevisionId) ?? null;
@@ -408,6 +414,7 @@ export function SubmitDialog({
             sessionId: sessionId as Id<"uploadSessions">,
             requestId: rid,
             expectedWorkVersion: work.version,
+            ...(proxy ? { proxyReason: form.proxyReason } : {}),
           }),
         randomId: () => crypto.randomUUID(),
       },
@@ -426,9 +433,26 @@ export function SubmitDialog({
 
   const requiredCount = checkTypes.filter((t) => checks[t]?.on).length;
   const primaryLabel = linkOnly ? "提出する" : "アップロードを開始";
+  // 提出の条件（サーバーの確定と同じドメインの関数・同じポリシーの値）で足りないもの
+  const unmet = work
+    ? unmetSubmissionRequirements(
+        {
+          work,
+          kind: form.kind as "standard" | "rough",
+          revisions,
+          changeSummary: form.changeSummary,
+          selfChecks,
+          fileNames: files.map((f) => f.name),
+          proxy,
+          proxyReason: form.proxyReason,
+        },
+        data?.submissionPolicy,
+      )
+    : [];
   const startDisabled =
     compressing ||
     !work ||
+    unmet.length > 0 ||
     (input.kind === "web"
       ? !form.externalUrl.trim()
       : input.kind === "figma"
@@ -572,6 +596,15 @@ export function SubmitDialog({
                 min={Date.now()}
               />
             </div>
+            {proxy ? (
+              <Field
+                label="代理提出の理由"
+                required
+                hint="主管による代理提出です。理由は版の履歴に記録します"
+              >
+                <TextArea value={form.proxyReason} onChange={set("proxyReason")} />
+              </Field>
+            ) : null}
             <Field label={isFirst ? "この案の意図" : "変更した点とその理由"}>
               <TextArea
                 value={form.changeSummary}
@@ -751,6 +784,11 @@ export function SubmitDialog({
         )}
       </div>
       <div slot="actions" className="row">
+        {!flow && unmet.length > 0 ? (
+          <span className="small muted">
+            必須: {unmet.map((u) => submissionRequirementLabel[u]).join("・")}
+          </span>
+        ) : null}
         <M3eButton variant="text" onClick={onClose}>
           {flow ? "中止して戻る" : "キャンセル"}
         </M3eButton>

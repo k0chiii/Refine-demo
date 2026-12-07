@@ -19,6 +19,7 @@ const messages: Record<string, string> = {
   revision_artifacts_not_verified:
     "確認できていないファイルがあります。確認できなかったファイルをアップロードし直してから提出してください。",
   revision_no_artifacts: "ファイルか外部リンクを 1 件以上追加してください",
+  revision_requirements_unmet: "提出の必須項目が不足しています",
   revision_no_reviewable_file:
     "校正できるファイルがありません。Illustrator（.ai）と InDesign（.indd）は紙面に出せないことがあるので、書き出した PDF か画像も一緒に出してください。",
   upload_file_too_large:

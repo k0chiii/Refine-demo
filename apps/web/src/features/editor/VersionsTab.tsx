@@ -46,19 +46,22 @@ export function VersionsTab({
 
   return (
     <div className="versions">
-      {work.can.submit && active ? (
+      {(work.can.submit || work.can.proxySubmit) && active ? (
         <div className="row versions__actions">
           <M3eButton variant="filled" className="versions__submit" onClick={onSubmit}>
             <M3eIcon slot="icon" name="upload_file" />
             新しい版を提出
           </M3eButton>
-          <M3eButton variant="tonal" onClick={onWrite}>
-            <M3eIcon
-              slot="icon"
-              name={work.work.mediaType === "sns" ? "post_add" : "edit_document"}
-            />
-            {work.work.mediaType === "sns" ? "投稿を作る" : "文章を書く"}
-          </M3eButton>
+          {/* 代理提出は版の提出だけ。文章・投稿の下書きを書けるのは制作者と edit の ACL のまま */}
+          {work.can.submit ? (
+            <M3eButton variant="tonal" onClick={onWrite}>
+              <M3eIcon
+                slot="icon"
+                name={work.work.mediaType === "sns" ? "post_add" : "edit_document"}
+              />
+              {work.work.mediaType === "sns" ? "投稿を作る" : "文章を書く"}
+            </M3eButton>
+          ) : null}
         </div>
       ) : null}
       {work.revisions.length === 0 ? (
@@ -96,10 +99,14 @@ export function VersionsTab({
                     : r.reviewState === "void"
                       ? reviewStateLabel.void
                       : (closedReasonLabel[r.reviewClosedReason ?? ""] ?? "受付終了")}
-                  ・{r.submitter?.name}・{formatJstShort(r.submittedAt)}
+                  ・{r.submitter?.name}
+                  {r.proxyReason !== null ? "（代理提出）" : ""}・{formatJstShort(r.submittedAt)}
                   {r.unresolvedCount > 0 ? `・未対応 ${r.unresolvedCount}` : ""}
                   {r.pendingChecks.length > 0 ? `・専門確認 ${r.pendingChecks.length}` : ""}
                 </div>
+                {r.proxyReason !== null ? (
+                  <div className="small muted">代理提出の理由: {r.proxyReason}</div>
+                ) : null}
                 {r.changeSummary ? <div className="small">{r.changeSummary}</div> : null}
                 {r.focusNotes ? (
                   <div className="small muted">見てほしい観点: {r.focusNotes}</div>
