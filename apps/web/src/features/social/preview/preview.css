@@ -946,17 +946,17 @@
 .sp-mark__fill {
   position: absolute;
   inset: 0;
-  background: color-mix(in srgb, var(--mk) 14%, transparent);
+  background: color-mix(in srgb, var(--mk) 6%, transparent);
 }
 .sp-mark.is-active .sp-mark__fill {
-  background: color-mix(in srgb, var(--mk) 30%, transparent);
+  background: color-mix(in srgb, var(--mk) 16%, transparent);
 }
 .sp-mark.is-draft {
   --mk: var(--mf-primary);
   border-style: dashed;
 }
 .sp-mark.is-draft .sp-mark__fill {
-  background: color-mix(in srgb, var(--mk) 18%, transparent);
+  background: color-mix(in srgb, var(--mk) 10%, transparent);
 }
 .sp-mark--point {
   width: 0;
