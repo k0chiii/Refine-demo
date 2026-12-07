@@ -9,6 +9,8 @@ import {
   type CommentEventType,
   type CommentThread,
 } from "./CommentThread.ts";
+import { canConfirmCarriedAnchor } from "./carryAnchor.ts";
+import { type CommentNature, type NatureSource, presentNature } from "./nature.ts";
 import { canEditReply } from "./replyEdit.ts";
 
 /**
@@ -181,6 +183,7 @@ const inTimeline: Record<CommentEventType, boolean> = {
   decided: true,
   assigned: true,
   carried_forward: true,
+  nature_changed: true,
   edited: false,
   reply_edited: false,
   deleted: false,
@@ -222,25 +225,51 @@ export function projectThreadEvents(
 }
 
 export type ThreadView<T extends CommentThread = CommentThread> = T & {
-  /** 閲覧者ができる操作。画面は権限を推測せず、これに従う。削除すると返信もまとめて消える */
-  can: { delete: boolean; edit: boolean };
+  /** 性質（無い古い行は種別から読む）と、不採用・持ち越しに理由が要るか */
+  nature: CommentNature;
+  natureSource: NatureSource;
+  reasonRequired: boolean;
+  /**
+   * 閲覧者ができる操作。画面は権限を推測せず、これに従う。削除すると返信もまとめて消える。
+   * decide=採否（メッセージは対象外）、changeNature=性質の変更、confirmAnchor=持ち越した位置の確認
+   */
+  can: {
+    delete: boolean;
+    edit: boolean;
+    decide: boolean;
+    changeNature: boolean;
+    confirmAnchor: boolean;
+  };
 };
 
 /**
  * 画面に渡すスレッド（削除されていないもの）。削除できるのは投稿者本人とシステム管理者、訂正できるのは投稿者本人だけ。
  * 削除済みは一覧に出さないので、呼び出し側が渡す前に除く（listByRevision の既定）。
+ * rights は閲覧者の制作物での許可（comment.post・comment.decide。呼び出し側が isAllowed で決める）。
  */
 export function presentThread<T extends CommentThread>(
   thread: T,
   viewerId: UserId,
   lifecycle: WorkLifecycle,
   viewer: DeleteActor = {},
+  rights: { mayPost: boolean; mayDecide: boolean } = { mayPost: false, mayDecide: false },
 ): ThreadView<T> {
+  const who = {
+    isAuthor: thread.authorId === viewerId && rights.mayPost,
+    canDecide: rights.mayDecide,
+  };
+  const n = presentNature(thread, who, lifecycle);
   return {
     ...thread,
+    nature: n.nature,
+    natureSource: n.natureSource,
+    reasonRequired: n.reasonRequired,
     can: {
       delete: canDeleteComment(thread.authorId, viewerId, lifecycle, viewer),
       edit: canEditThreadBody(thread, viewerId, lifecycle),
+      decide: n.canDecide,
+      changeNature: n.canChangeNature,
+      confirmAnchor: canConfirmCarriedAnchor(thread, who, lifecycle),
     },
   };
 }

@@ -7,6 +7,7 @@ export * from "./usecases/uploadAttempts.ts";
 export * from "./usecases/reviews.ts";
 export { setWorkReviewers } from "./usecases/reviewers.ts";
 export * from "./usecases/comments.ts";
+export * from "./usecases/commentNature.ts";
 export * from "./usecases/commentFiles.ts";
 export * from "./usecases/approvals.ts";
 export * from "./usecases/checks.ts";
