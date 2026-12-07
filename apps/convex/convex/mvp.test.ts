@@ -520,10 +520,17 @@ describe("Convex 統合: 認可と状態遷移", () => {
     const notes = await cast.reviewer.as.query(api.notifications.list, {});
     expect(notes.filter((n) => n.kind === "deadline_approaching")).toHaveLength(1);
     const unread = await cast.reviewer.as.query(api.notifications.unreadCount, {});
+    // 開くと同じ主題（スレッドの無い通知は版）の未読もまとめて既読になる
+    const sameSubject = notes.filter(
+      (n) => n.readAt === undefined && !n.threadId && n.revisionId === notes[0]!.revisionId,
+    );
+    expect(sameSubject.length).toBeGreaterThan(1);
     await cast.reviewer.as.mutation(api.notifications.markRead, {
       notificationId: notes[0]!.id as Id<"notifications">,
     });
-    expect(await cast.reviewer.as.query(api.notifications.unreadCount, {})).toBe(unread - 1);
+    expect(await cast.reviewer.as.query(api.notifications.unreadCount, {})).toBe(
+      unread - sameSubject.length,
+    );
     await cast.reviewer.as.mutation(api.notifications.markAllRead, {});
     expect(await cast.reviewer.as.query(api.notifications.unreadCount, {})).toBe(0);
     // 他人の通知は既読にできない

@@ -282,8 +282,10 @@ export const SCENARIO: Step[] = [
 
   // --- 通知の一覧と既読
   q("creator", "notifications:list", {}, "creatorNotes"),
+  q("creator", "notifications:feed", {}),
   m("creator", "notifications:markRead", { notificationId: ref("creatorNotes.0.id") }),
   q("creator", "notifications:unreadCount"),
+  q("creator", "notifications:feed", { unreadOnly: true }),
   q("creator", "notifications:list", { unreadOnly: true }),
   m("creator", "notifications:markAllRead", {}),
   q("creator", "notifications:unreadCount"),

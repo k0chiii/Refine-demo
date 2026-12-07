@@ -61,13 +61,20 @@ function NotifFilterGroup({
   );
 }
 
-/** 通知の一覧と操作（パネルとシートで共用）。未読だけのときは未読の索引で新しい順に読む */
+/**
+ * 通知の一覧と操作（パネルとシートで共用）。主題（スレッド → 版 → 制作物）ごとに 1 項目。
+ * 項目の既読は「主題に未読が 1 件も無い」こと。未読だけのときは未読の索引で新しい順に読む
+ */
 function useNotifications(filter: NotifFilter) {
   const navigate = useNavigate();
-  const list = useQuery(api.notifications.list, {
+  const feed = useQuery(api.notifications.feed, {
     limit: 20,
     ...(filter === "unread" ? { unreadOnly: true } : {}),
   });
+  const list = feed?.items.map((n) => ({
+    ...n,
+    readAt: n.unread ? undefined : (n.readAt ?? n.createdAt),
+  }));
   const markRead = useMutation(api.notifications.markRead);
   const markUnread = useMutation(api.notifications.markUnread);
   const markAllRead = useMutation(api.notifications.markAllRead);
@@ -96,6 +103,11 @@ function useNotifications(filter: NotifFilter) {
   // 出している 20 件ではなくサーバーの未読数で見る（古い未読が残っていても「すべて既読にする」を消さない）
   const unread = useUnread();
   return { list, unread, doMarkAll, doMarkUnread, doMarkReadOnly, openOne };
+}
+
+/** 同じ主題の通知が 2 件以上なら件数を添える */
+function NotifCount({ count }: { count: number }) {
+  return count > 1 ? <span className="notif__count">・{count} 件</span> : null;
 }
 
 /**
@@ -265,7 +277,10 @@ function NotifMenuPanelRow({
           {n.title}
         </span>
         <span className="notif__sub">{n.body}</span>
-        <span className="notif__time">{formatJstShort(n.createdAt)}</span>
+        <span className="notif__time">
+          {formatJstShort(n.createdAt)}
+          <NotifCount count={n.count} />
+        </span>
       </span>
       <span slot="trailing-icon" className="notif-row__actions">
         {/* 開かずに 既読⇄未読 を切り替えるボタンを常に出す（利用者指示 2026-11-05） */}
@@ -436,7 +451,10 @@ function Sheet({ open, onClose }: { open: boolean; onClose: () => void }) {
               </span>
               <span slot="supporting-text">
                 {n.body}
-                <span className="notif__time">　{formatJstShort(n.createdAt)}</span>
+                <span className="notif__time">
+                  　{formatJstShort(n.createdAt)}
+                  <NotifCount count={n.count} />
+                </span>
               </span>
               <ReadToggle
                 slot="trailing"

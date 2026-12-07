@@ -1,5 +1,6 @@
 import {
   listMyNotifications,
+  listNotificationFeed,
   markAllNotificationsRead,
   markNotificationRead,
   markNotificationUnread,
@@ -23,6 +24,17 @@ export const notifications = {
     args: object({ limit: z.number().optional(), unreadOnly: z.boolean().optional() }),
     handler: async (ctx, { limit, unreadOnly }) =>
       listMyNotifications(ctx.db, ctx.principal!, Math.min(limit ?? 50, 200), {
+        unreadOnly: unreadOnly === true,
+      }),
+  }),
+
+  /** ベルの一覧: 新しい順の limit 件を主題ごとに 1 項目にまとめる */
+  "notifications:feed": query({
+    auth: "user",
+    args: object({ limit: z.number().optional(), unreadOnly: z.boolean().optional() }),
+    handler: async (ctx, { limit, unreadOnly }) =>
+      listNotificationFeed(ctx.db, ctx.principal!, {
+        limit: Math.min(limit ?? 50, 200),
         unreadOnly: unreadOnly === true,
       }),
   }),
