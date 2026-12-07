@@ -17,13 +17,13 @@ export const assign = mutation({
   },
 });
 
-/** 校正者が「確認完了」を明示する（A-06）。 */
+/** 校正者が「確認完了」を明示する（A-06）。一言（note）は任意。 */
 export const complete = mutation({
-  args: { revisionId: v.id("revisions") },
-  handler: async (ctx, { revisionId }) => {
+  args: { revisionId: v.id("revisions"), note: v.optional(v.string()) },
+  handler: async (ctx, { revisionId, note }) => {
     const { principal } = await requireUser(ctx);
     return runUseCase(async () => {
-      const a = await completeMyReview(createAppContext(ctx), principal, revisionId);
+      const a = await completeMyReview(createAppContext(ctx), principal, revisionId, note);
       return a.state;
     });
   },

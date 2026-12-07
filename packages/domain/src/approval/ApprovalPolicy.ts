@@ -316,6 +316,11 @@ export interface ApprovalEvent {
   requiredChecksSnapshot: Record<string, unknown>;
   exceptionReason?: string;
   reason?: string;
+  /**
+   * 校了者が宣言・校了に添えた一言（shared/shortNote.ts）。例外校了の理由（exceptionReason）・自動校正の確認メモ（reason）とは別で、
+   * それらの代わりにならない。無ければ持たない
+   */
+  note?: string;
   createdAt: Instant;
 }
 

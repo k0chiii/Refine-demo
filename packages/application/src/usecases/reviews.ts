@@ -178,15 +178,19 @@ export async function markRevisionViewed(
   if (next !== a) await ctx.assignments.upsert(next);
 }
 
-/** 校正者が「自分の校正を完了」と明示したとき（A-06: コメント投稿では遷移しない）。 */
+/**
+ * 校正者が「自分の校正を完了」と明示したとき（A-06: コメント投稿では遷移しない）。
+ * 一言（任意。計画 R1 2026-12-05）を添えられる。この出来事の通知は無いので、一言は割当に残すだけ
+ */
 export async function completeMyReview(
   ctx: AppContext,
   principal: Principal,
   revisionId: string,
+  note?: string,
 ): Promise<ReviewAssignment> {
   const a = await ctx.assignments.find(revisionId, principal.userId);
   if (!a) throw new DomainError("forbidden", { revisionId });
-  const next = markResponded(a, ctx.clock.now());
+  const next = markResponded(a, ctx.clock.now(), note);
   await ctx.assignments.upsert(next);
   return next;
 }

@@ -594,6 +594,8 @@ export default defineSchema({
     state: assignmentState,
     viewedAt: v.optional(v.number()),
     respondedAt: v.optional(v.number()),
+    /** 校正完了に添えた一言（任意。200 文字まで。@mf100/domain の normalizeShortNote） */
+    note: v.optional(v.string()),
   })
     .index("by_revision", ["revisionId"])
     .index("by_revision_reviewer", ["revisionId", "reviewerId"])
@@ -945,6 +947,8 @@ export default defineSchema({
     requiredChecksSnapshot: v.any(),
     exceptionReason: v.optional(v.string()),
     reason: v.optional(v.string()),
+    /** 宣言・校了に添えた一言（任意。例外校了の理由・自動校正の確認メモとは別） */
+    note: v.optional(v.string()),
     createdAt: v.number(),
   }).index("by_work", ["workId"]),
 

@@ -7,6 +7,7 @@ import {
   reopenWork,
 } from "../usecases/approvals.ts";
 import { decideThread, postComment } from "../usecases/comments.ts";
+import { listMyNotifications } from "../usecases/notifications.ts";
 import { createInMemoryContext } from "../testing/inMemory.ts";
 import {
   HOUR,
@@ -275,5 +276,124 @@ describe("独立確認（D2。決定前に保存された自己校了の行だ�
     expect(await getConfirmationStatus(ctx, principals.manager, { workId: work.id })).toMatchObject(
       { required: false, canConfirm: false },
     );
+  });
+});
+
+describe("校了に添える一言（計画 R1 2026-12-05。おつかれさま・校了しますをコメントにしない）", () => {
+  it("宣言（人数に届かない）にも校了にも一言が残る。前後の空白を除き、空なら残さない", async () => {
+    const ctx = createInMemoryContext();
+    const work = await seedWork(ctx, {
+      approverIds: [principals.approver.userId, principals.reviewer.userId],
+      approvalQuorum: 2,
+    });
+    const rev = await submitRevision(ctx, work.id);
+    const first = await finalizeWork(ctx, principals.approver, {
+      workId: work.id,
+      revisionId: rev.id,
+      note: "  内容を確認しました  ",
+    });
+    expect(first.finalized).toBe(false);
+    expect(first.event).toMatchObject({ action: "declared", note: "内容を確認しました" });
+    const second = await finalizeWork(ctx, principals.reviewer, {
+      workId: work.id,
+      revisionId: rev.id,
+      note: " ",
+    });
+    expect(second.finalized).toBe(true);
+    expect(second.event).not.toHaveProperty("note");
+    expect((await ctx.approvals.listByWork(work.id)).map((e) => e.note)).toEqual([
+      "内容を確認しました",
+      undefined,
+    ]);
+  });
+
+  it("校了の通知の本文と端末の抜粋に一言が入る（文言は確かめない）", async () => {
+    const ctx = createInMemoryContext();
+    const work = await seedWork(ctx);
+    const rev = await submitRevision(ctx, work.id);
+    await finalizeWork(ctx, principals.approver, {
+      workId: work.id,
+      revisionId: rev.id,
+      note: "おつかれさまでした。校了します",
+    });
+    const n = (await listMyNotifications(ctx, principals.creator)).find(
+      (x) => x.kind === "work_finalized",
+    );
+    expect(n?.body).toContain("おつかれさまでした。校了します");
+    expect(n?.preview).toBe("おつかれさまでした。校了します");
+  });
+
+  it("一言は例外校了の理由にならない: 重大な未解決が残ると、一言だけでは校了できない", async () => {
+    const ctx = createInMemoryContext();
+    const work = await seedWork(ctx);
+    const rev = await submitRevision(ctx, work.id);
+    await grantWorkPermission(ctx, principals.sysadmin, {
+      workId: work.id,
+      principalType: "user",
+      principalId: principals.reviewer.userId,
+      permission: "review",
+    });
+    await postComment(ctx, principals.reviewer, {
+      revisionId: rev.id,
+      body: "団体名が誤り",
+      kind: "correction",
+      severity: "critical",
+    });
+    await expect(
+      finalizeWork(ctx, principals.approver, {
+        workId: work.id,
+        revisionId: rev.id,
+        note: "訂正シールで対応するので校了します",
+      }),
+    ).rejects.toThrow(code("approval_blocking_threads_remain"));
+    expect(await ctx.approvals.listByWork(work.id)).toEqual([]);
+    // 理由を書けば例外校了でき、一言は理由とは別に残る
+    const { event } = await finalizeWork(ctx, principals.approver, {
+      workId: work.id,
+      revisionId: rev.id,
+      exceptionReason: "訂正シールで対応",
+      note: "おつかれさまでした",
+    });
+    expect(event).toMatchObject({
+      action: "exception_finalized",
+      exceptionReason: "訂正シールで対応",
+      note: "おつかれさまでした",
+    });
+  });
+
+  it("一言は自動校正の確認メモにならない（記録の理由には入らない）", async () => {
+    const ctx = createInMemoryContext();
+    const work = await seedWork(ctx);
+    const rev = await submitRevision(ctx, work.id);
+    await ctx.threads.insert({
+      revisionId: rev.id,
+      authorId: "proofreader",
+      body: "5月祭 → 五月祭",
+      kind: "correction",
+      severity: "minor",
+      resolution: "open",
+      createdAt: ctx.clock.now(),
+      origin: {
+        kind: "bot",
+        detector: "rule",
+        ruleId: "A1-0001",
+        ruleRevision: 1,
+        runId: "run1",
+        fingerprint: "f1",
+        confidence: "high",
+        needsReview: false,
+        original: "5月祭",
+        suggestion: "五月祭",
+        textSource: "pdf_text",
+      },
+    });
+    const { event } = await finalizeWork(ctx, principals.approver, {
+      workId: work.id,
+      revisionId: rev.id,
+      note: "校了します",
+    });
+    expect(event.note).toBe("校了します");
+    expect(event.reason).toBeDefined();
+    expect(event.reason).not.toContain("校了します");
   });
 });

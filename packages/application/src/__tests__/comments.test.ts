@@ -112,6 +112,21 @@ describe("指摘の投稿（A-04, A-05, A-06）", () => {
     expect(stored).toMatchObject({ state: "responded", respondedAt: first.respondedAt });
   });
 
+  it("校正完了に一言を添えると割当に残る。完了済みなら一言も変えない", async () => {
+    const { ctx, revision } = await setup();
+    const done = await completeMyReview(
+      ctx,
+      principals.reviewer,
+      revision.id,
+      " おつかれさまです ",
+    );
+    expect(done).toMatchObject({ state: "responded", note: "おつかれさまです" });
+    await completeMyReview(ctx, principals.reviewer, revision.id, "あとの一言");
+    expect(await ctx.assignments.find(revision.id, principals.reviewer.userId)).toMatchObject({
+      note: "おつかれさまです",
+    });
+  });
+
   it("割当のない人は校正完了にできない", async () => {
     const { ctx, revision } = await setup();
     await expect(completeMyReview(ctx, principals.creator, revision.id)).rejects.toThrow(

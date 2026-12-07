@@ -2205,14 +2205,14 @@
 
 | 文字列 | 場所 |
 | --- | --- |
-| `制作物が例外校了しました` | packages/application/src/usecases/approvals.ts:162 |
-| `制作物が校了しました` | packages/application/src/usecases/approvals.ts:162 |
-| `「${work.title}」${…}を${who}が${…}しました${…}` | packages/application/src/usecases/approvals.ts:163 |
-| `例外校了` | packages/application/src/usecases/approvals.ts:163 |
-| `校了` | packages/application/src/usecases/approvals.ts:163 |
-| `（理由: ${…}）` | packages/application/src/usecases/approvals.ts:164 |
-| `校了が解除されました` | packages/application/src/usecases/approvals.ts:211 |
-| `「${work.title}」を${who}が再開しました（理由: ${…}）` | packages/application/src/usecases/approvals.ts:212 |
+| `制作物が例外校了しました` | packages/application/src/usecases/approvals.ts:171 |
+| `制作物が校了しました` | packages/application/src/usecases/approvals.ts:171 |
+| `「${work.title}」${…}を${who}が${…}しました${…}${…}` | packages/application/src/usecases/approvals.ts:172 |
+| `例外校了` | packages/application/src/usecases/approvals.ts:172 |
+| `校了` | packages/application/src/usecases/approvals.ts:172 |
+| `（理由: ${…}）` | packages/application/src/usecases/approvals.ts:173 |
+| `校了が解除されました` | packages/application/src/usecases/approvals.ts:221 |
+| `「${work.title}」を${who}が再開しました（理由: ${…}）` | packages/application/src/usecases/approvals.ts:222 |
 | `自動校正が終わりました` | packages/application/src/usecases/autoProofread.ts:272 |
 | `${…}: 表記のコメント ${total} 件。校正画面の「自動校正」で確認してください（自動では解決済みになりません）。` | packages/application/src/usecases/autoProofread.ts:273 |
 | `専門確認を依頼されました` | packages/application/src/usecases/checks.ts:54 |
@@ -2507,8 +2507,8 @@
 | `システム` | apps/convex/convex/lib/users.ts:42,47 |
 | `委員` | apps/convex/convex/presence.ts:43 |
 | `（不明なユーザー）` | apps/convex/convex/works.ts:512,517 |
-| `自動校正の未確認のコメント ${openBot} 件を残して校了${…}` | packages/application/src/usecases/approvals.ts:142 |
-| `校了者` | packages/application/src/usecases/approvals.ts:157,207 |
+| `自動校正の未確認のコメント ${openBot} 件を残して校了${…}` | packages/application/src/usecases/approvals.ts:151 |
+| `校了者` | packages/application/src/usecases/approvals.ts:166,217 |
 | `確認済み` | packages/application/src/usecases/comments.ts:80 |
 | `採用` | packages/application/src/usecases/comments.ts:81 |
 | `不採用` | packages/application/src/usecases/comments.ts:82 |
