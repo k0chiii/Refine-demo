@@ -5,6 +5,7 @@ import {
   isAllowed,
   isBeforeDeadline,
   isDeadlineReached,
+  isProxySubmitter,
   isUnresponded,
   mayAssignReviewers,
   orgPermissions,
@@ -77,7 +78,11 @@ export function revisionCapabilities(input: RevisionCapabilityInput) {
       reply: allowed("comment.reply") && notFinalized,
       assign: allowed("review.assign"),
       addCheck: allowed("review.assign") && notFinalized,
-      void: allowed("revision.submit") && notFinalized && revision.reviewState === "open",
+      // 無効化は進行中の制作物だけ（voidRevisionUseCase の assertWorkActive）
+      void:
+        allowed("revision.submit") &&
+        work.lifecycle === "active" &&
+        revision.reviewState === "open",
       carryForward: allowed("comment.decide") && notFinalized && isAcceptingOne,
       completeReview: input.myAssignment !== null && isUnresponded(input.myAssignment),
     },
@@ -86,16 +91,19 @@ export function revisionCapabilities(input: RevisionCapabilityInput) {
 }
 
 /**
- * 専門確認 1 件ずつの操作可否を返す関数。完了は担当者本人か統括・校了者（代行）、免除は統括・校了者。
+ * 専門確認 1 件ずつの操作可否を返す関数。完了は校正に参加できる人（review.participate）のうち担当者本人か
+ * 統括・校了者（代行）、免除は統括・校了者（completeRequiredCheck・waiveRequiredCheck と同じ権限）。
  * 権限は確認の件数に依らないので、ここで 1 回だけ確かめる
  */
 export function checkCapabilities(input: AuthorizationContext) {
   const actForAnyone = isAllowed("work.edit", input) || isAllowed("work.finalize", input);
+  const participates = isAllowed("review.participate", input);
   const open = input.work.lifecycle !== "finalized";
   return (check: Pick<RequiredCheck, "state" | "assigneeId">) => {
     const pending = check.state === "pending" && open;
     return {
-      canComplete: pending && (check.assigneeId === input.principal.userId || actForAnyone),
+      canComplete:
+        pending && participates && (check.assigneeId === input.principal.userId || actForAnyone),
       canWaive: pending && actForAnyone,
     };
   };
@@ -123,10 +131,12 @@ export function workCapabilities(input: WorkCapabilityInput) {
   const { work, principal } = input;
   const allowed = (action: WorkAction) => isAllowed(action, input);
   const { lifecycle } = work;
+  const proxySubmit = isProxySubmitter(input);
   const can = {
     edit: allowed("work.edit"),
     transferCreators: canChangeCreators(work, principal),
-    submit: allowed("revision.submit"),
+    /** 本人として版を出せるか（制作者・edit 以上の ACL）。文章を書く・投稿を作るの入口もこれで出す */
+    submit: allowed("revision.submit") && !proxySubmit,
     decide: allowed("comment.decide"),
     comment: allowed("comment.post"),
     assign: allowed("review.assign"),
@@ -151,6 +161,11 @@ export function workCapabilities(input: WorkCapabilityInput) {
       declare: can.finalize && lifecycle === "active" && canDeclare,
       reopen: can.reopen && lifecycle === "finalized",
       submit: can.submit && lifecycle === "active",
+      /**
+       * 主管が制作者の代わりにファイルの版を出す（代理提出。提出のポリシーが manager のときだけ）。
+       * SNS の版は投稿の下書き（文書）から作るので代理提出できない
+       */
+      proxySubmit: proxySubmit && lifecycle === "active" && work.mediaType !== "sns",
     },
   };
 }

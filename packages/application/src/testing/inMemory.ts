@@ -450,6 +450,11 @@ export function createInMemoryContext(now = Date.UTC(2026, 10, 1)): InMemoryCont
       record: async (e) => {
         state.audit.push(clone(e));
       },
+      listByEntity: async (entityType, entityId) =>
+        state.audit
+          .filter((e) => e.entityType === entityType && e.entityId === entityId)
+          .slice(0, 100)
+          .map((e) => clone(e)),
     },
     checks: {
       findById: async (id) => state.checks.get(id),

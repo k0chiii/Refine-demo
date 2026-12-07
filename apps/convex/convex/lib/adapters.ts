@@ -1283,6 +1283,17 @@ export function createAppContext(
       async record(entry) {
         await db.insert("auditEvents", compact(entry));
       },
+      async listByEntity(entityType, entityId) {
+        const docs = await db
+          .query("auditEvents")
+          .withIndex("by_entity", (q) => q.eq("entityType", entityType).eq("entityId", entityId))
+          .take(100);
+        return docs.map(({ _id, _creationTime, ...entry }) => {
+          void _id;
+          void _creationTime;
+          return entry;
+        });
+      },
     },
     feedback: {
       async pageThreads(cursor, limit) {

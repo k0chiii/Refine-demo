@@ -9,11 +9,13 @@ import {
   assertSessionOpen,
   assertSubmissionBaseCurrent,
   assertSubmissionExternalUrl,
+  assertSubmissionRequirements,
   discardAttempt,
   assertWorkActive,
   assertSubmitRevisionDeadline,
   createRevision,
   DomainError,
+  isProxySubmitter,
   markItemFailed,
   markItemVerified,
   planRevision,
@@ -23,10 +25,12 @@ import {
   type Principal,
   type Revision,
   type RevisionKind,
+  type SubmissionPolicy,
   supersede,
   toArtifact,
   type UploadItem,
   type UploadSession,
+  type Work,
   type ArtifactOrigin,
   type ArtifactRole,
   type ArtifactType,
@@ -52,6 +56,8 @@ const SESSION_TTL_MS = 24 * 60 * 60 * 1000;
 
 export interface PrepareSubmissionInput {
   workId: string;
+  /** 提出のポリシー（代理提出を認めるか）。省略すると既定 */
+  policy?: SubmissionPolicy;
   kind: RevisionKind;
   reviewType: string;
   deadlineAt: number;
@@ -93,7 +99,13 @@ export async function prepareSubmission(
   principal: Principal,
   input: PrepareSubmissionInput,
 ): Promise<PreparedSubmission> {
-  const { work } = await loadAuthorizedWork(ctx, principal, input.workId, "revision.submit");
+  const { work } = await loadAuthorizedWork(
+    ctx,
+    principal,
+    input.workId,
+    "revision.submit",
+    input.policy,
+  );
   assertWorkActive(work);
   const now = ctx.clock.now();
   const baseRevisions = await ctx.revisions.listByWork(work.id);
@@ -209,7 +221,7 @@ export async function prepareSubmission(
 export async function beginItemUpload(
   ctx: AppContext,
   principal: Principal,
-  input: { itemId: string },
+  input: { itemId: string; policy?: SubmissionPolicy },
 ): Promise<{
   attemptId: string;
   objectKey: string;
@@ -218,7 +230,7 @@ export async function beginItemUpload(
   fileName: string;
 }> {
   const { item, session } = await loadOwnItem(ctx, principal, input.itemId);
-  await loadAuthorizedWork(ctx, principal, session.workId, "revision.submit");
+  await loadAuthorizedWork(ctx, principal, session.workId, "revision.submit", input.policy);
   assertSessionOpen(session, ctx.clock.now());
   assertItemUploadable(item);
   const attempt = await reserveUploadAttempt(ctx, {
@@ -240,11 +252,11 @@ export async function beginItemUpload(
 export async function resumeItemUpload(
   ctx: AppContext,
   principal: Principal,
-  input: { attemptId: string },
+  input: { attemptId: string; policy?: SubmissionPolicy },
 ) {
   const attempt = await loadOwnUploadAttempt(ctx, principal, input.attemptId, "uploadItem");
   const { item, session } = await loadOwnItem(ctx, principal, attempt.targetId);
-  await loadAuthorizedWork(ctx, principal, session.workId, "revision.submit");
+  await loadAuthorizedWork(ctx, principal, session.workId, "revision.submit", input.policy);
   if (attempt.state === "adopted")
     return {
       attemptId: attempt.id,
@@ -284,12 +296,13 @@ export async function completeItemUpload(
     figma?: FigmaImportMeta;
     /** Worker が .ai の先頭を見て PDF の見出しがあったか（.ai 以外では見ない）。true なら PDF として紙面に出せる */
     pdfCompatible?: boolean;
+    policy?: SubmissionPolicy;
   },
 ): Promise<UploadItem> {
   const now = ctx.clock.now();
   const attempt = await loadOwnUploadAttempt(ctx, principal, input.attemptId, "uploadItem");
   const { item, session } = await loadOwnItem(ctx, principal, attempt.targetId);
-  await loadAuthorizedWork(ctx, principal, session.workId, "revision.submit");
+  await loadAuthorizedWork(ctx, principal, session.workId, "revision.submit", input.policy);
   assertSessionOpen(session, now);
   assertItemUploadable(item);
   assertAttemptAdoptable(attempt, now);
@@ -354,6 +367,10 @@ export interface ConfirmSubmissionInput {
   requestId?: string;
   /** 画面が見ていた作品の版数（任意の追加確認）。同時提出の競合比較は準備時の記録で必ず行う */
   expectedWorkVersion?: number;
+  /** 統括が制作者の代わりに出すとき（代理提出）の理由。代理提出では必須 */
+  proxyReason?: string;
+  /** 提出のポリシー（代理提出・提出の条件）。省略すると既定 */
+  policy?: SubmissionPolicy;
 }
 
 export interface ConfirmedSubmission {
@@ -374,7 +391,13 @@ export async function confirmSubmission(
   const session = await ctx.uploads.findById(input.sessionId);
   if (!session || session.submittedBy !== principal.userId)
     throw new DomainError("forbidden", { sessionId: input.sessionId });
-  const { work } = await loadAuthorizedWork(ctx, principal, session.workId, "revision.submit");
+  const { work, grants } = await loadAuthorizedWork(
+    ctx,
+    principal,
+    session.workId,
+    "revision.submit",
+    input.policy,
+  );
 
   return idempotent(ctx, `confirmSubmission:${session.id}`, input.requestId, async () => {
     const now = ctx.clock.now();
@@ -400,6 +423,26 @@ export async function confirmSubmission(
     const existingRevisions = await ctx.revisions.listByWork(work.id);
     // 準備した後に別の提出が確定していれば確定しない（同時提出は一件だけ確定する: §5.2-11）
     assertSubmissionBaseCurrent(session, existingRevisions);
+    const proxy = isProxySubmitter({
+      work,
+      grants,
+      principal,
+      ...(input.policy ? { submissionPolicy: input.policy } : {}),
+    });
+    const proxyReason = input.proxyReason?.trim() ?? "";
+    assertSubmissionRequirements(
+      {
+        work,
+        kind: session.kind,
+        revisions: existingRevisions,
+        changeSummary: session.changeSummary,
+        selfChecks: session.selfChecks ?? [],
+        fileNames: items.filter((i) => i.role !== "external").map((i) => i.fileName),
+        proxy,
+        proxyReason,
+      },
+      input.policy,
+    );
     const plan = planRevision(existingRevisions, session.kind);
     const newRevision = createRevision(
       {
@@ -462,7 +505,13 @@ export async function confirmSubmission(
       operation: "confirm",
       actorId: principal.userId,
       ...(input.requestId !== undefined ? { requestId: input.requestId } : {}),
-      after: { sequence: revision.sequence, kind: revision.kind, supersededRevisionId },
+      after: {
+        sequence: revision.sequence,
+        kind: revision.kind,
+        supersededRevisionId,
+        // 代理提出の理由は、版の一覧（proxySubmissionReasons）がここから読む
+        ...(proxy ? { proxyReason } : {}),
+      },
       at: now,
     });
     const who = await personName(ctx, principal.userId);
@@ -510,11 +559,17 @@ export async function confirmSubmission(
 export async function voidRevisionUseCase(
   ctx: AppContext,
   principal: Principal,
-  input: { revisionId: string; reason: string },
+  input: { revisionId: string; reason: string; policy?: SubmissionPolicy },
 ): Promise<Revision> {
   const revision = await ctx.revisions.findById(input.revisionId);
   if (!revision) throw new DomainError("forbidden", { revisionId: input.revisionId });
-  const { work } = await loadAuthorizedWork(ctx, principal, revision.workId, "revision.submit");
+  const { work } = await loadAuthorizedWork(
+    ctx,
+    principal,
+    revision.workId,
+    "revision.submit",
+    input.policy,
+  );
   assertWorkActive(work);
   const now = ctx.clock.now();
   const next = voidRevision(revision, input.reason, now);
@@ -545,6 +600,28 @@ export async function voidRevisionUseCase(
     },
   );
   return next;
+}
+
+/**
+ * 代理提出の版と、そのとき統括が書いた理由（版の確定の監査に残したもの）。制作者が出した版は読まない。
+ * 理由が残っていない版（ACL で本人として出した版など）は含めない
+ */
+export async function proxySubmissionReasons(
+  ctx: AppContext,
+  work: Pick<Work, "creatorIds">,
+  revisions: readonly Pick<Revision, "id" | "submittedBy">[],
+): Promise<Map<string, string>> {
+  const others = revisions.filter((r) => !work.creatorIds.includes(r.submittedBy));
+  const entries = await Promise.all(
+    others.map(async (r) => {
+      const confirm = (await ctx.audit.listByEntity("revision", r.id)).find(
+        (e) => e.operation === "confirm",
+      );
+      const reason = (confirm?.after as { proxyReason?: unknown } | undefined)?.proxyReason;
+      return typeof reason === "string" ? ([r.id, reason] as const) : null;
+    }),
+  );
+  return new Map(entries.filter((e) => e !== null));
 }
 
 /** 放置された提出準備を abandoned にする（§8.1 孤立ファイルの清掃。R2 側の削除は Hono の責務）。 */

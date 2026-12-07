@@ -87,6 +87,8 @@ describe("Convex 統合: 画面に渡す操作可否の表", () => {
             declare: legacy.declare,
             reopen: legacy.reopen,
             submit: legacy.submit,
+            // 代理提出は既定のポリシーでは出さない
+            proxySubmit: false,
           });
           // 「この宣言で校了」は宣言のダイアログ（宣言できる人だけが開く）で使う
           if (view.actions.declare)

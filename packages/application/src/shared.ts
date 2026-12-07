@@ -12,6 +12,7 @@ import {
   splitMentionTokens,
   validateMentions,
   type Principal,
+  type SubmissionPolicy,
   type Revision,
   type Team,
   type Work,
@@ -34,11 +35,18 @@ export async function loadAuthorizedWork(
   principal: Principal,
   workId: string,
   action: WorkAction,
+  /** 版の提出の判定（代理提出）にだけ効く。省略すると既定 */
+  submissionPolicy?: SubmissionPolicy,
 ): Promise<LoadedWork> {
   const work = await ctx.works.findById(workId);
   if (!work) throw new DomainError("forbidden", { workId, action });
   const grants = await ctx.acl.listByWork(workId);
-  requireAllowed(action, { work, grants, principal });
+  requireAllowed(action, {
+    work,
+    grants,
+    principal,
+    ...(submissionPolicy ? { submissionPolicy } : {}),
+  });
   return { work, grants };
 }
 

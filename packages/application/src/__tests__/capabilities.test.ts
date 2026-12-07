@@ -1,4 +1,9 @@
-import type { Principal, Work, WorkPermissionGrant } from "@mf100/domain";
+import {
+  defaultSubmissionPolicy,
+  type Principal,
+  type Work,
+  type WorkPermissionGrant,
+} from "@mf100/domain";
 import { describe, expect, it } from "vite-plus/test";
 import {
   accountCapabilities,
@@ -75,6 +80,14 @@ describe("校正画面の操作可否（revisionCapabilities）", () => {
     ).toBe("not_latest");
   });
 
+  it("取り下げ（無効化）は進行中の制作物の受付中の版だけ（サーバーの assertWorkActive と同じ）", async () => {
+    expect((await caps(principals.creator)).can.void).toBe(true);
+    for (const lifecycle of ["draft", "on_hold", "cancelled", "finalized"] as const)
+      expect((await caps(principals.creator, { work: await work({ lifecycle }) })).can.void).toBe(
+        false,
+      );
+  });
+
   it("校正完了は自分の割当が未回答のときだけ", async () => {
     expect(
       (await caps(principals.reviewer, { myAssignment: { state: "viewed" } })).can.completeReview,
@@ -91,12 +104,21 @@ describe("専門確認の操作可否（checkCapabilities）", () => {
   it("担当者本人は完了だけ、統括・校了者は誰の確認でも完了・免除できる", async () => {
     const w = await work();
     const check = { state: "pending" as const, assigneeId: principals.reviewer.userId };
-    expect(
-      checkCapabilities({ work: w, grants: [], principal: principals.reviewer })(check),
-    ).toEqual({
+    const review: WorkPermissionGrant = {
+      workId: w.id,
+      principalType: "user",
+      principalId: principals.reviewer.userId,
+      permission: "review",
+      grantedBy: principals.sysadmin.userId,
+      grantedAt: 0,
+    };
+    const asReviewer = { work: w, principal: principals.reviewer };
+    expect(checkCapabilities({ ...asReviewer, grants: [review] })(check)).toEqual({
       canComplete: true,
       canWaive: false,
     });
+    // 校正に参加できない担当者は完了できない（completeRequiredCheck が review.participate で断る）
+    expect(checkCapabilities({ ...asReviewer, grants: [] })(check).canComplete).toBe(false);
     for (const p of [principals.manager, principals.approver])
       expect(checkCapabilities({ work: w, grants: [], principal: p })(check)).toEqual({
         canComplete: true,
@@ -177,6 +199,52 @@ describe("制作物の詳細の操作可否（workCapabilities）", () => {
     expect((await of(principals.manager, "active")).submit).toBe(false);
     expect((await of(principals.approver, "finalized")).reopen).toBe(true);
     expect((await of(principals.approver, "active")).reopen).toBe(false);
+  });
+});
+
+describe("代理提出の旗（workCapabilities）", () => {
+  const approval = { approverIds: [principals.approver.userId], declaredIds: [], quorum: 1 };
+  const proxyOn = { ...defaultSubmissionPolicy, proxySubmission: "manager" as const };
+
+  it("既定では統括は版を出せない", async () => {
+    const caps = workCapabilities({
+      work: await work(),
+      grants: [],
+      principal: principals.manager,
+      approval,
+    });
+    expect(caps.can.submit).toBe(false);
+    expect(caps.actions).toMatchObject({ submit: false, proxySubmit: false });
+  });
+
+  it("代理提出を認めると、統括はファイルの版だけを出せる（文章・投稿の入口は出さない）", async () => {
+    const of = async (principal: Principal, lifecycle: Work["lifecycle"] = "active") =>
+      workCapabilities({
+        work: await work({ lifecycle }),
+        grants: [],
+        principal,
+        approval,
+        submissionPolicy: proxyOn,
+      });
+    expect((await of(principals.manager)).can.submit).toBe(false);
+    expect((await of(principals.manager)).actions).toMatchObject({
+      submit: false,
+      proxySubmit: true,
+    });
+    expect((await of(principals.manager, "on_hold")).actions.proxySubmit).toBe(false);
+    const sns = workCapabilities({
+      work: await work({ mediaType: "sns" }),
+      grants: [],
+      principal: principals.manager,
+      approval,
+      submissionPolicy: proxyOn,
+    });
+    expect(sns.actions.proxySubmit).toBe(false);
+    // 制作者は本人として出す
+    expect((await of(principals.creator)).actions).toMatchObject({
+      submit: true,
+      proxySubmit: false,
+    });
   });
 });
 
