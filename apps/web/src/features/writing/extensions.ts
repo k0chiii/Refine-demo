@@ -1,4 +1,4 @@
-import type { Extensions } from "@tiptap/core";
+import { Extension, type Extensions } from "@tiptap/core";
 import { Highlight } from "@tiptap/extension-highlight";
 import { TaskItem, TaskList } from "@tiptap/extension-list";
 import { Subscript } from "@tiptap/extension-subscript";
@@ -7,7 +7,61 @@ import { TableKit } from "@tiptap/extension-table";
 import { TextAlign } from "@tiptap/extension-text-align";
 import { Color, TextStyle } from "@tiptap/extension-text-style";
 import { Placeholder } from "@tiptap/extensions";
+import { Plugin, PluginKey, type Transaction } from "@tiptap/pm/state";
 import { StarterKit } from "@tiptap/starter-kit";
+
+type InputRuleUndoable = { transform: Transaction; from: number; to: number; text: string };
+/** 直前の自動の書式と、その直後に足された変更（末尾の空の段落など） */
+type LastInputRule = { rule: InputRuleUndoable; appended: Transaction[] };
+const lastInputRule = new PluginKey<LastInputRule | null>("mf100LastInputRule");
+
+/**
+ * 自動の書式（「# 」で見出し、「- 」で箇条書きなど）の直後の取り消しは、変換だけを戻して打った文字を残す。
+ * 履歴の取り消しに任せると打った「# 」ごと消え、行頭に「# 」を書けなかった。直前が変換でなければ履歴の取り消しに回る。
+ * TipTap の undoInputRule は使わない。最後の行を見出しにすると TrailingNode が末尾に空の段落を足し、その変更で変換を忘れるため
+ */
+const UndoInputRule = Extension.create({
+  name: "mf100UndoInputRule",
+  priority: 1000,
+  addProseMirrorPlugins() {
+    return [
+      new Plugin<LastInputRule | null>({
+        key: lastInputRule,
+        state: {
+          init: () => null,
+          apply(tr, prev, _old, state) {
+            // 入力ルールの plugin は拡張ごとにある
+            for (const p of state.plugins) {
+              const rule = (p.spec as { isInputRules?: boolean }).isInputRules && tr.getMeta(p);
+              if (rule) return { rule: rule as InputRuleUndoable, appended: [] };
+            }
+            if (prev && tr.getMeta("appendedTransaction"))
+              return { ...prev, appended: [...prev.appended, tr] };
+            return tr.docChanged || tr.selectionSet ? null : prev;
+          },
+        },
+      }),
+    ];
+  },
+  addKeyboardShortcuts() {
+    return {
+      "Mod-z": () => {
+        const { state, view } = this.editor;
+        const last = lastInputRule.getState(state);
+        if (!last) return false;
+        const tr = state.tr;
+        for (const t of [...last.appended].reverse().concat(last.rule.transform)) {
+          for (let i = t.steps.length - 1; i >= 0; i--) tr.step(t.steps[i]!.invert(t.docs[i]!));
+        }
+        const { from, to, text } = last.rule;
+        if (text) tr.replaceWith(from, to, state.schema.text(text, tr.doc.resolve(from).marks()));
+        else tr.delete(from, to);
+        view.dispatch(tr);
+        return true;
+      },
+    };
+  },
+});
 
 /**
  * 文章エディタと、提出された文章の閲覧（校正画面）で共有するスキーマ。
@@ -43,6 +97,7 @@ export function documentExtensions(
     TableKit.configure({ table: { resizable: false } }),
     Subscript,
     Superscript,
+    UndoInputRule,
     ...(opts.placeholder ? [Placeholder.configure({ placeholder: opts.placeholder })] : []),
   ];
 }
