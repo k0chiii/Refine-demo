@@ -55,7 +55,7 @@ export function PaneHandle({
       className={`ws__handle ${collapsed ? "ws__handle--collapsed" : ""}`}
       role="separator"
       aria-orientation="vertical"
-      aria-label={collapsed ? `${label}を開く` : `${label}の幅を変える（Enter で折りたたむ）`}
+      aria-label={collapsed ? `${label}を開く` : `${label}の幅を変更（Enter で折りたたむ）`}
       aria-valuemin={0}
       aria-valuemax={maxWidth}
       aria-valuenow={collapsed ? 0 : width}

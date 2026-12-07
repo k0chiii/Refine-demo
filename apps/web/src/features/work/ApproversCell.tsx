@@ -29,7 +29,7 @@ export interface ApproversCellWork {
 export function approversSummary(w: Pick<ApproversCellWork, "approvers">): string {
   const [first, ...rest] = w.approvers;
   if (!first) return "";
-  return rest.length > 0 ? `${first.name} ほか${rest.length}人` : first.name;
+  return rest.length > 0 ? `${first.name} ほか ${rest.length} 人` : first.name;
 }
 
 /**
@@ -41,9 +41,9 @@ export function ApproversCell({ w }: { w: ApproversCellWork }) {
   const text = approversSummary(w);
   const progress =
     w.approvers.length > 1 && w.lifecycle === "active"
-      ? `校了 ${w.approvalDeclared}/${w.approvalQuorum}人`
+      ? `校了 ${w.approvalDeclared}/${w.approvalQuorum} 人`
       : w.approvers.length > 1
-        ? `${w.approvalQuorum}人で校了`
+        ? `${w.approvalQuorum} 人で校了`
         : null;
   const names = w.approvers.map((a) => a.name).join("、");
   const label = (

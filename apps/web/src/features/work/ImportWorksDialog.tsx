@@ -134,7 +134,7 @@ export function ImportWorksDialog({
   const onFile = async (f: File | undefined) => {
     if (!f) return;
     if (f.size > 2_000_000) {
-      toast("2MB までの CSV を選んでください", { kind: "warning" });
+      toast("2 MB までの CSV を選んでください", { kind: "warning" });
       return;
     }
     setFileName(f.name);
@@ -199,7 +199,7 @@ export function ImportWorksDialog({
           />
           <M3eButton variant="outlined" onClick={() => fileRef.current?.click()}>
             <M3eIcon slot="icon" name="upload_file" />
-            CSV を選ぶ
+            CSV を選択
           </M3eButton>
           <M3eButton variant="text" onClick={downloadWorkCsvTemplate}>
             <M3eIcon slot="icon" name="download" />

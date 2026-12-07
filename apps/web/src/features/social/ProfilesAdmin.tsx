@@ -171,7 +171,7 @@ function ProfileDialog({ profile, onClose }: { profile: Profile | null; onClose:
           )}
           <M3eButton variant="tonal" onClick={() => fileRef.current?.click()}>
             <M3eIcon slot="icon" name="add_a_photo" />
-            アイコンの画像を選ぶ
+            アイコンの画像を選択
           </M3eButton>
           <input
             ref={fileRef}

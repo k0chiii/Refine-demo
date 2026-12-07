@@ -82,7 +82,7 @@ export function NotificationPrompt() {
       </span>
       <div className="dialog-body">
         <p className="notify-prompt__lead">コメントと校正期日をこの端末に通知します</p>
-        <p className="small muted">あとで「通知の設定」から変えられます</p>
+        <p className="small muted">あとで「通知の設定」から変更できます</p>
       </div>
       <div slot="actions" className="row">
         <M3eButton variant="text" disabled={busy} onClick={later}>

@@ -82,7 +82,7 @@ export function AclPanel({ workId, readOnly = false }: { workId: string; readOnl
                     {permissionLabel[g.permission] ?? g.permission}
                   </span>
                   {readOnly ? null : (
-                    <M3eIconButton slot="trailing" aria-label={`${name} の権限を変える・外す`}>
+                    <M3eIconButton slot="trailing" aria-label={`${name} の権限を変更・外す`}>
                       <M3eIcon name="more_vert" />
                       <M3eMenuTrigger htmlFor={menuId} />
                     </M3eIconButton>

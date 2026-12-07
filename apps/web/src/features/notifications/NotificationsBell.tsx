@@ -51,7 +51,7 @@ function NotifFilterGroup({
 }) {
   return (
     <ChoiceGroup<NotifFilter>
-      label="通知の絞り込み"
+      label="通知のフィルター"
       value={value}
       onChange={onChange}
       choices={filterChoices}

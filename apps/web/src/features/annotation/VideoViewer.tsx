@@ -488,7 +488,7 @@ export function VideoViewer({
             <M3eButton
               variant="text"
               className="vplayer__rate"
-              aria-label={`再生の速さ ${rate} 倍（変える）`}
+              aria-label={`再生の速さ ${rate} 倍（変更）`}
             >
               {rate}×
               <M3eMenuTrigger htmlFor={`vrate-${artifactId}`} />
@@ -518,7 +518,7 @@ export function VideoViewer({
               <M3eIcon name={muted ? "volume_off" : "volume_up"} />
             </M3eIconButton>
             <M3eIconButton
-              aria-label={full ? "全画面をやめる（F）" : "全画面（F）"}
+              aria-label={full ? "全画面を終了（F）" : "全画面（F）"}
               onClick={toggleFull}
             >
               <M3eIcon name={full ? "fullscreen_exit" : "fullscreen"} />

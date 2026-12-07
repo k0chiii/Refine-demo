@@ -138,7 +138,7 @@ export function NotificationsPage({ search }: { search: NotificationsSearch }) {
       </AppBarSlot>
       <div className="notif-page__filters">
         <ChoiceGroup<"all" | "unread">
-          label="通知の絞り込み"
+          label="通知のフィルター"
           value={unread ? "unread" : "all"}
           onChange={(v) =>
             setSearch({ ...search, ...(v === "unread" ? { unread: true } : { unread: undefined }) })

@@ -230,13 +230,13 @@ function AppShell() {
   const makeFab = (className?: string) => (
     <M3eFab
       size="small"
-      aria-label="作る"
-      title="作る"
+      aria-label="作成"
+      title="作成"
       className={className ?? ""}
       {...(cls === "compact" ? { extended: true, onClick: () => setFabSheet(true) } : {})}
     >
       <M3eIcon name="add" />
-      <span slot="label">作る</span>
+      <span slot="label">作成</span>
       {cls === "compact" ? null : <M3eMenuTrigger htmlFor="make-menu" />}
     </M3eFab>
   );
@@ -261,7 +261,7 @@ function AppShell() {
     // 自分のアバター（Humation）を選ぶ（利用者指示 2026-10-17）
     {
       icon: "face",
-      label: "アバターを変える",
+      label: "アバターを変更",
       onSelect: () => {
         setAvatarMounted(true);
         setAvatarOpen(true);
@@ -420,7 +420,7 @@ function AppShell() {
           <ActionSheet
             open={fabSheet}
             onClose={() => setFabSheet(false)}
-            title="作る"
+            title="作成"
             items={makeActions}
           />
         ) : null}

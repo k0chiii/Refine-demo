@@ -263,7 +263,7 @@ function Admin() {
                           <M3eIcon name="badge" />
                         </M3eIconButton>
                         <span className="admin__switch-label" aria-hidden="true">
-                          管理者
+                          システム管理者
                         </span>
                         <M3eSwitch
                           checked={u.isSystemAdmin}

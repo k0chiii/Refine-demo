@@ -151,7 +151,7 @@ function LiveProcessingTools({
             <p role="status">
               処理中です{" "}
               <M3eButton variant="text" disabled={stop.pending} onClick={() => void stop.run()}>
-                中止
+                キャンセル
               </M3eButton>
             </p>
           ) : null}

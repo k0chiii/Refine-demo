@@ -431,7 +431,7 @@ export function WebLiveViewer({
           <M3eButton
             variant="tonal"
             className="wlive__device"
-            aria-label={`端末 ${spec.label}（変える）`}
+            aria-label={`端末 ${spec.label}（変更）`}
             {...(compact ? { onClick: () => setSheet(true) } : {})}
           >
             <M3eIcon slot="icon" name={deviceIcon} />
