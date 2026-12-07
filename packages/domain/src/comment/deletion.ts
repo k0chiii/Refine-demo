@@ -17,11 +17,6 @@ import type { CommentEvent, CommentThread } from "./CommentThread.ts";
  * - 削除済みのスレッドは紙面の印・件数・未解決・校了の判定から外れる。
  */
 
-/** 削除されていない（件数・紙面の印・校了の判定の対象になる）スレッドか */
-export function isActiveThread(thread: Pick<CommentThread, "deletedAt">): boolean {
-  return thread.deletedAt === undefined;
-}
-
 /** 削除する人。システム管理者かどうかだけを渡す（本人かの判定は authorId と actorId で行う） */
 export interface DeleteActor {
   isSystemAdmin?: boolean;

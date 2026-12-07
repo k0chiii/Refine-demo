@@ -5,7 +5,6 @@ import {
   commentDeleteAuthority,
   assertCanDeleteReply,
   deleteThreadComment,
-  isActiveThread,
   planThreadDeletion,
   presentThread,
   projectThreadEvents,
@@ -43,7 +42,6 @@ describe("コメントの削除（投稿者は校了前だけ・システム管�
     const next = deleteThreadComment(makeThread(), "reviewer", "active", [], NOW);
     expect(next.deletedAt).toBe(NOW);
     expect(next.body).toBe("誤字");
-    expect(isActiveThread(next)).toBe(false);
   });
 
   it("システム管理者は他人のコメントも、校了後も削除できる。権限の種類を区別する", () => {
@@ -85,7 +83,7 @@ describe("コメントの削除（投稿者は校了前だけ・システム管�
   it("削除したスレッドは返信の有無によらず一覧に残さない（deletedAt が付くだけ）", () => {
     for (const events of [[], [reply("e1", "reviewer")], [reply("e1", "creator")]]) {
       const next = deleteThreadComment(makeThread(), "reviewer", "active", events, NOW);
-      expect(isActiveThread(next)).toBe(false);
+      expect(next.deletedAt).toBe(NOW);
       expect(next.deletedKeepsReplies).toBeUndefined(); // 古い仕様の印は書かない
     }
   });

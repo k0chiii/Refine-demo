@@ -143,10 +143,3 @@ export interface FigmaPolicy {
   allowRestricted: boolean;
   renderScale: 1 | 2;
 }
-
-export const defaultFigmaPolicy: FigmaPolicy = {
-  enabled: false,
-  writeBack: false,
-  allowRestricted: false,
-  renderScale: 2,
-};

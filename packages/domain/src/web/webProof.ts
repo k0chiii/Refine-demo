@@ -165,10 +165,3 @@ export interface WebProofPolicy {
   defaultDevices: readonly string[];
   allowRestricted: boolean;
 }
-
-export const defaultWebProofPolicy: WebProofPolicy = {
-  snapshotEnabled: false,
-  allowedProxyHosts: [],
-  defaultDevices: ["iphone-17", "pc-1440"],
-  allowRestricted: false,
-};
