@@ -1,6 +1,6 @@
 import { syncWorkAggregate } from "./workAggregate";
 import type { MutationCtx } from "../_generated/server";
-import { substringTokens, workSearchText } from "./workSearch";
+import { substringTokens } from "./workSearch";
 import { syncWorkSummary } from "./workSummary";
 import type {
   AlignmentOverride,
@@ -38,7 +38,7 @@ import type {
   Work,
   WorkPermissionGrant,
 } from "@mf100/domain";
-import { approversOf } from "@mf100/domain";
+import { approversOf, workSearchText } from "@mf100/domain";
 import type { Doc, Id, TableNames } from "../_generated/dataModel";
 import { internal } from "../_generated/api";
 import type { DatabaseReader, DatabaseWriter } from "../_generated/server";

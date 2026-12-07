@@ -65,6 +65,25 @@ export const vWorkGenre = v.union(
   v.literal("text_ja"),
   v.literal("text_foreign"),
 );
+/** 制作物一覧のフィルター（domain の WorkListFilter と同じ形。URL・端末の覚え書きと共用） */
+export const vWorkListFilter = {
+  text: v.optional(v.string()),
+  lifecycle: v.optional(
+    v.union(
+      v.literal("draft"),
+      v.literal("active"),
+      v.literal("on_hold"),
+      v.literal("finalized"),
+      v.literal("cancelled"),
+    ),
+  ),
+  genre: v.optional(vWorkGenre),
+  pinned: v.optional(v.literal(true)),
+  owner: v.optional(v.string()),
+  production: v.optional(v.string()),
+  creator: v.optional(v.string()),
+  approver: v.optional(v.string()),
+};
 /** 小ジャンル（domain の workSubGenres のコード） */
 export const vWorkSubGenre = v.union(
   v.literal("digital_sns"),

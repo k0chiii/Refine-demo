@@ -1,7 +1,8 @@
-import { substringQuery, workSearchText } from "./lib/workSearch";
+import { substringQuery } from "./lib/workSearch";
 import {
   changeWorkLifecycle,
   createWork,
+  filterWorkList,
   importWorks,
   loadAuthorizedWork,
   updateWork,
@@ -39,7 +40,7 @@ import {
   vConfidentiality,
   vLifecycleTarget,
   vMediaType,
-  vWorkGenre,
+  vWorkListFilter,
   vWorkMetadataFields,
   vWorkMetadataPatch,
 } from "./lib/validators.ts";
@@ -347,27 +348,15 @@ export const get = query({
 
 /**
  * 制作物一覧（U-02）。自分が見られる制作物を返す（通常の制作物は委員なら誰でも。非公開は関わる人だけ。listMyWorks）。
+ * 条件（年度と一覧のフィルター）の判定は application の filterWorkList。閲覧の判定の後に当てる。
  */
 export const listMine = query({
-  args: {
-    year: v.optional(v.number()),
-    lifecycle: v.optional(
-      v.union(
-        v.literal("draft"),
-        v.literal("active"),
-        v.literal("on_hold"),
-        v.literal("finalized"),
-        v.literal("cancelled"),
-      ),
-    ),
-    text: v.optional(v.string()),
-    /** 大ジャンルで絞る（Notion の select） */
-    genre: v.optional(vWorkGenre),
-  },
+  args: { year: v.optional(v.number()), ...vWorkListFilter },
   handler: async (ctx, args) => {
     const { principal } = await requireUser(ctx);
     const mine = await listMyWorks(ctx.db, principal);
-    return summarizeWorkList(ctx, principal, mine, args);
+    const picked = await filterWorkList(createReadContext(ctx.db), principal, mine, args);
+    return summarizeWorkList(ctx, principal, picked);
   },
 });
 
@@ -489,26 +478,10 @@ export async function listSubmissionCandidates(
   return works;
 }
 
-type WorkFilters = {
-  year?: number;
-  lifecycle?: Work["lifecycle"];
-  text?: string;
-  genre?: Work["genre"];
-};
-async function summarizeWorkList(
-  ctx: QueryCtx,
-  principal: Principal,
-  mine: Work[],
-  args: WorkFilters,
-) {
+async function summarizeWorkList(ctx: QueryCtx, principal: Principal, works: Work[]) {
   const app = createReadContext(ctx.db);
-  const text = args.text?.trim().toLowerCase() ?? "";
   const picked = [];
-  for (const work of mine) {
-    if (args.year !== undefined && work.year !== args.year) continue;
-    if (args.lifecycle !== undefined && work.lifecycle !== args.lifecycle) continue;
-    if (args.genre !== undefined && work.genre !== args.genre) continue;
-    if (text && !workSearchText(work).includes(text)) continue;
+  for (const work of works) {
     const derived = await ctx.db
       .query("workSummaries")
       .withIndex("by_work", (q) => q.eq("workId", work.id as Id<"works">))
@@ -571,17 +544,7 @@ export const listMinePage = query({
   args: {
     paginationOpts: paginationOptsValidator,
     year: v.optional(v.number()),
-    lifecycle: v.optional(
-      v.union(
-        v.literal("draft"),
-        v.literal("active"),
-        v.literal("on_hold"),
-        v.literal("finalized"),
-        v.literal("cancelled"),
-      ),
-    ),
-    text: v.optional(v.string()),
-    genre: v.optional(vWorkGenre),
+    ...vWorkListFilter,
   },
   handler: async (ctx, args) => {
     const { principal } = await requireUser(ctx);
@@ -660,6 +623,7 @@ export const listMinePage = query({
       };
       if (canViewWork({ work, grants, principal: member })) visible.push(work);
     }
-    return { ...result, page: await summarizeWorkList(ctx, principal, visible, args) };
+    const picked = await filterWorkList(app, principal, visible, args);
+    return { ...result, page: await summarizeWorkList(ctx, principal, picked) };
   },
 });
