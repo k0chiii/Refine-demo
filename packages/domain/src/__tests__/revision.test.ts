@@ -2,6 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   assertCanPostComment,
   closeByDeadline,
+  closeOnWorkCancel,
   createRevision,
   latestStandardRevision,
   planRevision,
@@ -64,6 +65,16 @@ describe("supersede / closeByDeadline（独立した受付終了 / A-05, A-17）
   it("期限前なら closeByDeadline は何もしない", () => {
     const r = makeRevision();
     expect(closeByDeadline(r, r.deadlineAt - 1)).toBe(r);
+  });
+  it("制作物の中止で、期限前でも受付中の版を閉じる。閉じた版・無効の版はそのまま", () => {
+    const open = makeRevision();
+    const closed = closeOnWorkCancel(open, T0 + HOUR);
+    expect(closed).toMatchObject({ reviewState: "closed", reviewClosedAt: T0 + HOUR });
+    expect(closed.reviewClosedReason).toBeUndefined();
+    const lapsed = closeByDeadline(makeRevision(), T0 + 48 * HOUR);
+    expect(closeOnWorkCancel(lapsed, T0 + 50 * HOUR)).toBe(lapsed);
+    const voided = makeRevision({ reviewState: "void" });
+    expect(closeOnWorkCancel(voided, T0 + HOUR)).toBe(voided);
   });
 });
 

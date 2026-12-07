@@ -2,7 +2,12 @@ import { describe, expect, it } from "vite-plus/test";
 import { changeWorkLifecycle, createWork, importWorks, updateWork } from "../usecases/works.ts";
 import { createInMemoryContext } from "../testing/inMemory.ts";
 import { grantWorkPermission } from "../usecases/acl.ts";
-import { principals, seedLegacyCreatorApproverWork, seedWork } from "../testing/scenario.ts";
+import {
+  principals,
+  seedLegacyCreatorApproverWork,
+  seedWork,
+  submitRevision,
+} from "../testing/scenario.ts";
 
 const invalid = (field: string, reason: string) =>
   expect.objectContaining({
@@ -277,5 +282,20 @@ describe("制作者の変更は、ほかの項目と一緒に送っても canCha
         patch: { title: "題名", creatorIds: creators },
       }),
     ).resolves.toMatchObject({ title: "題名", creatorIds: creators });
+  });
+});
+
+describe("中止で受付中の版を閉じる", () => {
+  it("期限前の受付中の版も閉じ、前に閉じた版はそのまま", async () => {
+    const ctx = createInMemoryContext();
+    const work = await seedWork(ctx);
+    const first = await submitRevision(ctx, work.id);
+    const second = await submitRevision(ctx, work.id);
+    await changeWorkLifecycle(ctx, principals.approver, { workId: work.id, to: "cancelled" });
+    expect(await ctx.revisions.findById(second.id)).toMatchObject({ reviewState: "closed" });
+    expect(await ctx.revisions.findById(first.id)).toMatchObject({
+      reviewState: "closed",
+      reviewClosedReason: "superseded",
+    });
   });
 });

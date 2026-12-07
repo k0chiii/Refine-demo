@@ -4,6 +4,7 @@ import {
   approversOf,
   assertExpectedVersion,
   assignWorkMetadata,
+  closeOnWorkCancel,
   DomainError,
   type MediaType,
   newlyReferencedPeople,
@@ -342,6 +343,13 @@ export async function changeWorkLifecycle(
     throw new DomainError("work_already_finalized", { workId: work.id });
   const next = transitionLifecycle(work, input.to);
   await ctx.works.update(next);
+  if (next.lifecycle === "cancelled") {
+    const now = ctx.clock.now();
+    for (const r of await ctx.revisions.listByWork(work.id)) {
+      const closed = closeOnWorkCancel(r, now);
+      if (closed !== r) await ctx.revisions.update(closed);
+    }
+  }
   await ctx.audit.record({
     entityType: "work",
     entityId: work.id,
