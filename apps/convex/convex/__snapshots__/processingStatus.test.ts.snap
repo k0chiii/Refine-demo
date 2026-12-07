@@ -1,0 +1,30 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Convex 統合: 派生処理を出すかの表 > 設定 × 職責・ACL × 制作物の状態 × 機密区分 1`] = `
+{
+  "enabled=false restricted=false active normal": "creator=off approver=off manager=off reviewer=off editAcl=off admin=off stranger=off",
+  "enabled=false restricted=false active restricted": "creator=off approver=off manager=off reviewer=off editAcl=off admin=forbidden stranger=forbidden",
+  "enabled=false restricted=false finalized normal": "creator=off approver=off manager=off reviewer=off editAcl=off admin=off stranger=off",
+  "enabled=false restricted=false finalized restricted": "creator=off approver=off manager=off reviewer=off editAcl=off admin=forbidden stranger=forbidden",
+  "enabled=false restricted=false on_hold normal": "creator=off approver=off manager=off reviewer=off editAcl=off admin=off stranger=off",
+  "enabled=false restricted=false on_hold restricted": "creator=off approver=off manager=off reviewer=off editAcl=off admin=forbidden stranger=forbidden",
+  "enabled=false restricted=true active normal": "creator=off approver=off manager=off reviewer=off editAcl=off admin=off stranger=off",
+  "enabled=false restricted=true active restricted": "creator=off approver=off manager=off reviewer=off editAcl=off admin=forbidden stranger=forbidden",
+  "enabled=false restricted=true finalized normal": "creator=off approver=off manager=off reviewer=off editAcl=off admin=off stranger=off",
+  "enabled=false restricted=true finalized restricted": "creator=off approver=off manager=off reviewer=off editAcl=off admin=forbidden stranger=forbidden",
+  "enabled=false restricted=true on_hold normal": "creator=off approver=off manager=off reviewer=off editAcl=off admin=off stranger=off",
+  "enabled=false restricted=true on_hold restricted": "creator=off approver=off manager=off reviewer=off editAcl=off admin=forbidden stranger=forbidden",
+  "enabled=true restricted=false active normal": "creator=on(image) approver=off manager=off reviewer=off editAcl=on(image) admin=off stranger=off",
+  "enabled=true restricted=false active restricted": "creator=off approver=off manager=off reviewer=off editAcl=off admin=forbidden stranger=forbidden",
+  "enabled=true restricted=false finalized normal": "creator=off approver=off manager=off reviewer=off editAcl=off admin=off stranger=off",
+  "enabled=true restricted=false finalized restricted": "creator=off approver=off manager=off reviewer=off editAcl=off admin=forbidden stranger=forbidden",
+  "enabled=true restricted=false on_hold normal": "creator=off approver=off manager=off reviewer=off editAcl=off admin=off stranger=off",
+  "enabled=true restricted=false on_hold restricted": "creator=off approver=off manager=off reviewer=off editAcl=off admin=forbidden stranger=forbidden",
+  "enabled=true restricted=true active normal": "creator=on(image) approver=off manager=off reviewer=off editAcl=on(image) admin=off stranger=off",
+  "enabled=true restricted=true active restricted": "creator=on(image) approver=off manager=off reviewer=off editAcl=on(image) admin=forbidden stranger=forbidden",
+  "enabled=true restricted=true finalized normal": "creator=off approver=off manager=off reviewer=off editAcl=off admin=off stranger=off",
+  "enabled=true restricted=true finalized restricted": "creator=off approver=off manager=off reviewer=off editAcl=off admin=forbidden stranger=forbidden",
+  "enabled=true restricted=true on_hold normal": "creator=off approver=off manager=off reviewer=off editAcl=off admin=off stranger=off",
+  "enabled=true restricted=true on_hold restricted": "creator=off approver=off manager=off reviewer=off editAcl=off admin=forbidden stranger=forbidden",
+}
+`;
