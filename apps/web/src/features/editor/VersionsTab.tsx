@@ -6,7 +6,7 @@ import { useState } from "react";
 import { authoringFor } from "@/features/writing/authoring";
 import { formatDeadlineUntil, formatJstShort } from "@/lib/format";
 import { UrgentReviewChip } from "@/features/review/UrgentReviewChip";
-import { closedReasonLabel, reviewStateLabel } from "@/lib/labels";
+import { closedReasonLabel, reviewStateLabel, revisionStateKey } from "@/lib/labels";
 import { useAction } from "@/lib/useAction";
 import { StatusText } from "@/ui/Chip";
 import { Field, TextArea } from "@/ui/Field";
@@ -108,7 +108,8 @@ export function VersionsTab({
                   ) : r.reviewState === "void" ? (
                     reviewStateLabel.void
                   ) : (
-                    (closedReasonLabel[r.reviewClosedReason ?? ""] ?? "次版作成中")
+                    (closedReasonLabel[r.reviewClosedReason ?? ""] ??
+                    reviewStateLabel[revisionStateKey(r.reviewState, work.work.lifecycle)])
                   )}
                   {" · "}
                   {r.submitter?.name}

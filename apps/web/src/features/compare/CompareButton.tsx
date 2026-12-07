@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { formatJstShort } from "@/lib/format";
-import { reviewStateLabel } from "@/lib/labels";
+import { reviewStateLabel, revisionStateKey } from "@/lib/labels";
 import { M3eBottomSheet } from "@m3e/react/bottom-sheet";
 import { M3eDivider } from "@m3e/react/divider";
 import { M3eIcon } from "@m3e/react/icon";
@@ -43,6 +43,7 @@ function afterHidden(el: HTMLElement | null, run: () => void): void {
  */
 export function CompareButton({
   revisions,
+  workLifecycle,
   currentId,
   compareWith,
   target,
@@ -52,6 +53,7 @@ export function CompareButton({
   onStop,
 }: {
   revisions: readonly CompareRevision[];
+  workLifecycle?: string | undefined;
   currentId: string | null;
   /** 比べている相手の版（無ければ比べていない） */
   compareWith: string | null;
@@ -84,7 +86,7 @@ export function CompareButton({
     .sort((a, b) => b.submittedAt - a.submittedAt);
   const detail = (r: CompareRevision) =>
     [
-      reviewStateLabel[r.reviewState] ?? r.reviewState,
+      reviewStateLabel[revisionStateKey(r.reviewState, workLifecycle)] ?? r.reviewState,
       r.submitter?.name,
       formatJstShort(r.submittedAt),
     ]
