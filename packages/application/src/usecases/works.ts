@@ -267,6 +267,9 @@ export async function updateWork(
   const next = applyWorkPatch(work, patch);
   // 校了者・校了とみなす人数が変わる更新には、校了者を決める権限が要る（同じ値の送り直しは変更ではない）
   if (approversChanged(work, next)) requireOrgPermission(principal, orgPermissions.approversAssign);
+  // 制作者が変わる更新は、ほかの項目と一緒でも制作者を変えられる人に限る（同じ値の送り直しは変更ではない）
+  if (!creatorsOnly && creatorsChanged(work, next) && !canChangeCreators(work, principal))
+    throw new DomainError("forbidden", { action: "work.transferCreators", workId: work.id });
   // 新しく職責・関係者に入った人は委員の名簿にいること
   await assertPeopleExist(ctx, next, work);
   // 主管担当: 空文字は「主管担当なし」（外す）
@@ -300,6 +303,11 @@ function isApproversOnlyPatch(patch: UpdateWorkInput["patch"]): boolean {
   const approverKeys = ["approverId", "approverIds", "approvalQuorum"];
   const defined = Object.entries(patch).filter(([, v]) => v !== undefined);
   return defined.length > 0 && defined.every(([k]) => approverKeys.includes(k));
+}
+
+function creatorsChanged(before: Work, after: Work): boolean {
+  const a = new Set(before.creatorIds);
+  return a.size !== new Set(after.creatorIds).size || after.creatorIds.some((id) => !a.has(id));
 }
 
 /** 制作者（creatorIds）だけを含む更新か */
