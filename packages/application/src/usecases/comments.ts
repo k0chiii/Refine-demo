@@ -19,6 +19,7 @@ import {
   type LatestReply,
   latestReplies,
   memberTeamIds,
+  natureWithReplies,
   plainTextOf,
   type Principal,
   recipientPrincipal,
@@ -277,7 +278,13 @@ export async function replyToThread(
   });
   // 返信の件数・参加者・最後の動きを進める。返信した本人は、自分の返信でスレッドを未読にしない
   const events = await ctx.threads.listEvents(thread.id);
-  await ctx.threads.update(withThreadActivity(thread, deriveThreadActivity(thread, events)));
+  // 自動で決めた性質は、あいさつ・お礼だけでない返信が付けば指摘に戻す（返信の依頼を隠さない）
+  await ctx.threads.update(
+    natureWithReplies(
+      withThreadActivity(thread, deriveThreadActivity(thread, events)),
+      latestReplies(events, Infinity),
+    ),
+  );
   await ctx.threads.markRead(principal.userId, thread.id, now);
   const at = { workId: work.id, revisionId: revision.id, threadId: thread.id };
   await notifyMentions(ctx, principal.userId, mentions, work.title, revisionLabel(revision), {
@@ -589,7 +596,11 @@ export async function editThread(
   if (work.lifecycle === "finalized")
     throw new DomainError("work_already_finalized", { workId: work.id });
   assertThreadNotDeleted(thread);
-  const next = editThreadBody(thread, principal.userId, input.body, input.bodyFormat);
+  // 訂正した本文で決め直した性質も、返信の依頼があれば指摘のまま
+  const next = natureWithReplies(
+    editThreadBody(thread, principal.userId, input.body, input.bodyFormat),
+    latestReplies(await ctx.threads.listEvents(thread.id), Infinity),
+  );
   await ctx.threads.update(next);
   await ctx.threads.appendEvent({
     threadId: thread.id,

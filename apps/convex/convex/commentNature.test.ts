@@ -312,6 +312,73 @@ describe("Convex 統合: コメントの性質の AI 判定（既定は無効）
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
+  it("読む人に見えるもの（字下げしたコード）が平文で消える本文は送らず、指摘のまま校了を止める", async () => {
+    const t = createHarness();
+    const cast = await createCast(t);
+    configureWorkersAi();
+    vi.stubEnv("COMMENT_NATURE_AI_ENABLED", "true");
+    aiReplies({ nature: "note", confidence: 1 });
+    const { workId, post, threadAs } = await setup(t, cast);
+    const id = await post("ありがとう\n\n    ```日付を直してください");
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    await t.action(internal.commentNature.classify, { threadId: id });
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(await threadAs(cast.creator, id)).toMatchObject({
+      nature: "finding",
+      natureSource: "default",
+    });
+    const work = await cast.creator.as.query(api.works.get, { workId });
+    expect(work.revisions[0]).toMatchObject({ openFindingCount: 1, autoExcludedCount: 0 });
+  });
+
+  it("送った後に例外校了して差し戻したら、届いた判定は当てない", async () => {
+    const t = createHarness();
+    const cast = await createCast(t);
+    configureWorkersAi();
+    vi.stubEnv("COMMENT_NATURE_AI_ENABLED", "true");
+    const { workId, rid, post, threadAs } = await setup(t, cast);
+    fetchMock.mockImplementation(async () => {
+      // 判定の応答が届く前に、校了者が例外校了し、差し戻す
+      vi.setSystemTime(Date.now() + 1000);
+      await cast.approver.as.mutation(api.approvals.finalize, {
+        workId,
+        revisionId: rid,
+        exceptionReason: "確認済み",
+      });
+      await cast.approver.as.mutation(api.approvals.reopen, { workId, reason: "誤記の訂正が必要" });
+      return Response.json({ nature: "note", confidence: 1 });
+    });
+    const id = await post("どう思いますか");
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(await threadAs(cast.creator, id)).toMatchObject({
+      nature: "finding",
+      natureSource: "default",
+    });
+    const work = await cast.creator.as.query(api.works.get, { workId });
+    expect(work.revisions[0]).toMatchObject({ openFindingCount: 1 });
+  });
+
+  it("送る直前の段（prepareClassify）は、その時点で取扱注意なら本文を返さず枠も使わない", async () => {
+    const t = createHarness();
+    const cast = await createCast(t);
+    configureWorkersAi();
+    vi.stubEnv("COMMENT_NATURE_AI_ENABLED", "true");
+    aiReplies({ nature: "note", confidence: 1 });
+    const { workId, post } = await setup(t, cast);
+    const id = await post("どう思いますか");
+    // 判定を予約した後、送る前に取扱注意になった
+    await t.run((ctx) => ctx.db.patch(workId, { confidentiality: "restricted" }));
+    expect(await t.mutation(internal.commentNature.prepareClassify, { threadId: id })).toBeNull();
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(fetchMock).not.toHaveBeenCalled();
+    // 戻せば送れる（枠と本文の版の目印を使っていない）
+    await t.run((ctx) => ctx.db.patch(workId, { confidentiality: "normal" }));
+    expect(
+      await t.mutation(internal.commentNature.prepareClassify, { threadId: id }),
+    ).toMatchObject({ text: "どう思いますか", editCount: 0 });
+  });
+
   it("取扱注意の制作物は、AI 校正で送ってよい設定（AI_ALLOW_RESTRICTED）でも自動では送らない", async () => {
     const t = createHarness();
     const cast = await createCast(t);

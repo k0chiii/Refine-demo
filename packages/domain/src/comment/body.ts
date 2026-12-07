@@ -78,6 +78,17 @@ export function plainTextOf(body: string, format?: CommentBodyFormat): string {
   return decodeEntities(out.join("\n")).trim();
 }
 
+/**
+ * 平文にしても、読む人に見えるものを何も失わない本文か（AI に本文だけを送ってよいか）。旧来の平文は書いたまま見えるので真。
+ * Markdown は、書式になりうる記号（コード・強調・取り消し線・リンク・画像・HTML・表・打ち消し・文字参照）と、
+ * 行頭の形（字下げ・見出し・引用・箇条書き・番号・下線の見出し・区切り線）が 1 つも無いときだけ真。それ以外は偽（送らない）。
+ */
+export function isPlainInlineBody(body: string, format?: CommentBodyFormat): boolean {
+  if (format !== "markdown") return true;
+  if (/[`*_~[\]<>\\|&]/.test(body)) return false;
+  return body.split("\n").every((line) => !/^(?:\s|[#>+=-]|\d+[.)])/.test(line));
+}
+
 const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
 
 /** Markdown の入力欄は < を &lt; と書き出すので、抜粋では文字に戻す */

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import { evaluateFinalization } from "../approval/ApprovalPolicy.ts";
+import { isPlainInlineBody } from "../comment/body.ts";
 import {
   type CommentThread,
   decideThread,
@@ -21,6 +22,7 @@ import {
   mayAutoClassifyWork,
   natureOf,
   NATURE_AI_MAX_CHARS,
+  natureWithReplies,
   needsAiNature,
   presentNature,
   suggestNatureByRule,
@@ -32,7 +34,7 @@ import { makeRevision, makeThread, makeWork, T0 } from "./fixtures.ts";
 const code = (c: string) => expect.objectContaining({ code: c });
 const blocking: Severity[] = ["critical", "major"];
 const finding = (over: Partial<CommentThread> = {}) =>
-  makeThread({ nature: "finding", natureSource: "default", ...over });
+  makeThread({ nature: "finding", natureSource: "default", replyCount: 0, ...over });
 const discussion = (over: Partial<CommentThread> = {}) =>
   makeThread({ nature: "discussion", natureSource: "rule", ...over });
 const note = (over: Partial<CommentThread> = {}) =>
@@ -180,6 +182,10 @@ describe("あいさつ・お礼・ほめ言葉だけの短い本文を、規則�
     "ステキ！",
     "おつかれさまです！素敵ですね✨",
     "  最高です!  ",
+    "ありがとう~",
+    "いいですね～",
+    "お疲れ様です。\nありがとうございます。",
+    "🙇‍♀️ありがとうございます",
   ])("%s はメッセージ", (body) => {
     expect(suggestNatureByRule(body)).toBe("note");
   });
@@ -214,6 +220,13 @@ describe("あいさつ・お礼・ほめ言葉だけの短い本文を、規則�
     ["表", "| ありがとう |"],
     ["HTML", "<b>ありがとう</b>"],
     ["打ち消した記号（Markdown の書き出し）", "いいですね\\~"],
+    ["取り消し線", "~~ありがとう~~"],
+    ["取り消し線（1 つの波）", "~ありがとう"],
+    ["語の間の波（対になると取り消し線）", "いいね~ありがとう~"],
+    ["強調", "*ありがとう*"],
+    ["行頭の波 3 つ（コードのフェンス）", "ありがとう\n~~~"],
+    ["空行と字下げ（コードのブロック）", "ありがとう\n\n    ありがとう"],
+    ["末尾のバックスラッシュ（改行の打ち消し）", "ありがとう\\"],
   ])("%s は決めない", (_label, body) => {
     expect(suggestNatureByRule(body)).toBeNull();
   });
@@ -271,14 +284,19 @@ describe("本文を訂正したときの性質", () => {
       natureSource: "rule",
     });
   });
-  it("人が決めた性質と、性質を保存していない古い行はそのまま", () => {
+  it("人が決めた性質はそのまま", () => {
     expect(edit(note({ natureSource: "user" }), "日付を直して")).toMatchObject({
       nature: "note",
       natureSource: "user",
     });
-    const legacy = edit(makeThread({ kind: "discussion" }), "ありがとう");
+  });
+  it("性質を保存していない古い行も、訂正した本文で決めて保存する", () => {
+    const legacy = makeThread({ kind: "discussion", severity: "major" });
     expect(legacy.nature).toBeUndefined();
-    expect(natureOf(legacy)).toBe("discussion");
+    const after = edit(legacy, "日付を直してください");
+    expect(after).toMatchObject({ nature: "finding", natureSource: "default" });
+    expect(isBlockingForApproval(after, blocking)).toBe(true);
+    expect(edit(legacy, "ありがとう")).toMatchObject({ nature: "note", natureSource: "rule" });
   });
   it("本文が変わらなければ決め直さない", () => {
     const byAi = discussion({ body: "どう思いますか", natureSource: "ai" });
@@ -286,6 +304,43 @@ describe("本文を訂正したときの性質", () => {
       nature: "discussion",
       natureSource: "ai",
     });
+  });
+});
+
+describe("返信で自動の性質を見直す", () => {
+  const reply = (body: string, over: { fileIds?: string[]; mentionIds?: string[] } = {}) => ({
+    body,
+    ...over,
+  });
+  it("規則でメッセージにしたスレッドに依頼の返信が付くと、指摘（未判定）に戻り、校了・持ち越し・件数に入る", () => {
+    const after = natureWithReplies(note({ body: "ありがとう", severity: "major" }), [
+      reply("日付を直してください"),
+    ]);
+    expect(after).toMatchObject({ nature: "finding", natureSource: "default" });
+    expect(isBlockingForApproval(after, blocking)).toBe(true);
+    expect(isCarryCandidate(after)).toBe(true);
+    expect(countThreads([after]).openFindings).toBe(1);
+  });
+  it("AI が決めた相談も同じく指摘に戻る", () => {
+    expect(
+      natureWithReplies(discussion({ natureSource: "ai" }), [reply("3ページ目も直して")]),
+    ).toMatchObject({ nature: "finding", natureSource: "default" });
+  });
+  it("返信もあいさつ・お礼だけならそのまま", () => {
+    const t = note({ body: "ありがとう" });
+    expect(natureWithReplies(t, [reply("ありがとうございます！")])).toEqual(t);
+  });
+  it("添付・メンションのある返信は、本文があいさつだけでも指摘に戻す", () => {
+    const t = note({ body: "ありがとう" });
+    for (const over of [{ fileIds: ["f1"] }, { mentionIds: ["creator"] }])
+      expect(natureWithReplies(t, [reply("ありがとう", over)])).toMatchObject({
+        nature: "finding",
+        natureSource: "default",
+      });
+  });
+  it("人が決めた性質はそのまま", () => {
+    const t = note({ natureSource: "user" });
+    expect(natureWithReplies(t, [reply("日付を直してください")])).toEqual(t);
   });
 });
 
@@ -353,53 +408,131 @@ describe("画面に渡す性質と操作", () => {
 });
 
 describe("AI に判定させる対象", () => {
+  const md = (body: string, over: Partial<CommentThread> = {}) =>
+    finding({ body, bodyFormat: "markdown", ...over });
   it("未判定の指摘で、本文が空でなく上限以内のときだけ", () => {
-    expect(needsAiNature(finding(), "どう思いますか")).toBe(true);
-    expect(needsAiNature(finding(), "")).toBe(false);
-    expect(needsAiNature(finding(), "あ".repeat(NATURE_AI_MAX_CHARS + 1))).toBe(false);
-    expect(needsAiNature(note(), "x")).toBe(false);
-    expect(needsAiNature(makeThread({ origin: bot }), "x")).toBe(false);
-    expect(needsAiNature(makeThread({ kind: "discussion" }), "x")).toBe(false);
-    expect(
-      needsAiNature(finding(), "x", { ruleBased: true, ai: false, aiMinConfidence: 0.8 }),
-    ).toBe(false);
+    expect(needsAiNature(md("どう思いますか"))).toBe(true);
+    expect(needsAiNature(md(" "))).toBe(false);
+    expect(needsAiNature(md("あ".repeat(NATURE_AI_MAX_CHARS + 1)))).toBe(false);
+    expect(needsAiNature(note({ body: "x" }))).toBe(false);
+    expect(needsAiNature(makeThread({ origin: bot }))).toBe(false);
+    expect(needsAiNature(makeThread({ kind: "discussion" }))).toBe(false);
+    expect(needsAiNature(md("x"), { ruleBased: true, ai: false, aiMinConfidence: 0.8 })).toBe(
+      false,
+    );
+  });
+  it("添付・返信があれば送らない（AI には本文しか見えない）", () => {
+    expect(needsAiNature(md("どう思いますか", { fileIds: ["f1"] }))).toBe(false);
+    expect(needsAiNature(md("どう思いますか", { replyCount: 1 }))).toBe(false);
+  });
+  it.each([
+    ["字下げしたフェンスに依頼（平文にすると消える）", "ありがとう\n\n    ```日付を直してください"],
+    ["字下げしたコード", "ありがとう\n\n    日付を直してください"],
+    ["インラインのコード", "ありがとう `日付を直してください`"],
+    [
+      "文字があいさつで、URL が依頼のリンク",
+      "[ありがとう](https://example.com/日付を直してください)",
+    ],
+    ["HTML のコメント", "ありがとう<!-- 日付を直してください -->"],
+  ])("%s は、読む人に見えるものと平文が違うので送らない", (_label, body) => {
+    expect(isPlainInlineBody(body, "markdown")).toBe(false);
+    expect(needsAiNature(md(body))).toBe(false);
+  });
+});
+
+describe("平文にしても何も失わない本文", () => {
+  it.each([
+    "このデザインどう思いますか",
+    "表紙の色、どうしましょう。\n青と緑で迷っています",
+    "https://example.com を見てください",
+  ])("%s は送ってよい", (body) => {
+    expect(isPlainInlineBody(body, "markdown")).toBe(true);
+  });
+  it.each([
+    ["フェンス", "```\n日付\n```"],
+    ["波のフェンス", "~~~\n日付\n~~~"],
+    ["強調", "**日付**を直して"],
+    ["斜体", "_日付_を直して"],
+    ["取り消し線", "~日付~を直して"],
+    ["引用", "> 日付を直して"],
+    ["箇条書き", "- 日付を直して"],
+    ["箇条書き（+）", "+ 日付を直して"],
+    ["番号付き", "1. 日付を直して"],
+    ["番号付き（括弧）", "1) 日付を直して"],
+    ["見出し", "# 日付"],
+    ["見出し（下線）", "日付\n==="],
+    ["区切り線", "日付\n---"],
+    ["表", "| 日付 | 直す |"],
+    ["画像", "![a](https://example.com/a.png)"],
+    ["自動リンク", "<https://example.com>"],
+    ["打ち消し", "日付を直して\\"],
+    ["文字参照", "日付 &lt; 版"],
+    ["行頭の空白", "  日付を直して"],
+  ])("%s があれば送らない", (_label, body) => {
+    expect(isPlainInlineBody(body, "markdown")).toBe(false);
+  });
+  it("旧来の平文（Markdown として読まない）は、記号があってもそのまま見える", () => {
+    expect(isPlainInlineBody("ありがとう\n\n    ```日付を直してください", undefined)).toBe(true);
   });
 });
 
 describe("AI の判定を当てる", () => {
-  // 送った本文の版（makeThread の本文「誤字」、訂正なし）
-  const sent = { editCount: 0, text: "誤字" };
+  // 送った本文の版（makeThread の本文「誤字」、訂正なし）と送った時刻
+  const sent = { editCount: 0, text: "誤字", sentAt: T0 };
   it("未判定で確信度が下限以上なら当てる。もう一度当てても変わらない", () => {
-    const applied = applyAiNature(finding(), { nature: "note", confidence: 0.9, ...sent });
+    const applied = applyAiNature(finding(), { nature: "note", confidence: 0.9, ...sent }, []);
     expect(applied).toMatchObject({ nature: "note", natureSource: "ai" });
-    expect(applyAiNature(applied!, { nature: "discussion", confidence: 0.99, ...sent })).toBeNull();
+    expect(
+      applyAiNature(applied!, { nature: "discussion", confidence: 0.99, ...sent }, []),
+    ).toBeNull();
   });
   it("確信度が低い・範囲外・知らない性質は当てない", () => {
     for (const confidence of [0.79, -1, 1.5, Number.NaN])
-      expect(applyAiNature(finding(), { nature: "note", confidence, ...sent })).toBeNull();
-    expect(applyAiNature(finding(), { nature: "praise", confidence: 0.9, ...sent })).toBeNull();
+      expect(applyAiNature(finding(), { nature: "note", confidence, ...sent }, [])).toBeNull();
+    expect(applyAiNature(finding(), { nature: "praise", confidence: 0.9, ...sent }, [])).toBeNull();
   });
   it("規則・人が決めたもの、採否が決まったもの、AI を切った設定では当てない", () => {
     const s = { nature: "finding", confidence: 1, ...sent };
-    expect(applyAiNature(note({ natureSource: "rule" }), s)).toBeNull();
-    expect(applyAiNature(note({ natureSource: "user" }), s)).toBeNull();
-    expect(applyAiNature(finding({ resolution: "accepted" }), { ...s, nature: "note" })).toBeNull();
+    expect(applyAiNature(note({ natureSource: "rule" }), s, [])).toBeNull();
+    expect(applyAiNature(note({ natureSource: "user" }), s, [])).toBeNull();
     expect(
-      applyAiNature(
-        finding(),
-        { ...s, nature: "note" },
-        { ruleBased: true, ai: false, aiMinConfidence: 0.8 },
-      ),
+      applyAiNature(finding({ resolution: "accepted" }), { ...s, nature: "note" }, []),
+    ).toBeNull();
+    expect(
+      applyAiNature(finding(), { ...s, nature: "note" }, [], {
+        ruleBased: true,
+        ai: false,
+        aiMinConfidence: 0.8,
+      }),
     ).toBeNull();
   });
   it("送った後に本文が訂正されていれば当てない（古い本文への判定）", () => {
     const asked = finding({ body: "この配色はどう思いますか", bodyFormat: "markdown" });
-    const s = { nature: "discussion", confidence: 0.95, editCount: 0, text: asked.body };
+    const s = {
+      nature: "discussion",
+      confidence: 0.95,
+      editCount: 0,
+      text: asked.body,
+      sentAt: T0,
+    };
     const edited = editThreadBody(asked, asked.authorId, "日付を直して", "markdown");
-    expect(applyAiNature(edited, s)).toBeNull();
+    expect(applyAiNature(edited, s, [])).toBeNull();
     // 版の数が同じでも本文が違えば当てない
-    expect(applyAiNature({ ...asked, body: "日付を直して" }, s)).toBeNull();
-    expect(applyAiNature(asked, s)).toMatchObject({ nature: "discussion" });
+    expect(applyAiNature({ ...asked, body: "日付を直して" }, s, [])).toBeNull();
+    expect(applyAiNature(asked, s, [])).toMatchObject({ nature: "discussion" });
+  });
+  it("送った後に返信が付いていれば当てない（AI は返信を見ていない）", () => {
+    expect(
+      applyAiNature(finding({ replyCount: 1 }), { nature: "note", confidence: 1, ...sent }, []),
+    ).toBeNull();
+  });
+  it("送った後に校了の宣言・校了・差し戻しがあれば当てない（校了者が見た性質を後から変えない）", () => {
+    const s = { nature: "note", confidence: 1, ...sent };
+    for (const action of ["declared", "finalized", "exception_finalized", "reopened"] as const)
+      expect(applyAiNature(finding(), s, [{ action, createdAt: T0 + 1 }])).toBeNull();
+    expect(applyAiNature(finding(), s, [{ action: "reopened", createdAt: T0 - 1 }])).toMatchObject({
+      nature: "note",
+    });
   });
 });
 

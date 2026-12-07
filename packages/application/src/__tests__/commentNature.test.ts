@@ -1,6 +1,6 @@
 import { countThreads, isCarryCandidate, natureOf } from "@mf100/domain";
 import { describe, expect, it } from "vite-plus/test";
-import { finalizeWork } from "../usecases/approvals.ts";
+import { finalizeWork, reopenWork } from "../usecases/approvals.ts";
 import {
   beginCommentFileUpload,
   completeCommentFileUpload,
@@ -13,6 +13,7 @@ import {
   editThread,
   listCarryCandidates,
   postComment,
+  replyToThread,
 } from "../usecases/comments.ts";
 import { createInMemoryContext, type InMemoryContext } from "../testing/inMemory.ts";
 import { HOUR, principals, seedWork, submitRevision } from "../testing/scenario.ts";
@@ -182,6 +183,90 @@ describe("本文の訂正で性質を決め直す", () => {
   });
 });
 
+describe("性質を保存していない古い行の訂正", () => {
+  it("種別 discussion の古い行（性質なし）を依頼に訂正すると指摘になり、校了を止める", async () => {
+    const { ctx, work, rev } = await setup();
+    const legacy = await ctx.threads.insert({
+      revisionId: rev.id,
+      authorId: principals.reviewer.userId,
+      body: "この色はどうでしょう",
+      kind: "discussion",
+      severity: "major",
+      resolution: "open",
+      createdAt: ctx.clock.now(),
+    });
+    const edited = await editThread(ctx, principals.reviewer, {
+      threadId: legacy.id,
+      body: "日付を直してください",
+      bodyFormat: "markdown",
+    });
+    expect(edited).toMatchObject({ nature: "finding", natureSource: "default" });
+    expect(await ctx.threads.findById(legacy.id)).toMatchObject({ nature: "finding" });
+    await expect(
+      finalizeWork(ctx, principals.approver, { workId: work.id, revisionId: rev.id }),
+    ).rejects.toThrow(code("approval_blocking_threads_remain"));
+  });
+});
+
+describe("返信で自動の性質を見直す", () => {
+  const reply = (ctx: InMemoryContext, threadId: string, body: string) =>
+    replyToThread(ctx, principals.creator, { threadId, body, bodyFormat: "markdown" });
+
+  it("あいさつのスレッドに依頼の返信が付くと指摘に戻り、校了を止め、持ち越し・件数に入る", async () => {
+    const { ctx, work, rev, post } = await setup();
+    const t = await post("ありがとうございます");
+    expect(t).toMatchObject({ nature: "note", natureSource: "rule" });
+    await reply(ctx, t.id, "日付を直してください");
+    expect(await ctx.threads.findById(t.id)).toMatchObject({
+      nature: "finding",
+      natureSource: "default",
+    });
+    expect(countThreads(await ctx.threads.listByRevision(rev.id)).openFindings).toBe(1);
+    await expect(
+      finalizeWork(ctx, principals.approver, { workId: work.id, revisionId: rev.id }),
+    ).rejects.toThrow(code("approval_blocking_threads_remain"));
+    ctx.clock.advance(HOUR);
+    const r2 = await submitRevision(ctx, work.id);
+    expect((await listCarryCandidates(ctx, principals.creator, r2.id)).map((c) => c.id)).toEqual([
+      t.id,
+    ]);
+  });
+
+  it("返信もお礼だけならメッセージのまま", async () => {
+    const { ctx, rev, post } = await setup();
+    const t = await post("おつかれさまです");
+    await reply(ctx, t.id, "ありがとうございます！");
+    expect(await ctx.threads.findById(t.id)).toMatchObject({
+      nature: "note",
+      natureSource: "rule",
+    });
+    expect(countThreads(await ctx.threads.listByRevision(rev.id)).openFindings).toBe(0);
+  });
+
+  it("人がメッセージにしたものは、依頼の返信が付いてもそのまま", async () => {
+    const { ctx, post } = await setup();
+    const t = await post("誤字があります");
+    await setThreadNature(ctx, principals.reviewer, { threadId: t.id, nature: "note" });
+    await reply(ctx, t.id, "日付を直してください");
+    expect(await ctx.threads.findById(t.id)).toMatchObject({
+      nature: "note",
+      natureSource: "user",
+    });
+  });
+
+  it("依頼の返信で指摘に戻った後、元の本文をお礼に訂正しても指摘のまま（返信の依頼を隠さない）", async () => {
+    const { ctx, post } = await setup();
+    const t = await post("ありがとう");
+    await reply(ctx, t.id, "日付を直してください");
+    const edited = await editThread(ctx, principals.reviewer, {
+      threadId: t.id,
+      body: "ありがとうございます",
+      bodyFormat: "markdown",
+    });
+    expect(edited).toMatchObject({ nature: "finding", natureSource: "default" });
+  });
+});
+
 describe("持ち越しの実行も候補の規則に従う", () => {
   it("一覧に出ないメッセージは、ID を指定しても持ち越せない", async () => {
     const { ctx, work, post } = await setup();
@@ -277,6 +362,7 @@ describe("AI の判定を当てる（applySuggestedNature）", () => {
       confidence: 0.9,
       editCount: 0,
       text: "このデザインどう思いますか",
+      sentAt: ctx.clock.now(),
     };
     expect(await applySuggestedNature(ctx, s)).toBe(true);
     expect(await applySuggestedNature(ctx, { ...s, nature: "note" })).toBe(false);
@@ -288,7 +374,7 @@ describe("AI の判定を当てる（applySuggestedNature）", () => {
 
   it("確信度が低い・人や規則が決めた・校了後なら当てない", async () => {
     const { ctx, work, rev, post } = await setup();
-    const v0 = (text: string) => ({ editCount: 0, text });
+    const v0 = (text: string) => ({ editCount: 0, text, sentAt: ctx.clock.now() });
     const low = await post("どう思いますか");
     expect(
       await applySuggestedNature(ctx, {
@@ -333,6 +419,33 @@ describe("AI の判定を当てる（applySuggestedNature）", () => {
     expect(await ctx.threads.findById(low.id)).toMatchObject({ natureSource: "default" });
   });
 
+  it("送った後に例外校了して差し戻したら、届いた判定は当てない（校了者が見た指摘を後から外さない）", async () => {
+    const { ctx, work, rev, post } = await setup();
+    const t = await post("どう思いますか");
+    const sentAt = ctx.clock.now();
+    ctx.clock.advance(1000);
+    await finalizeWork(ctx, principals.approver, {
+      workId: work.id,
+      revisionId: rev.id,
+      exceptionReason: "確認済み",
+    });
+    await reopenWork(ctx, principals.approver, { workId: work.id, reason: "誤記の訂正が必要" });
+    expect(
+      await applySuggestedNature(ctx, {
+        threadId: t.id,
+        nature: "note",
+        confidence: 1,
+        editCount: 0,
+        text: "どう思いますか",
+        sentAt,
+      }),
+    ).toBe(false);
+    expect(await ctx.threads.findById(t.id)).toMatchObject({
+      nature: "finding",
+      natureSource: "default",
+    });
+  });
+
   it("送った後に本文が訂正されていれば当てない", async () => {
     const { ctx, post } = await setup();
     const t = await post("この配色はどう思いますか");
@@ -348,6 +461,7 @@ describe("AI の判定を当てる（applySuggestedNature）", () => {
         confidence: 0.95,
         editCount: 0,
         text: "この配色はどう思いますか",
+        sentAt: ctx.clock.now(),
       }),
     ).toBe(false);
     expect(await ctx.threads.findById(t.id)).toMatchObject({

@@ -161,7 +161,7 @@ export type CommentEventType =
  * 投稿者本人のみ、未判断（open/acknowledged）の間だけ訂正できる。訂正前の本文は呼び出し側がイベントに残す。
  * 書式は訂正後の本文の書式に置き換わる（指定が無ければ平文）。
  * 本文が変われば、規則・AI・未判定の性質は投稿と同じく訂正後の本文で決め直す（AI はもう一度判定する）。
- * 人が決めた性質と、性質を保存していない古い行はそのまま。
+ * 性質を保存していない古い行も訂正した本文で決め、以後は性質を保存する。人が決めた性質はそのまま。
  */
 export function editThreadBody(
   thread: CommentThread,
@@ -188,8 +188,9 @@ export function editThreadBody(
     ...(format ? { bodyFormat: format } : {}),
     editCount: (thread.editCount ?? 0) + 1,
   };
-  const automatic = thread.natureSource !== undefined && thread.natureSource !== "user";
-  return automatic && body !== thread.body ? { ...next, ...initialNature(next, policy) } : next;
+  if (thread.natureSource === "user") return next;
+  if (thread.natureSource !== undefined && body === thread.body) return next;
+  return { ...next, ...initialNature(next, policy) };
 }
 
 /**
