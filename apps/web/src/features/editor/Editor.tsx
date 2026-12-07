@@ -74,6 +74,7 @@ import {
   M3eMenuTrigger,
 } from "@m3e/react/menu";
 import { M3eToolbar } from "@m3e/react/toolbar";
+import { CompleteReviewButton } from "./CompleteReviewButton";
 import { InfoTab } from "./InfoTab";
 import { LeaveReviewPrompt } from "./LeaveReviewPrompt";
 import { VersionsTab } from "./VersionsTab";
@@ -222,7 +223,6 @@ export function Editor({
     externalNote,
     setExternalNote,
     doPost,
-    doComplete,
     doCarry,
     doRecordExternal,
     allThreads,
@@ -946,17 +946,9 @@ export function Editor({
             {...(artifact?.mimeType ? { mimeType: artifact.mimeType } : {})}
           />
           <PinButton workId={workId} />
-          {/* 校正者の「いまやる 1 つ」は文字付きの filled（アイコンだけでは弱い。M3 Usability。§35 A-20。利用者決定 2026-10-15） */}
-          {initial ? null : can?.completeReview ? (
-            <M3eButton
-              variant="filled"
-              className="appbar-primary"
-              disabled={doComplete.pending}
-              onClick={() => void doComplete.run()}
-            >
-              <M3eIcon slot="icon" name="task_alt" />
-              校正を完了
-            </M3eButton>
+          {/* 校正者の「いまやる 1 つ」。押すと一言（任意）を添えて完了するダイアログ */}
+          {initial ? null : can?.completeReview && revisionId ? (
+            <CompleteReviewButton revisionId={revisionId} />
           ) : data?.myAssignment?.state === "responded" ? (
             <span className="ws__done" role="img" title="校正完了" aria-label="校正完了">
               <M3eIcon name="check_circle" className="icon--filled" />

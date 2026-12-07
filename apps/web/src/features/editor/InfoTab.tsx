@@ -6,6 +6,7 @@ import {
   checkTypes,
   isEndOfJstDayDeadline,
   revisionDeclarationItems,
+  SHORT_NOTE_MAX,
   socialPlatformLabels,
   teamPath,
   workGenreLabels,
@@ -71,6 +72,8 @@ export function InfoTab({
   const [cancelOpen, setCancelOpen] = useState(false);
   const [exceptionReason, setExceptionReason] = useState("");
   const [autoNote, setAutoNote] = useState("");
+  /** 宣言・校了に添える一言（例外校了の理由・自動校正のメモとは別） */
+  const [finalizeNote, setFinalizeNote] = useState("");
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [confirmNote, setConfirmNote] = useState("");
   const [reopenReason, setReopenReason] = useState("");
@@ -117,8 +120,10 @@ export function InfoTab({
       expectedVersion: w.version,
       ...(exceptionReason.trim() ? { exceptionReason: exceptionReason.trim() } : {}),
       ...(autoNote.trim() ? { autoProofreadNote: autoNote.trim() } : {}),
+      ...(finalizeNote.trim() ? { note: finalizeNote.trim() } : {}),
     });
     setFinalizeOpen(false);
+    setFinalizeNote("");
     // 人数に届かない宣言は記録だけ。届いたら校了（状態の表示が変わる）
     if (!done.finalized) toast(`校了を宣言しました（${done.declared}/${done.quorum} 人）`);
   });
@@ -373,6 +378,8 @@ export function InfoTab({
                     {at !== undefined ? (
                       <span className="small muted">・{formatJstShort(at)}</span>
                     ) : null}
+                    {/* 校正完了に添えた一言 */}
+                    {a.note ? <div className="small info-tab__note">{a.note}</div> : null}
                   </div>
                 </div>
               );
@@ -554,6 +561,7 @@ export function InfoTab({
                   <div className="small muted">例外理由: {a.exceptionReason}</div>
                 ) : null}
                 {a.reason ? <div className="small muted">理由: {a.reason}</div> : null}
+                {a.note ? <div className="small info-tab__note">メッセージ: {a.note}</div> : null}
               </li>
             ))}
           </ul>
@@ -622,6 +630,18 @@ export function InfoTab({
             <TextArea
               value={exceptionReason}
               onChange={(e) => setExceptionReason(e.target.value)}
+            />
+          </Field>
+          <Field
+            label="メッセージ（任意）"
+            hint={`校了履歴と通知に表示します。例外校了の理由にはなりません。${SHORT_NOTE_MAX} 文字まで`}
+          >
+            <TextArea
+              className="finalize__note"
+              value={finalizeNote}
+              maxLength={SHORT_NOTE_MAX}
+              rows={2}
+              onChange={(e) => setFinalizeNote(e.target.value)}
             />
           </Field>
           {confirmation?.requiredForMe ? (

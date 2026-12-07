@@ -689,6 +689,35 @@ export class App {
     await this.settle();
   }
 
+  /** 校正者がアプリバーの「校正を完了」から完了にする（一言は任意）。完了の印が出るまで待つ */
+  async completeReview(note?: string) {
+    await this.page.locator("m3e-button.ws__complete").click();
+    await this.page.waitForSelector("m3e-dialog[open] textarea.complete-review__note");
+    await this.settle();
+    if (note !== undefined)
+      await this.dialog().locator("textarea.complete-review__note").fill(note);
+    await this.dialog().locator('[slot="actions"] m3e-button[variant="filled"]').click();
+    await this.page.waitForSelector("m3e-dialog[open]", { state: "detached" });
+    await this.page.locator(".ws__done").waitFor();
+    await this.settle();
+  }
+
+  /** 「情報」の校正者の一覧に出る、校正完了の一言 */
+  reviewerNotes() {
+    return this.page.locator('[aria-label="校正者"] .info-tab__note');
+  }
+
+  /** 「情報」の校了履歴の行と、そこに出る一言 */
+  approvalHistory() {
+    const section = this.page.locator('[aria-label="校了履歴"]');
+    return { rows: section.locator("li"), notes: section.locator(".info-tab__note") };
+  }
+
+  /** 校了のダイアログの一言の欄（例外校了の理由とは別の欄） */
+  finalizeNoteField() {
+    return this.dialog().locator("textarea.finalize__note");
+  }
+
   /** パネルの返信欄から返信する（返信の件数が 1 つ増えるまで待つ） */
   async replyIn(panel: Locator, body: string) {
     const items = panel.locator(".thread__replyitem");

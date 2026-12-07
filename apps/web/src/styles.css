@@ -2384,6 +2384,13 @@ m3e-dialog {
   display: grid;
   gap: 8px;
 }
+/* 校正完了・校了に添えた一言（平文。改行はそのまま、長い語は折り返す） */
+.info-tab__note {
+  margin-top: 2px;
+  color: var(--mf-on-surface);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 
 /* ---------- 校正ワークスペース（U-05） */
 /* エディタ: 見出し・戻る・操作は共通アプリバー（64）へ差し込み、残りの高さ全部を紙面に使う */

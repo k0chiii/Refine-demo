@@ -56,7 +56,6 @@ export function useThreadActions({
   const post = useMutation(api.comments.post);
   const decide = useMutation(api.comments.decide);
   const reply = useMutation(api.comments.reply);
-  const complete = useMutation(api.reviews.complete);
   const assignThread = useMutation(api.comments.assign);
   const editThread = useMutation(api.comments.edit);
   const removeThread = useMutation(api.comments.remove);
@@ -152,9 +151,6 @@ export function useThreadActions({
   });
   const doDeleteReply = useAction(async (threadId: string, replyEventId: string) => {
     await removeReply({ threadId: threadId as Id<"commentThreads">, replyEventId });
-  });
-  const doComplete = useAction(async () => {
-    if (revisionId) await complete({ revisionId: revisionId as Id<"revisions"> });
   });
   const doCarry = useAction(async (threadId: string) => {
     if (!revisionId) return;
@@ -258,7 +254,6 @@ export function useThreadActions({
     externalNote,
     setExternalNote,
     doPost,
-    doComplete,
     doCarry,
     doRecordExternal,
     allThreads,
