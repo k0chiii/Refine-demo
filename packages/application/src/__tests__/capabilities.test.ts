@@ -1,0 +1,134 @@
+import type { Work, WorkPermissionGrant } from "@mf100/domain";
+import { describe, expect, it } from "vite-plus/test";
+import { checkCapabilities, revisionCapabilities } from "../usecases/capabilities.ts";
+import { principals } from "../testing/principals.ts";
+
+const NOW = 1_000_000;
+
+const work = (over: Partial<Work> = {}): Work => ({
+  id: "w1",
+  year: 100,
+  title: "制作物",
+  purpose: "",
+  category: "印刷物",
+  mediaType: "pdf",
+  productionTeamIds: [],
+  relatedTeamIds: [],
+  managerIds: [principals.manager.userId],
+  creatorIds: [principals.creator.userId],
+  approverId: principals.approver.userId,
+  lifecycle: "active",
+  confidentiality: "normal",
+  version: 1,
+  ...over,
+});
+
+const grant = (userId: string, permission: WorkPermissionGrant["permission"]) => ({
+  workId: "w1",
+  principalType: "user" as const,
+  principalId: userId,
+  permission,
+  grantedBy: principals.sysadmin.userId,
+  grantedAt: 0,
+});
+
+const revision = (
+  over: Partial<{ reviewState: "open" | "closed" | "void" | "scheduled" }> = {},
+) => ({
+  id: "r2",
+  reviewState: "open" as const,
+  deadlineAt: NOW + 1,
+  ...over,
+});
+
+describe("校正画面の操作可否（revisionCapabilities）", () => {
+  const base = {
+    work: work(),
+    grants: [],
+    principal: principals.creator,
+    revision: revision(),
+    acceptingRevisionId: "r2",
+    myAssignment: null,
+    now: NOW,
+  };
+
+  it("受付中・期限前の版なら制作者はコメント・採否・取り下げ・持ち越しができる", () => {
+    const r = revisionCapabilities(base);
+    expect(r.can).toMatchObject({ comment: true, decide: true, void: true, carryForward: true });
+    expect(r.commentBlockedReason).toBeNull();
+  });
+
+  it("投稿できない理由は 校了 → 版の受付終了 → 期限 → 最新でない → 権限 の順に決まる", () => {
+    const finalized = revisionCapabilities({ ...base, work: work({ lifecycle: "finalized" }) });
+    expect(finalized.commentBlockedReason).toBe("finalized");
+    expect(finalized.can).toMatchObject({ decide: false, reply: false, addCheck: false });
+    // 受付を終えた版は受付中の版ではない
+    const closed = revisionCapabilities({
+      ...base,
+      acceptingRevisionId: null,
+      revision: { ...revision({ reviewState: "closed" }), reviewClosedReason: "superseded" },
+    });
+    expect(closed.commentBlockedReason).toBe("superseded");
+    expect(closed.can.void).toBe(false);
+    expect(
+      revisionCapabilities({
+        ...base,
+        acceptingRevisionId: null,
+        revision: revision({ reviewState: "scheduled" }),
+      }).commentBlockedReason,
+    ).toBe("closed");
+    expect(revisionCapabilities({ ...base, now: NOW + 1 }).commentBlockedReason).toBe("deadline");
+    const older = revisionCapabilities({ ...base, acceptingRevisionId: "r3" });
+    expect(older.commentBlockedReason).toBe("not_latest");
+    expect(older.can.carryForward).toBe(false);
+  });
+
+  it("閲覧 ACL の人はコメント・返信だけ。校正者は割当が未完了のあいだ校正を完了できる", () => {
+    const viewer = revisionCapabilities({
+      ...base,
+      principal: principals.reviewer,
+      grants: [grant(principals.reviewer.userId, "view")],
+      myAssignment: { state: "viewed" },
+    });
+    expect(viewer.can).toEqual({
+      comment: true,
+      decide: false,
+      reply: true,
+      assign: false,
+      addCheck: false,
+      void: false,
+      carryForward: false,
+      completeReview: true,
+    });
+    const done = revisionCapabilities({ ...base, myAssignment: { state: "responded" } });
+    expect(done.can.completeReview).toBe(false);
+  });
+});
+
+describe("専門確認の操作可否（checkCapabilities）", () => {
+  const pending = { state: "pending" as const, assigneeId: principals.reviewer.userId };
+  const at = (principal: (typeof principals)[keyof typeof principals], over: Partial<Work> = {}) =>
+    checkCapabilities({ work: work(over), grants: [], principal, check: pending });
+
+  it("担当者本人は完了だけ、主管・校了者は完了と免除、制作者はどちらもできない", () => {
+    expect(at(principals.reviewer)).toEqual({ canComplete: true, canWaive: false });
+    expect(at(principals.manager)).toEqual({ canComplete: true, canWaive: true });
+    expect(at(principals.approver)).toEqual({ canComplete: true, canWaive: true });
+    expect(at(principals.creator)).toEqual({ canComplete: false, canWaive: false });
+  });
+
+  it("済んだ確認と、校了後の制作物の確認には何もできない", () => {
+    expect(at(principals.manager, { lifecycle: "finalized" })).toEqual({
+      canComplete: false,
+      canWaive: false,
+    });
+    expect(
+      checkCapabilities({
+        work: work(),
+        grants: [],
+        principal: principals.manager,
+        check: { state: "done" },
+      }),
+    ).toEqual({ canComplete: false, canWaive: false });
+  });
+});
