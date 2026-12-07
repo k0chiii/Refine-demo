@@ -1,4 +1,4 @@
-import { fixture, PAMPHLET, type App } from "./app";
+import { fixture, PAMPHLET, WEB_SITE, type App } from "./app";
 
 /**
  * spec の前提をつくる手順（撮影も検証もしない。速く・同じ状態に着くことだけが仕事）。
@@ -58,4 +58,29 @@ export async function reviewerComments(app: App, revisionPath: string, body: str
   await app.pdfReady();
   await app.drawer("コメント");
   await app.freeComment(body);
+}
+
+/**
+ * 制作者が Web の制作物（デモでは添付の無い第1版がある）にサイトの URL だけで次の版を出す。終わると制作者のまま、その版を開いている。
+ * サイトはブリッジの無い空のページを返す（外へは出ない）ので、ライブ表示は「埋め込めない」になる
+ */
+export async function submitWebLink(app: App, title = WEB_SITE) {
+  const page = app.page;
+  await page.route("https://example.com/**", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "text/html",
+      body: "<!doctype html><title>x</title>",
+    }),
+  );
+  await app.signInAs("mock-nogiku-creator");
+  const workPath = await app.openWork(title);
+  await app.drawer("版");
+  await app.btn("新しい版を提出").click();
+  await page.waitForSelector('m3e-dialog[open] input[type="url"]');
+  await page.fill("m3e-dialog[open] textarea >> nth=0", "初稿。");
+  await page.fill('m3e-dialog[open] input[type="url"]', "https://example.com/");
+  await app.dialog().locator("m3e-button", { hasText: "提出する" }).click();
+  await page.waitForURL(/\/v\/2$/, { timeout: 15_000 });
+  return { workPath, revisionPath: new URL(page.url()).pathname };
 }

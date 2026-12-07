@@ -5798,6 +5798,9 @@ m3e-snackbar {
 .wlive__layer > * {
   pointer-events: auto;
 }
+.wlive__refused-layer {
+  position: relative;
+}
 .wlive__pc {
   border-radius: var(--mf-shape-md);
   overflow: hidden;
