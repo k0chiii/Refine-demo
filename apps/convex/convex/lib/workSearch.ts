@@ -1,15 +1,11 @@
-import type { Work } from "@mf100/domain";
+import { type Work, workSearchText } from "@mf100/domain";
 import type { Id } from "../_generated/dataModel";
 import type { DatabaseWriter } from "../_generated/server";
 
 /** works.searchVersion: `workSearch` に検索の行がある印 */
 export const WORK_SEARCH_VERSION = 1;
 
-export function workSearchText(
-  work: Pick<Work, "title" | "legacyId" | "category" | "purpose" | "tags">,
-): string {
-  return `${work.title} ${work.legacyId ?? ""} ${work.category} ${work.purpose} ${(work.tags ?? []).join(" ")}`.toLowerCase();
-}
+export { workSearchText };
 function token(chars: string[]): string {
   return `g${chars.map((c) => c.codePointAt(0)!.toString(16)).join("x")}`;
 }

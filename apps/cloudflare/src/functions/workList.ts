@@ -1,4 +1,4 @@
-import { canChangeCreators } from "@mf100/application";
+import { canChangeCreators, filterWorkList, type WorkListQuery } from "@mf100/application";
 import {
   approvalSetupOf,
   approversOf,
@@ -14,7 +14,7 @@ import {
 } from "@mf100/domain";
 import { summaryFromRow } from "../sqlite/derived.ts";
 import { Rows } from "../sqlite/docs.ts";
-import { substringQuery, workSearchText } from "../sqlite/workSearch.ts";
+import { substringQuery } from "../sqlite/workSearch.ts";
 import type { FnCtx } from "./define.ts";
 import { resolveUsers } from "./users.ts";
 
@@ -78,12 +78,7 @@ export function listCandidates(
     : listWorksRelatedTo(ctx, principal, opts);
 }
 
-export interface WorkFilters {
-  year?: number;
-  lifecycle?: Work["lifecycle"];
-  text?: string;
-  genre?: Work["genre"];
-}
+export type WorkFilters = WorkListQuery;
 
 function summarize(
   work: Work,
@@ -148,14 +143,7 @@ export async function summarizeWorkList(
   mine: readonly Work[],
   args: WorkFilters,
 ) {
-  const text = args.text?.trim().toLowerCase() ?? "";
-  const filtered = mine.filter(
-    (work) =>
-      (args.year === undefined || work.year === args.year) &&
-      (args.lifecycle === undefined || work.lifecycle === args.lifecycle) &&
-      (args.genre === undefined || work.genre === args.genre) &&
-      (!text || workSearchText(work).includes(text)),
-  );
+  const filtered = await filterWorkList(ctx.db, principal, mine, args);
   const summaries = await summariesOf(ctx, filtered);
   const picked = filtered.map((work) => {
     const s = summaries.get(work.id);

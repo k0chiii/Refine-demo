@@ -34,7 +34,7 @@ packages/application（ユースケース）→ packages/domain
 同じ契約を 4 つの層で確かめる。
 
 1. application のテストの差し替え。`vite.config.ts` の alias が、application のテスト 40 本の `../testing/inMemory.ts` だけを `src/testing/context.ts`（SQLite 版）へ差し替える。テストは 1 行も変えない。40 ファイル 351 件が SQLite で通る。
-2. 差分テスト（`src/differential.test.ts`）。同じ手順の表（465 行、読み取り 42 関数）を Convex（convex-test）と Cloudflare（Node 上の偽の DO）に流し、戻りを突き合わせる。直さない差は理由つきの許可表だけ（派生表の版の印・不透明な cursor・audit の id）。当たらなくなった許可は赤くなる。
+2. 差分テスト（`src/differential.test.ts`）。同じ手順の表（471 行、読み取り 42 関数）を Convex（convex-test）と Cloudflare（Node 上の偽の DO）に流し、戻りを突き合わせる。直さない差は理由つきの許可表だけ（派生表の版の印・不透明な cursor・audit の id）。当たらなくなった許可は赤くなる。
 3. Node の HTTP テスト（`src/*.test.ts` 16 ファイル 256 件）。`POST /f/:name` の一周、サービス認証、巻き戻し、通知、認証、配信、AI、仕事、清掃、取り込み。全体では 56 ファイル 607 件。
 4. 本物の Worker + Durable Object。`scripts/smoke.sh`（401 / 404 / 400 / 403 / 409 / 200、WebSocket の変更通知、cron の入口、サービス秘密、清掃、取り込みの往復）。web の E2E は `apps/web/e2e/specs/cloudflare-smoke.spec.ts` の 1 本（サインイン → 制作物の登録 → 別タブへの反映）。
 

@@ -1,7 +1,9 @@
-import { substringQuery, workSearchText } from "./lib/workSearch";
+import { substringQuery } from "./lib/workSearch";
 import {
   changeWorkLifecycle,
   canChangeCreators,
+  filterWorkList,
+  type WorkListQuery,
   createWork,
   importWorks,
   loadAuthorizedWork,
@@ -379,25 +381,36 @@ export const get = query({
   },
 });
 
+/** 一覧の条件（listMine と listMinePage で同じ。domain WorkListFilter に年度を足した形。application filterWorkList が判定する） */
+const vWorkListArgs = {
+  year: v.optional(v.number()),
+  lifecycle: v.optional(
+    v.union(
+      v.literal("draft"),
+      v.literal("active"),
+      v.literal("on_hold"),
+      v.literal("finalized"),
+      v.literal("cancelled"),
+    ),
+  ),
+  text: v.optional(v.string()),
+  /** 大ジャンルで絞る（Notion の select） */
+  genre: v.optional(vWorkGenre),
+  /** 自分がピン留めした制作物だけ */
+  pinned: v.optional(v.literal(true)),
+  /** 主管担当・制作担当（teams の ID。局なら、その局の担当の制作物も） */
+  owner: v.optional(v.string()),
+  production: v.optional(v.string()),
+  /** 制作者・校了者（users の ID。1 人） */
+  creator: v.optional(v.string()),
+  approver: v.optional(v.string()),
+};
+
 /**
  * 制作物一覧（U-02）。自分が見られる制作物を返す（通常の制作物は委員なら誰でも。非公開は関わる人だけ。listMyWorks）。
  */
 export const listMine = query({
-  args: {
-    year: v.optional(v.number()),
-    lifecycle: v.optional(
-      v.union(
-        v.literal("draft"),
-        v.literal("active"),
-        v.literal("on_hold"),
-        v.literal("finalized"),
-        v.literal("cancelled"),
-      ),
-    ),
-    text: v.optional(v.string()),
-    /** 大ジャンルで絞る（Notion の select） */
-    genre: v.optional(vWorkGenre),
-  },
+  args: vWorkListArgs,
   handler: async (ctx, args) => {
     const { principal } = await requireUser(ctx);
     const mine = await listMyWorks(ctx.db, principal);
@@ -573,31 +586,20 @@ export async function listSubmissionCandidates(
   return works;
 }
 
-type WorkFilters = {
-  year?: number;
-  lifecycle?: Work["lifecycle"];
-  text?: string;
-  genre?: Work["genre"];
-};
 async function summarizeWorkList(
   ctx: QueryCtx,
   principal: Principal,
   mine: Work[],
-  args: WorkFilters,
+  args: WorkListQuery,
 ) {
   const app = createReadContext(ctx.db);
-  const text = args.text?.trim().toLowerCase() ?? "";
   const picked: Array<{
     work: Work;
     latest: { label: string } | null;
     accepting: ListAccepting | null;
     declared: number;
   }> = [];
-  for (const work of mine) {
-    if (args.year !== undefined && work.year !== args.year) continue;
-    if (args.lifecycle !== undefined && work.lifecycle !== args.lifecycle) continue;
-    if (args.genre !== undefined && work.genre !== args.genre) continue;
-    if (text && !workSearchText(work).includes(text)) continue;
+  for (const work of await filterWorkList(app, principal, mine, args)) {
     // 一覧の行（workListCards。要約より小さく、指摘の数では書き換わらない）が揃っていれば、それだけを読む
     const card = await ctx.db
       .query("workListCards")
@@ -714,18 +716,7 @@ async function summarizeWorkList(
 export const listMinePage = query({
   args: {
     paginationOpts: paginationOptsValidator,
-    year: v.optional(v.number()),
-    lifecycle: v.optional(
-      v.union(
-        v.literal("draft"),
-        v.literal("active"),
-        v.literal("on_hold"),
-        v.literal("finalized"),
-        v.literal("cancelled"),
-      ),
-    ),
-    text: v.optional(v.string()),
-    genre: v.optional(vWorkGenre),
+    ...vWorkListArgs,
   },
   handler: async (ctx, args) => {
     const { principal } = await requireUser(ctx);

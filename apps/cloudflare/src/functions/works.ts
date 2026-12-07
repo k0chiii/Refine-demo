@@ -72,6 +72,13 @@ const listArgs = {
   text: z.string().optional(),
   /** 大ジャンルで絞る（Notion の select） */
   genre: vWorkGenre.optional(),
+  /** 自分がピン留めした制作物だけ */
+  pinned: z.literal(true).optional(),
+  /** 主管担当・制作担当（teams の ID）・制作者・校了者（users の ID） */
+  owner: z.string().optional(),
+  production: z.string().optional(),
+  creator: z.string().optional(),
+  approver: z.string().optional(),
 };
 
 export const works = {

@@ -104,6 +104,16 @@ export const SCENARIO: Step[] = [
   }),
   q("stranger", "works:get", { workId: ref("workB") }),
   q("manager", "works:listMine"),
+  // 一覧の条件（ピン留め・制作者・校了者。application の filterWorkList）
+  m("manager", "home:setPinned", { workId: ref("workA"), pinned: true }),
+  q("manager", "works:listMine", { pinned: true }),
+  q("manager", "works:listMinePage", {
+    paginationOpts: { numItems: 2, cursor: null },
+    creator: ref("creator"),
+    approver: ref("approver"),
+  }),
+  q("manager", "works:listMine", { approver: ref("manager") }),
+  m("manager", "home:setPinned", { workId: ref("workA"), pinned: false }),
   ...readAll("reviewer", "s0").filter((s) => "call" in s && s.call !== "revisions:get"),
 
   // --- 版の提出（prepare → beginUpload → completeUpload → confirm）
