@@ -3,6 +3,9 @@ import {
   figmaDeepLink,
   isFigmaUrl,
   isWebLiveArtifact,
+  textRangeAnchor,
+  videoTimeAnchor,
+  webElementAnchor,
   type Anchor,
   type NormalizedRect,
   type Viewport,
@@ -157,6 +160,22 @@ interface ViewerSpec {
   main: (env: MainEnv) => ReactNode;
   /** 版の比較の左の枠。無ければ比較できない */
   compare?: (env: CompareEnv) => ReactNode;
+  /** 紙面で選んだ位置からコメントの位置を作る（作れなければ undefined。位置なしのコメントになる） */
+  anchor?: (artifactId: string, draft: Draft, text: MainEnv["text"]) => Anchor | undefined;
+}
+
+/** 外部リンク（ライブ表示・Figma の埋め込み・ただのリンク）で選んだ要素・フレーム */
+function externalAnchor(artifactId: string, draft: Draft): Anchor | undefined {
+  if (draft.web) return webElementAnchor(artifactId, draft.web.place);
+  if (draft.figma)
+    return {
+      type: "figma_node",
+      artifactId,
+      fileKey: draft.figma.fileKey,
+      nodeId: draft.figma.nodeId,
+      ...(draft.figma.nodeName ? { nodeName: draft.figma.nodeName } : {}),
+    };
+  return undefined;
 }
 
 /** 比較の左の枠は読むだけ（コメントの印も投稿欄も出さない） */
@@ -214,7 +233,7 @@ function cannotPreview(blob: MainEnv["blob"], fileName: string): ReactNode {
 function documentMain(env: MainEnv): ReactNode {
   const { artifact, text, compareWith, scale, viewerProps, draft, setDraft, setActiveThreadId } =
     env;
-  // 文章は復号が済むまで出さない（済む前に下の「この形式は…」へ落ちて一瞬見えていた）
+  // 文章は復号が済むまで出さない（済む前に「この形式は…」が一瞬見えていた）
   if (text?.artifactId !== artifact.id)
     return compareWith ? <Loading label="文章を読み込んでいます" /> : null;
   const shared = {
@@ -299,6 +318,7 @@ export const viewers: Record<ViewerKind, ViewerSpec> = {
     file: false,
     streams: false,
     zooms: false,
+    anchor: externalAnchor,
     main: (env) => {
       const { artifact, data, viewerProps } = env;
       const frames = data.artifacts.flatMap((a) =>
@@ -331,6 +351,7 @@ export const viewers: Record<ViewerKind, ViewerSpec> = {
     file: false,
     streams: false,
     zooms: false,
+    anchor: externalAnchor,
     main: (env) => {
       const { artifact, data } = env;
       const url = artifact.externalUrl ?? "";
@@ -358,6 +379,7 @@ export const viewers: Record<ViewerKind, ViewerSpec> = {
     file: false,
     streams: false,
     zooms: false,
+    anchor: externalAnchor,
     main: (env) => {
       const url = env.artifact.externalUrl ?? "";
       return (
@@ -377,6 +399,12 @@ export const viewers: Record<ViewerKind, ViewerSpec> = {
     file: true,
     streams: true,
     zooms: true,
+    anchor: (artifactId, draft) => {
+      if (!draft.page) return undefined;
+      if (draft.rect) return { type: "pdf_rect", artifactId, page: draft.page, rect: draft.rect };
+      if (draft.point) return { type: "pdf_pin", artifactId, page: draft.page, point: draft.point };
+      return undefined;
+    },
     main: (env) => {
       const { artifact, blob, draft, compareWith, cmp } = env;
       return (
@@ -435,6 +463,10 @@ export const viewers: Record<ViewerKind, ViewerSpec> = {
     streams: false,
     zooms: true,
     main: documentMain,
+    anchor: (artifactId, draft, text) =>
+      draft.range && text?.artifactId === artifactId
+        ? textRangeAnchor(artifactId, text.body, draft.range.start, draft.range.end)
+        : undefined,
     compare: ({ artifact, scale, cmp }) => {
       if (!cmp.otherText) return <Loading label="比べる版の文章を読み込んでいます" />;
       return cmp.otherText.html !== undefined ? (
@@ -464,6 +496,11 @@ export const viewers: Record<ViewerKind, ViewerSpec> = {
     file: true,
     streams: false,
     zooms: true,
+    anchor: (artifactId, draft) => {
+      if (draft.rect) return { type: "image_rect", artifactId, rect: draft.rect };
+      if (draft.point) return { type: "image_pin", artifactId, point: draft.point };
+      return undefined;
+    },
     main: (env) => {
       const { artifact, blob, data, draft, compareWith } = env;
       if (!blob.url) return cannotPreview(blob, artifact.fileName);
@@ -537,6 +574,10 @@ export const viewers: Record<ViewerKind, ViewerSpec> = {
     file: true,
     streams: false,
     zooms: false,
+    anchor: (artifactId, draft) =>
+      draft.time
+        ? videoTimeAnchor(artifactId, draft.time, { rect: draft.rect, point: draft.point })
+        : undefined,
     main: (env) => {
       const { artifact, blob, data, draft } = env;
       if (!blob.url) return cannotPreview(blob, artifact.fileName);

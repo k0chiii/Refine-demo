@@ -13,10 +13,7 @@ import {
   type MediaType,
   formatVideoSpan,
   pickCompareArtifact,
-  textRangeAnchor,
-  videoTimeAnchor,
   toViewportRect,
-  webElementAnchor,
   type Anchor,
   type Viewport,
   type WebAnchorState,
@@ -564,34 +561,8 @@ export function Editor({
     const { body, mentions } = composeStore.get();
     let anchor: Anchor | undefined;
     if (draft.anchor && !draft.free) anchor = draft.anchor;
-    else if (artifact && !draft.free) {
-      if (artifact.type === "pdf" && draft.page)
-        anchor = draft.rect
-          ? { type: "pdf_rect", artifactId: artifact.id, page: draft.page, rect: draft.rect }
-          : draft.point
-            ? { type: "pdf_pin", artifactId: artifact.id, page: draft.page, point: draft.point }
-            : undefined;
-      else if (artifact.type === "image")
-        anchor = draft.rect
-          ? { type: "image_rect", artifactId: artifact.id, rect: draft.rect }
-          : draft.point
-            ? { type: "image_pin", artifactId: artifact.id, point: draft.point }
-            : undefined;
-      else if (artifact.type === "document" && draft.range && text?.artifactId === artifact.id)
-        anchor = textRangeAnchor(artifact.id, text.body, draft.range.start, draft.range.end);
-      else if (artifact.type === "video" && draft.time)
-        anchor = videoTimeAnchor(artifact.id, draft.time, { rect: draft.rect, point: draft.point });
-      else if (artifact.role === "external" && draft.web)
-        anchor = webElementAnchor(artifact.id, draft.web.place);
-      else if (artifact.role === "external" && draft.figma)
-        anchor = {
-          type: "figma_node",
-          artifactId: artifact.id,
-          fileKey: draft.figma.fileKey,
-          nodeId: draft.figma.nodeId,
-          ...(draft.figma.nodeName ? { nodeName: draft.figma.nodeName } : {}),
-        };
-    }
+    else if (artifact && !draft.free)
+      anchor = viewers[viewerKindOf(artifact)].anchor?.(artifact.id, draft, text);
     // 投稿者は分類しない。内部では「修正提案・重要」で保存し、未解決が残れば理由なしの校了を拒否する（安全側）
     await post({
       revisionId: revisionId as Id<"revisions">,
