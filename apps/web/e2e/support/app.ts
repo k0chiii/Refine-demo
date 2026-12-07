@@ -166,6 +166,53 @@ export class App {
     await this.settle();
   }
 
+  /**
+   * 日付の欄（DateField）のカレンダーから、表示中の月の日を選んで決定する。
+   * 選ぶあいだに入力欄へ入った値を順に返す（M3E の date-input の value の代入を記録する）
+   */
+  async pickDayFromCalendar(scope: Locator, day: number) {
+    const page = this.page;
+    const input = scope.locator("m3e-date-input").first();
+    await input.evaluate((el) => {
+      const desc = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), "value")!;
+      const sets: (number | null)[] = [];
+      (el as unknown as { __sets: typeof sets }).__sets = sets;
+      Object.defineProperty(el, "value", {
+        configurable: true,
+        get() {
+          return desc.get!.call(this);
+        },
+        set(v: Date | null) {
+          sets.push(v ? v.getTime() : null);
+          desc.set!.call(this, v);
+        },
+      });
+    });
+    const toggle = scope.locator("m3e-datepicker-toggle").first();
+    const pickerId = await toggle.evaluate((el) => (el as unknown as { htmlFor: string }).htmlFor);
+    await scope.locator("m3e-icon-button:has(m3e-datepicker-toggle)").first().click();
+    await this.settle();
+    // 決定は操作の並びの最後（取り消し・決定）
+    const picker = page.locator(`m3e-datepicker[id="${pickerId}"]`);
+    // カレンダーは前後の月も描いている（切り替えの動き）。いま見えている枠の中の日を押す
+    const cells = picker.getByText(String(day), { exact: true });
+    const frame = await picker.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      return { x: r.x, y: r.y, w: r.width, h: r.height };
+    });
+    for (const box of await Promise.all((await cells.all()).map((c) => c.boundingBox()))) {
+      if (!box) continue;
+      const [cx, cy] = [box.x + box.width / 2, box.y + box.height / 2];
+      if (cx < frame.x || cx > frame.x + frame.w || cy < frame.y || cy > frame.y + frame.h)
+        continue;
+      await page.mouse.click(cx, cy);
+      break;
+    }
+    await picker.locator(".actions m3e-button").last().click();
+    await this.settle();
+    return input.evaluate((el) => (el as unknown as { __sets: (number | null)[] }).__sets);
+  }
+
   /** PDF の最初のページが描かれるまで待つ */
   pdfReady() {
     return this.page.waitForFunction(
@@ -298,4 +345,4 @@ export const test = base.extend<{ app: App }>({
     await use(app);
   },
 });
-export { expect };
+export { expect, type Locator };
