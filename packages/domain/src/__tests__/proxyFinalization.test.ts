@@ -10,10 +10,11 @@ import { defaultSubmissionPolicy, type SubmissionPolicy } from "../revision/Subm
 import { HOUR, makeRevision, makeWork, T0 } from "./fixtures.ts";
 
 /**
- * 代理提出を認めたときの自己校了（D2）。主管 manager は校了者でもあり、制作者の代わりに版を出した。
+ * 代理提出を認めたとき（既定）の自己校了（D2）。統括 manager は校了者でもあり、制作者の代わりに版を出した。
  * 校了者は manager と approver の 2 人で、どちらか 1 人の宣言で校了になる。
  */
-const proxyOn: SubmissionPolicy = { ...defaultSubmissionPolicy, proxySubmission: "manager" };
+const proxyOn: SubmissionPolicy = defaultSubmissionPolicy;
+const proxyOff: SubmissionPolicy = { ...defaultSubmissionPolicy, proxySubmission: [] };
 const work = makeWork({
   managerIds: ["manager", "manager2"],
   approverId: "manager",
@@ -69,10 +70,15 @@ describe("代理提出した校了者の校了（D2）", () => {
     expect(out.requiredChecksSnapshot["selfApproval"]).toBe(false);
   });
 
-  it("代理提出を認めていなければ、版を出した校了者もいまどおり独立確認なしに校了できる", () => {
-    expect(finalize({ submissionPolicy: defaultSubmissionPolicy }).reached).toBe(true);
+  it("代理提出を切っていれば、版を出した校了者も独立確認なしに校了できる", () => {
+    expect(finalize({ submissionPolicy: proxyOff }).reached).toBe(true);
+  });
+
+  it("提出のポリシーを渡さなければ既定（代理提出あり）で数える", () => {
     const req = { work, revisionId: "rev1", revisions, threads: [], actorId: "manager" };
-    expect(evaluateFinalization(req).reached).toBe(true);
+    expect(() => evaluateFinalization(req)).toThrowError(
+      expect.objectContaining({ code: "approval_self_approval_not_allowed" }),
+    );
   });
 });
 
@@ -86,10 +92,10 @@ describe("代理提出した校了者の独立確認（D2）", () => {
     expect(
       requiresIndependentConfirmationFor(work, "approver", undefined, candidate, proxyOn),
     ).toBe(false);
-    // 制作者が出した版・代理提出を認めていないときは要らない（いまどおり）
+    // 制作者が出した版・代理提出を切っているときは要らない
     const byCreator = makeRevision();
     expect(requiresIndependentConfirmation(work, undefined, byCreator, proxyOn)).toBe(false);
-    expect(requiresIndependentConfirmation(work, undefined, candidate)).toBe(false);
+    expect(requiresIndependentConfirmation(work, undefined, candidate, proxyOff)).toBe(false);
     expect(requiresIndependentConfirmation(work)).toBe(false);
   });
 
@@ -101,13 +107,14 @@ describe("代理提出した校了者の独立確認（D2）", () => {
     );
   });
 
-  it("代理提出を認めていなければ、いまどおり独立確認は要らない", () => {
+  it("代理提出を切っていれば、独立確認は要らない", () => {
     expect(() =>
       evaluateIndependentConfirmation({
         work,
         revisions,
         revisionId: "rev1",
         confirmerId: "manager2",
+        submissionPolicy: proxyOff,
       }),
     ).toThrowError(expect.objectContaining({ code: "approval_confirmation_not_needed" }));
   });

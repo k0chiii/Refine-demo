@@ -140,7 +140,7 @@ export function workCapabilities(input: WorkCapabilityInput) {
   const can = {
     edit: allowed("work.edit"),
     transferCreators: canChangeCreators(work, principal),
-    /** 本人として版を出せるか（制作者・edit 以上の ACL）。文章を書く・投稿を作るの入口もこれで出す */
+    /** 本人として版を出せるか（制作者・edit 以上の ACL）。代理提出は actions.proxySubmit */
     submit: allowed("revision.submit") && !proxySubmit,
     decide: allowed("comment.decide"),
     comment: allowed("comment.post"),
@@ -166,11 +166,8 @@ export function workCapabilities(input: WorkCapabilityInput) {
       declare: can.finalize && lifecycle === "active" && canDeclare,
       reopen: can.reopen && lifecycle === "finalized",
       submit: can.submit && lifecycle === "active",
-      /**
-       * 主管が制作者の代わりにファイルの版を出す（代理提出。提出のポリシーが manager のときだけ）。
-       * SNS の版は投稿の下書き（文書）から作るので代理提出できない
-       */
-      proxySubmit: proxySubmit && lifecycle === "active" && work.mediaType !== "sns",
+      /** 統括・校了者が制作者の代わりに版を出す（代理提出。提出のポリシーに挙げた職責だけ）。どの種類の版の入口も同じ */
+      proxySubmit: proxySubmit && lifecycle === "active",
     },
   };
 }

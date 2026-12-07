@@ -4,9 +4,12 @@ import type { Work } from "../work/Work.ts";
 import { isGraphicMediaType, isSourceFormatFile } from "./graphicFiles.ts";
 import type { Revision, RevisionKind } from "./Revision.ts";
 
+/** 制作者の代わりに版を出せる（代理提出できる）職責 */
+export type ProxySubmitterRole = "manager" | "approver";
+
 /**
  * 版の提出の条件（制度の承認待ち。代理提出は D2 に関わる）。ApprovalPolicy と同じく値として外出しし、
- * 既定は今の扱い（どれも求めない・代理提出なし）。切り替えるときはこの値だけを変える。
+ * 既定は今の扱い（条件はどれも求めない。代理提出は統括・校了者。利用者決定 2026-12-07）。切り替えるときはこの値だけを変える。
  */
 export interface SubmissionPolicy {
   /** 第2版から（通常版がすでにあるとき）変更点を必須にするか */
@@ -16,18 +19,17 @@ export interface SubmissionPolicy {
   /** グラフィック制作物で元データ（Illustrator・InDesign の原本）を必須にするか */
   requireSourceData: boolean;
   /**
-   * 主管が制作者の代わりに版を出せるか（代理提出。理由は必須）。
-   * - `off`: 出せるのは制作者と edit 以上の ACL だけ（今の扱い）
-   * - `manager`: その制作物の主管も出せる
+   * 制作者の代わりに版を出せる（代理提出。理由は必須）その制作物の職責。空なら出せるのは制作者と edit 以上の ACL だけ。
+   * ファイル・文章・SNS の投稿・派生処理・AI・共同編集のどの入口にも同じく効く
    */
-  proxySubmission: "off" | "manager";
+  proxySubmission: readonly ProxySubmitterRole[];
 }
 
 export const defaultSubmissionPolicy: SubmissionPolicy = {
   requireChangeSummaryFromSecondRevision: false,
   requireSelfCheck: false,
   requireSourceData: false,
-  proxySubmission: "off",
+  proxySubmission: ["manager", "approver"],
 };
 
 /** 満たしていない提出の条件 */
@@ -46,7 +48,7 @@ export interface SubmissionDraft {
   selfChecks: readonly string[];
   /** 出すファイルの名前（外部リンクは含めない） */
   fileNames: readonly string[];
-  /** 主管が制作者の代わりに出すか（{@link isProxySubmitter}） */
+  /** 制作者の代わりに出すか（{@link isProxySubmitter}） */
   proxy: boolean;
   proxyReason?: string | undefined;
 }

@@ -257,7 +257,7 @@ export function SubmitDialog({
   const work = data?.work ?? null;
   const slideSubmit = isSlideSubGenre(work?.subGenre);
   const revisions = data?.revisions ?? [];
-  /** 主管が制作者の代わりに出す（代理提出。理由が要る） */
+  /** 統括・校了者が制作者の代わりに出す（代理提出。理由が要る） */
   const proxy = data?.actions.proxySubmit ?? false;
   const hasRough = revisions.some((r) => r.kind === "rough");
   const hasStandard = revisions.some((r) => r.kind === "standard");
@@ -689,7 +689,7 @@ export function SubmitDialog({
               <Field
                 label="代理提出の理由"
                 required
-                hint="主管による代理提出です。理由は版の一覧に表示します"
+                hint="代理提出です。理由は版の一覧に表示します"
               >
                 <TextArea value={form.proxyReason} onChange={set("proxyReason")} />
               </Field>

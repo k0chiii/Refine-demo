@@ -1,13 +1,9 @@
-import { defaultSubmissionPolicy } from "@mf100/domain";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 import { api } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { createCast, createHarness, HOUR, uploadVerified, type TestUser } from "../test/harness";
 
-// 代理提出を認めたときの Convex の経路（ポリシーは lib/policies.ts の 1 か所から渡る）
-vi.mock("./lib/policies.ts", () => ({
-  submissionPolicy: { ...defaultSubmissionPolicy, proxySubmission: "manager" },
-}));
+// 代理提出の Convex の経路（ポリシーは lib/policies.ts の 1 か所から渡る。既定で統括・校了者が代理提出できる）
 
 const code = (c: string) => expect.objectContaining({ data: expect.objectContaining({ code: c }) });
 const REASON = "制作者が締切に間に合わないため引き取った";
@@ -15,7 +11,7 @@ const REASON = "制作者が締切に間に合わないため引き取った";
 async function setup() {
   const t = createHarness();
   const cast = await createCast(t);
-  // 主管 manager は校了者でもある。校了者は manager と approver で、どちらか 1 人の宣言で校了
+  // 統括 manager は校了者でもある。校了者は manager と approver で、どちらか 1 人の宣言で校了
   const workId = (await cast.manager.as.mutation(api.works.create, {
     title: "代理提出",
     purpose: "",
@@ -47,8 +43,8 @@ async function prepareUploaded(user: TestUser, workId: Id<"works">) {
   return prepared.sessionId as Id<"uploadSessions">;
 }
 
-describe("Convex 統合: 代理提出（提出のポリシーが manager のとき）", () => {
-  it("主管は理由を付けて版を出せる。版の一覧に理由が出て、理由が無ければ確定しない", async () => {
+describe("Convex 統合: 代理提出（既定の提出のポリシー）", () => {
+  it("統括は理由を付けて版を出せる。版の一覧に理由が出て、理由が無ければ確定しない", async () => {
     const { cast, workId } = await setup();
     const empty = await prepareUploaded(cast.manager, workId);
     await expect(
@@ -62,13 +58,15 @@ describe("Convex 統合: 代理提出（提出のポリシーが manager のと�
     });
 
     const seen = await cast.reviewer.as.query(api.works.get, { workId });
-    expect(seen.submissionPolicy.proxySubmission).toBe("manager");
+    expect(seen.submissionPolicy.proxySubmission).toEqual(["manager", "approver"]);
     const revision = seen.revisions.find((r) => r.id === revisionId)!;
     expect(revision.submittedBy).toBe(cast.manager.id);
     expect(revision.proxyReason).toBe(REASON);
 
     const manager = await cast.manager.as.query(api.works.get, { workId });
     expect(manager.actions).toMatchObject({ submit: false, proxySubmit: true });
+    const approver = await cast.approver.as.query(api.works.get, { workId });
+    expect(approver.actions).toMatchObject({ submit: false, proxySubmit: true });
     const creator = await cast.creator.as.query(api.works.get, { workId });
     expect(creator.actions).toMatchObject({ submit: true, proxySubmit: false });
     const rev = await cast.manager.as.query(api.revisions.get, { revisionId });

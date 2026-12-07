@@ -60,13 +60,10 @@ export function VersionsTab({
                 <M3eIcon slot="icon" name="upload_file" />
                 新しい版を提出
               </M3eButton>
-              {/* 代理提出はファイルの版だけ。文章を書けるのは制作者と edit の ACL のまま */}
-              {work.actions.submit ? (
-                <M3eButton variant="tonal" onClick={onWrite}>
-                  <M3eIcon slot="icon" name="edit_document" />
-                  文章を書く
-                </M3eButton>
-              ) : null}
+              <M3eButton variant="tonal" onClick={onWrite}>
+                <M3eIcon slot="icon" name="edit_document" />
+                文章を書く
+              </M3eButton>
             </>
           )}
         </div>
