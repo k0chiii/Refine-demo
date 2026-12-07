@@ -482,91 +482,91 @@
 | `外部:` | apps/web/src/features/editor/Editor.tsx:610 |
 | `表記ルールに提案` | apps/web/src/features/editor/Editor.tsx:992 |
 | `SNS 投稿` | apps/web/src/features/editor/Editor.tsx:1048 |
-| `制作物を読み込んでいます` | apps/web/src/features/editor/Editor.tsx:1147,1900 |
+| `制作物を読み込んでいます` | apps/web/src/features/editor/Editor.tsx:1147,1898 |
 | `まだ版がありません${…}` | apps/web/src/features/editor/Editor.tsx:1152 |
 | `最初の版を提出` | apps/web/src/features/editor/Editor.tsx:1159,1164 |
-| `文章を書く` | apps/web/src/features/editor/Editor.tsx:1169 |
-| `版を読み込んでいます` | apps/web/src/features/editor/Editor.tsx:1178 |
-| `添付がありません` | apps/web/src/features/editor/Editor.tsx:1179 |
-| `${…}の外部リンク「${url}」` | apps/web/src/features/editor/Editor.tsx:1257 |
-| `この版` | apps/web/src/features/editor/Editor.tsx:1257,1391,1442 |
-| `ファイルを取得しています` | apps/web/src/features/editor/Editor.tsx:1281 |
-| `文章を読み込んでいます` | apps/web/src/features/editor/Editor.tsx:1320 |
-| `${…}の添付「${artifact.fileName}」` | apps/web/src/features/editor/Editor.tsx:1391,1442 |
-| `（${…} 取得）` | apps/web/src/features/editor/Editor.tsx:1423 |
-| `Figma で開く` | apps/web/src/features/editor/Editor.tsx:1429 |
-| `この形式はブラウザ内でプレビューできません${…}` | apps/web/src/features/editor/Editor.tsx:1457 |
-| `ダウンロード` | apps/web/src/features/editor/Editor.tsx:1460 |
-| `比較する添付がありません` | apps/web/src/features/editor/Editor.tsx:1468 |
-| `比較する版のファイルを取得しています` | apps/web/src/features/editor/Editor.tsx:1470 |
-| `比較する版の文章を読み込んでいます` | apps/web/src/features/editor/Editor.tsx:1493 |
-| `${…}の添付「${otherArtifact.fileName}」` | apps/web/src/features/editor/Editor.tsx:1521,1534 |
-| `比較する版` | apps/web/src/features/editor/Editor.tsx:1521,1534 |
-| `この形式は比較できません` | apps/web/src/features/editor/Editor.tsx:1540 |
-| `全体へのコメント` | apps/web/src/features/editor/Editor.tsx:1631,2036 |
-| `コメントのフィルター` | apps/web/src/features/editor/Editor.tsx:1634 |
-| `人のコメント` | apps/web/src/features/editor/Editor.tsx:1641 |
-| `自動校正 ${botCount}` | apps/web/src/features/editor/Editor.tsx:1648 |
-| `解決済み ${resolvedCount}` | apps/web/src/features/editor/Editor.tsx:1654 |
-| `解決済みを表示` | apps/web/src/features/editor/Editor.tsx:1654 |
-| `コメントを表示する` | apps/web/src/features/editor/Editor.tsx:1661,1662,2048,2049 |
-| `コメントを隠す` | apps/web/src/features/editor/Editor.tsx:1661,1662,2048,2049 |
-| `前版の未解決コメント` | apps/web/src/features/editor/Editor.tsx:1677 |
-| `前版の未解決コメント ${carryCandidates.length}` | apps/web/src/features/editor/Editor.tsx:1678 |
-| `この版へ持ち越す` | apps/web/src/features/editor/Editor.tsx:1692 |
-| `版を提出するとコメントできます` | apps/web/src/features/editor/Editor.tsx:1702 |
-| `コメントはありません` | apps/web/src/features/editor/Editor.tsx:1706 |
-| `サイドパネル` | apps/web/src/features/editor/Editor.tsx:1725,2269,2280 |
-| `コメント` | apps/web/src/features/editor/Editor.tsx:1730 |
-| `版` | apps/web/src/features/editor/Editor.tsx:1731,1782,2238 |
-| `情報` | apps/web/src/features/editor/Editor.tsx:1732,1783,2246 |
-| `コメント（${openCount}）` | apps/web/src/features/editor/Editor.tsx:1781,2230 |
-| `制作物一覧へ戻る` | apps/web/src/features/editor/Editor.tsx:1803 |
-| `校正中・校正期日 ${…}（${…}）` | apps/web/src/features/editor/Editor.tsx:1819 |
-| `次版作成中（${…}）` | apps/web/src/features/editor/Editor.tsx:1821 |
-| `・校了版` | apps/web/src/features/editor/Editor.tsx:1823 |
-| `校正を完了` | apps/web/src/features/editor/Editor.tsx:1864 |
-| `校正完了` | apps/web/src/features/editor/Editor.tsx:1867 |
-| `添付` | apps/web/src/features/editor/Editor.tsx:1876,2200 |
-| `旧版` | apps/web/src/features/editor/Editor.tsx:1912,2336 |
-| `新版` | apps/web/src/features/editor/Editor.tsx:1913,2337 |
-| `コメントできます` | apps/web/src/features/editor/Editor.tsx:1930 |
-| `ビューアの操作` | apps/web/src/features/editor/Editor.tsx:1947 |
-| `ページ送り` | apps/web/src/features/editor/Editor.tsx:1962 |
-| `前のページ` | apps/web/src/features/editor/Editor.tsx:1965 |
-| `次のページ` | apps/web/src/features/editor/Editor.tsx:1973 |
-| `表示倍率 ${…}%（押すと拡大・縮小）` | apps/web/src/features/editor/Editor.tsx:1991 |
-| `拡大・縮小` | apps/web/src/features/editor/Editor.tsx:1997 |
-| `縮小` | apps/web/src/features/editor/Editor.tsx:2000,2174 |
-| `表示倍率 ${…}%（押すと幅に合わせる）` | apps/web/src/features/editor/Editor.tsx:2012 |
-| `幅に合わせる` | apps/web/src/features/editor/Editor.tsx:2014,2178 |
-| `拡大` | apps/web/src/features/editor/Editor.tsx:2020,2170 |
-| `全体へのコメント（C）` | apps/web/src/features/editor/Editor.tsx:2037 |
-| `全体コメント` | apps/web/src/features/editor/Editor.tsx:2041 |
-| `文字の選択: コピーなど` | apps/web/src/features/editor/Editor.tsx:2062,2063 |
-| `文字の選択: コメント` | apps/web/src/features/editor/Editor.tsx:2062,2063 |
-| `添付を切り替え` | apps/web/src/features/editor/Editor.tsx:2074,2147 |
-| `コメントの表示` | apps/web/src/features/editor/Editor.tsx:2083,2084,2184 |
-| `スクロール同期を解除` | apps/web/src/features/editor/Editor.tsx:2096 |
-| `スクロールを同期する` | apps/web/src/features/editor/Editor.tsx:2096 |
-| `文章の差分を隠す` | apps/web/src/features/editor/Editor.tsx:2110 |
-| `文章の差分を表示` | apps/web/src/features/editor/Editor.tsx:2110 |
-| `ページの対応を確認・修正` | apps/web/src/features/editor/Editor.tsx:2121 |
-| `左右に並べる` | apps/web/src/features/editor/Editor.tsx:2130 |
-| `重ねて比較` | apps/web/src/features/editor/Editor.tsx:2130 |
-| `サイドパネルの操作` | apps/web/src/features/editor/Editor.tsx:2161,2227 |
-| `別の制作物「${otherWork}」の版と比較しています` | apps/web/src/features/editor/Editor.tsx:2357 |
-| `ページの対応を解析中…` | apps/web/src/features/editor/Editor.tsx:2359 |
-| `ページの対応を解析できませんでした（同じページ番号で並べています）` | apps/web/src/features/editor/Editor.tsx:2361 |
-| `ページの対応（前の版 ${cmp.pdf.leftCount}・この版 ${cmp.pdf.rightCount}）` | apps/web/src/features/editor/Editor.tsx:2371 |
-| `追加 ${inserted}` | apps/web/src/features/editor/Editor.tsx:2372 |
-| `削除 ${deleted}` | apps/web/src/features/editor/Editor.tsx:2373 |
-| `移動 ${moved}` | apps/web/src/features/editor/Editor.tsx:2374 |
-| `要確認 ${low}` | apps/web/src/features/editor/Editor.tsx:2375 |
-| `手動の対応あり` | apps/web/src/features/editor/Editor.tsx:2376 |
-| `文章の差分: 追加 ${s.inserted}・削除 ${s.deleted}・変更 ${s.changed}${…}` | apps/web/src/features/editor/Editor.tsx:2385 |
-| `・移動 ${s.moved}` | apps/web/src/features/editor/Editor.tsx:2385 |
-| `この組み合わせは左右に並べて表示します（自動の対応・差分はありません）` | apps/web/src/features/editor/Editor.tsx:2388 |
+| `文章を書く` | apps/web/src/features/editor/Editor.tsx:1168 |
+| `版を読み込んでいます` | apps/web/src/features/editor/Editor.tsx:1176 |
+| `添付がありません` | apps/web/src/features/editor/Editor.tsx:1177 |
+| `${…}の外部リンク「${url}」` | apps/web/src/features/editor/Editor.tsx:1255 |
+| `この版` | apps/web/src/features/editor/Editor.tsx:1255,1389,1440 |
+| `ファイルを取得しています` | apps/web/src/features/editor/Editor.tsx:1279 |
+| `文章を読み込んでいます` | apps/web/src/features/editor/Editor.tsx:1318 |
+| `${…}の添付「${artifact.fileName}」` | apps/web/src/features/editor/Editor.tsx:1389,1440 |
+| `（${…} 取得）` | apps/web/src/features/editor/Editor.tsx:1421 |
+| `Figma で開く` | apps/web/src/features/editor/Editor.tsx:1427 |
+| `この形式はブラウザ内でプレビューできません${…}` | apps/web/src/features/editor/Editor.tsx:1455 |
+| `ダウンロード` | apps/web/src/features/editor/Editor.tsx:1458 |
+| `比較する添付がありません` | apps/web/src/features/editor/Editor.tsx:1466 |
+| `比較する版のファイルを取得しています` | apps/web/src/features/editor/Editor.tsx:1468 |
+| `比較する版の文章を読み込んでいます` | apps/web/src/features/editor/Editor.tsx:1491 |
+| `${…}の添付「${otherArtifact.fileName}」` | apps/web/src/features/editor/Editor.tsx:1519,1532 |
+| `比較する版` | apps/web/src/features/editor/Editor.tsx:1519,1532 |
+| `この形式は比較できません` | apps/web/src/features/editor/Editor.tsx:1538 |
+| `全体へのコメント` | apps/web/src/features/editor/Editor.tsx:1629,2034 |
+| `コメントのフィルター` | apps/web/src/features/editor/Editor.tsx:1632 |
+| `人のコメント` | apps/web/src/features/editor/Editor.tsx:1639 |
+| `自動校正 ${botCount}` | apps/web/src/features/editor/Editor.tsx:1646 |
+| `解決済み ${resolvedCount}` | apps/web/src/features/editor/Editor.tsx:1652 |
+| `解決済みを表示` | apps/web/src/features/editor/Editor.tsx:1652 |
+| `コメントを表示する` | apps/web/src/features/editor/Editor.tsx:1659,1660,2046,2047 |
+| `コメントを隠す` | apps/web/src/features/editor/Editor.tsx:1659,1660,2046,2047 |
+| `前版の未解決コメント` | apps/web/src/features/editor/Editor.tsx:1675 |
+| `前版の未解決コメント ${carryCandidates.length}` | apps/web/src/features/editor/Editor.tsx:1676 |
+| `この版へ持ち越す` | apps/web/src/features/editor/Editor.tsx:1690 |
+| `版を提出するとコメントできます` | apps/web/src/features/editor/Editor.tsx:1700 |
+| `コメントはありません` | apps/web/src/features/editor/Editor.tsx:1704 |
+| `サイドパネル` | apps/web/src/features/editor/Editor.tsx:1723,2267,2278 |
+| `コメント` | apps/web/src/features/editor/Editor.tsx:1728 |
+| `版` | apps/web/src/features/editor/Editor.tsx:1729,1780,2236 |
+| `情報` | apps/web/src/features/editor/Editor.tsx:1730,1781,2244 |
+| `コメント（${openCount}）` | apps/web/src/features/editor/Editor.tsx:1779,2228 |
+| `制作物一覧へ戻る` | apps/web/src/features/editor/Editor.tsx:1801 |
+| `校正中・校正期日 ${…}（${…}）` | apps/web/src/features/editor/Editor.tsx:1817 |
+| `次版作成中（${…}）` | apps/web/src/features/editor/Editor.tsx:1819 |
+| `・校了版` | apps/web/src/features/editor/Editor.tsx:1821 |
+| `校正を完了` | apps/web/src/features/editor/Editor.tsx:1862 |
+| `校正完了` | apps/web/src/features/editor/Editor.tsx:1865 |
+| `添付` | apps/web/src/features/editor/Editor.tsx:1874,2198 |
+| `旧版` | apps/web/src/features/editor/Editor.tsx:1910,2334 |
+| `新版` | apps/web/src/features/editor/Editor.tsx:1911,2335 |
+| `コメントできます` | apps/web/src/features/editor/Editor.tsx:1928 |
+| `ビューアの操作` | apps/web/src/features/editor/Editor.tsx:1945 |
+| `ページ送り` | apps/web/src/features/editor/Editor.tsx:1960 |
+| `前のページ` | apps/web/src/features/editor/Editor.tsx:1963 |
+| `次のページ` | apps/web/src/features/editor/Editor.tsx:1971 |
+| `表示倍率 ${…}%（押すと拡大・縮小）` | apps/web/src/features/editor/Editor.tsx:1989 |
+| `拡大・縮小` | apps/web/src/features/editor/Editor.tsx:1995 |
+| `縮小` | apps/web/src/features/editor/Editor.tsx:1998,2172 |
+| `表示倍率 ${…}%（押すと幅に合わせる）` | apps/web/src/features/editor/Editor.tsx:2010 |
+| `幅に合わせる` | apps/web/src/features/editor/Editor.tsx:2012,2176 |
+| `拡大` | apps/web/src/features/editor/Editor.tsx:2018,2168 |
+| `全体へのコメント（C）` | apps/web/src/features/editor/Editor.tsx:2035 |
+| `全体コメント` | apps/web/src/features/editor/Editor.tsx:2039 |
+| `文字の選択: コピーなど` | apps/web/src/features/editor/Editor.tsx:2060,2061 |
+| `文字の選択: コメント` | apps/web/src/features/editor/Editor.tsx:2060,2061 |
+| `添付を切り替え` | apps/web/src/features/editor/Editor.tsx:2072,2145 |
+| `コメントの表示` | apps/web/src/features/editor/Editor.tsx:2081,2082,2182 |
+| `スクロール同期を解除` | apps/web/src/features/editor/Editor.tsx:2094 |
+| `スクロールを同期する` | apps/web/src/features/editor/Editor.tsx:2094 |
+| `文章の差分を隠す` | apps/web/src/features/editor/Editor.tsx:2108 |
+| `文章の差分を表示` | apps/web/src/features/editor/Editor.tsx:2108 |
+| `ページの対応を確認・修正` | apps/web/src/features/editor/Editor.tsx:2119 |
+| `左右に並べる` | apps/web/src/features/editor/Editor.tsx:2128 |
+| `重ねて比較` | apps/web/src/features/editor/Editor.tsx:2128 |
+| `サイドパネルの操作` | apps/web/src/features/editor/Editor.tsx:2159,2225 |
+| `別の制作物「${otherWork}」の版と比較しています` | apps/web/src/features/editor/Editor.tsx:2355 |
+| `ページの対応を解析中…` | apps/web/src/features/editor/Editor.tsx:2357 |
+| `ページの対応を解析できませんでした（同じページ番号で並べています）` | apps/web/src/features/editor/Editor.tsx:2359 |
+| `ページの対応（前の版 ${cmp.pdf.leftCount}・この版 ${cmp.pdf.rightCount}）` | apps/web/src/features/editor/Editor.tsx:2369 |
+| `追加 ${inserted}` | apps/web/src/features/editor/Editor.tsx:2370 |
+| `削除 ${deleted}` | apps/web/src/features/editor/Editor.tsx:2371 |
+| `移動 ${moved}` | apps/web/src/features/editor/Editor.tsx:2372 |
+| `要確認 ${low}` | apps/web/src/features/editor/Editor.tsx:2373 |
+| `手動の対応あり` | apps/web/src/features/editor/Editor.tsx:2374 |
+| `文章の差分: 追加 ${s.inserted}・削除 ${s.deleted}・変更 ${s.changed}${…}` | apps/web/src/features/editor/Editor.tsx:2383 |
+| `・移動 ${s.moved}` | apps/web/src/features/editor/Editor.tsx:2383 |
+| `この組み合わせは左右に並べて表示します（自動の対応・差分はありません）` | apps/web/src/features/editor/Editor.tsx:2386 |
 | `制作物一覧へ戻る` | apps/web/src/features/editor/EditorPending.tsx:37 |
 | `制作物を読み込んでいます` | apps/web/src/features/editor/EditorPending.tsx:53 |
 | `サイドパネルの操作` | apps/web/src/features/editor/EditorPending.tsx:60 |
@@ -679,26 +679,26 @@
 | `${a.fileName} をダウンロード` | apps/web/src/features/editor/RevisionFiles.tsx:74 |
 | `ダウンロード` | apps/web/src/features/editor/RevisionFiles.tsx:75 |
 | `新しい版を提出` | apps/web/src/features/editor/VersionsTab.tsx:55,61 |
-| `文章を書く` | apps/web/src/features/editor/VersionsTab.tsx:67 |
-| `まだ版がありません` | apps/web/src/features/editor/VersionsTab.tsx:75 |
-| `校了版` | apps/web/src/features/editor/VersionsTab.tsx:90 |
-| `表示中` | apps/web/src/features/editor/VersionsTab.tsx:96 |
-| `開く` | apps/web/src/features/editor/VersionsTab.tsx:99 |
-| `校正中・校正期日 ${…}` | apps/web/src/features/editor/VersionsTab.tsx:107 |
-| `次版作成中` | apps/web/src/features/editor/VersionsTab.tsx:112 |
-| `（代理提出）` | apps/web/src/features/editor/VersionsTab.tsx:116 |
-| `・未対応 ${r.unresolvedCount}` | apps/web/src/features/editor/VersionsTab.tsx:117 |
-| `・専門確認 ${r.pendingChecks.length}` | apps/web/src/features/editor/VersionsTab.tsx:118 |
-| `代理提出の理由: ${r.proxyReason}` | apps/web/src/features/editor/VersionsTab.tsx:121 |
-| `見てほしい観点: ${r.focusNotes}` | apps/web/src/features/editor/VersionsTab.tsx:125 |
-| `この版を無効化` | apps/web/src/features/editor/VersionsTab.tsx:134 |
-| `閉じる` | apps/web/src/features/editor/VersionsTab.tsx:138 |
-| `誤提出した版を無効化` | apps/web/src/features/editor/VersionsTab.tsx:139 |
-| `${current?.label}の受付を終了して「無効」にします。添付とコメントは履歴に残り、版番号は欠番になります。` | apps/web/src/features/editor/VersionsTab.tsx:143 |
-| `理由` | apps/web/src/features/editor/VersionsTab.tsx:145 |
-| `例: 別の制作物のファイルを提出した` | apps/web/src/features/editor/VersionsTab.tsx:150 |
-| `キャンセル` | apps/web/src/features/editor/VersionsTab.tsx:156 |
-| `無効化する` | apps/web/src/features/editor/VersionsTab.tsx:163 |
+| `文章を書く` | apps/web/src/features/editor/VersionsTab.tsx:65 |
+| `まだ版がありません` | apps/web/src/features/editor/VersionsTab.tsx:72 |
+| `校了版` | apps/web/src/features/editor/VersionsTab.tsx:87 |
+| `表示中` | apps/web/src/features/editor/VersionsTab.tsx:93 |
+| `開く` | apps/web/src/features/editor/VersionsTab.tsx:96 |
+| `校正中・校正期日 ${…}` | apps/web/src/features/editor/VersionsTab.tsx:104 |
+| `次版作成中` | apps/web/src/features/editor/VersionsTab.tsx:109 |
+| `（代理提出）` | apps/web/src/features/editor/VersionsTab.tsx:113 |
+| `・未対応 ${r.unresolvedCount}` | apps/web/src/features/editor/VersionsTab.tsx:114 |
+| `・専門確認 ${r.pendingChecks.length}` | apps/web/src/features/editor/VersionsTab.tsx:115 |
+| `代理提出の理由: ${r.proxyReason}` | apps/web/src/features/editor/VersionsTab.tsx:118 |
+| `見てほしい観点: ${r.focusNotes}` | apps/web/src/features/editor/VersionsTab.tsx:122 |
+| `この版を無効化` | apps/web/src/features/editor/VersionsTab.tsx:131 |
+| `閉じる` | apps/web/src/features/editor/VersionsTab.tsx:135 |
+| `誤提出した版を無効化` | apps/web/src/features/editor/VersionsTab.tsx:136 |
+| `${current?.label}の受付を終了して「無効」にします。添付とコメントは履歴に残り、版番号は欠番になります。` | apps/web/src/features/editor/VersionsTab.tsx:140 |
+| `理由` | apps/web/src/features/editor/VersionsTab.tsx:142 |
+| `例: 別の制作物のファイルを提出した` | apps/web/src/features/editor/VersionsTab.tsx:147 |
+| `キャンセル` | apps/web/src/features/editor/VersionsTab.tsx:153 |
+| `無効化する` | apps/web/src/features/editor/VersionsTab.tsx:160 |
 
 ## features/home
 
@@ -1592,7 +1592,7 @@
 | `・再提出` | apps/web/src/features/upload/SubmitDialog.tsx:673 |
 | `校正期日` | apps/web/src/features/upload/SubmitDialog.tsx:678 |
 | `代理提出の理由` | apps/web/src/features/upload/SubmitDialog.tsx:690 |
-| `主管による代理提出です。理由は版の一覧に表示します` | apps/web/src/features/upload/SubmitDialog.tsx:692 |
+| `代理提出です。理由は版の一覧に表示します` | apps/web/src/features/upload/SubmitDialog.tsx:692 |
 | `この案の意図` | apps/web/src/features/upload/SubmitDialog.tsx:697 |
 | `変更点とその理由` | apps/web/src/features/upload/SubmitDialog.tsx:697 |
 | `意識したこと・この表現にした理由など` | apps/web/src/features/upload/SubmitDialog.tsx:703 |
@@ -2315,10 +2315,10 @@
 | `「${work.title}」を${who}が再開しました（理由: ${…}）` | packages/application/src/usecases/approvals.ts:215 |
 | `自動校正が終わりました` | packages/application/src/usecases/autoProofread.ts:284 |
 | `${…}: 表記のコメント ${total} 件。校正画面の「自動校正」で確認してください（自動では解決済みになりません）。` | packages/application/src/usecases/autoProofread.ts:285 |
-| `専門確認を依頼されました` | packages/application/src/usecases/checks.ts:57 |
-| `${who}から` | packages/application/src/usecases/checks.ts:58 |
-| `専門確認が完了しました` | packages/application/src/usecases/checks.ts:117 |
-| `${…}が「${check.label}」を完了しました` | packages/application/src/usecases/checks.ts:118 |
+| `専門確認を依頼されました` | packages/application/src/usecases/checks.ts:58 |
+| `${who}から` | packages/application/src/usecases/checks.ts:59 |
+| `専門確認が完了しました` | packages/application/src/usecases/checks.ts:116 |
+| `${…}が「${check.label}」を完了しました` | packages/application/src/usecases/checks.ts:117 |
 | `新しいコメント` | packages/application/src/usecases/comments.ts:191 |
 | `コメントに返信がありました` | packages/application/src/usecases/comments.ts:297 |
 | `メンションされました` | packages/application/src/usecases/comments.ts:521 |
