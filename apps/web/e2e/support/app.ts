@@ -213,6 +213,42 @@ export class App {
     return input.evaluate((el) => (el as unknown as { __sets: (number | null)[] }).__sets);
   }
 
+  /** 下部ナビ・レールの入口を押して移る（一覧のフィルターの覚え書きは、この道で効く） */
+  async navTo(to: "/make" | "/check" | "/works") {
+    await this.page.locator(`m3e-nav-item[data-to="${to}"]`).click();
+    await this.page.waitForURL((u) => u.pathname === to);
+    await this.settle();
+  }
+
+  /** 制作物一覧の状態のチップ（進行中・保留・校了） */
+  worksLifecycleChip(label: string) {
+    return this.page.locator(".works__controls m3e-filter-chip", { hasText: label });
+  }
+
+  /** 制作物一覧の制作者・校了者のフィルター: チップからダイアログを開き、名前で 1 人選ぶ */
+  async filterWorksByPerson(role: "creator" | "approver", name: string) {
+    await this.page.locator(`.works__person--${role}`).click();
+    await this.page.waitForSelector('m3e-dialog[open] input[role="combobox"]');
+    await this.settle();
+    await this.pickUser(this.dialog(), name);
+    await this.page.waitForSelector("m3e-dialog[open]", { state: "detached" });
+    await this.settle();
+  }
+
+  /** 制作物一覧のフィルターを解除する */
+  async clearWorksFilter() {
+    await this.page.locator(".works__clear").click();
+    await this.settle();
+  }
+
+  /** エディタのアプリバーの戻るで制作物一覧へ戻る */
+  async backToWorksList() {
+    await this.page.locator('m3e-icon-button[aria-label="制作物一覧へ戻る"]').click();
+    await this.page.waitForURL((u) => u.pathname === "/works");
+    await this.page.locator(WORKS_ENTRY).first().waitFor();
+    await this.settle();
+  }
+
   /** PDF の最初のページが描かれるまで待つ */
   pdfReady() {
     return this.page.waitForFunction(
