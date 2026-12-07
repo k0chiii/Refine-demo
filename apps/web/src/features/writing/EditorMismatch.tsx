@@ -23,7 +23,7 @@ const editorIcon: Record<DraftFormat, string> = { document: "edit_document", pos
 const mismatchText: Record<DraftFormat, string> = {
   document:
     "この制作物は SNS 投稿ではないため、投稿エディタでは編集できません。文章エディタで書いてください。",
-  post: "この制作物は SNS 投稿のため、文章エディタでは編集できません。投稿エディタで作ってください。",
+  post: "この制作物は SNS 投稿のため、文章エディタでは編集できません。投稿エディタで作成してください。",
 };
 
 /**

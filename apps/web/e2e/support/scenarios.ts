@@ -79,7 +79,7 @@ export async function submitSnsPost(app: App) {
   const page = app.page;
   await app.signInAs("mock-nogiku-creator");
   const workPath = await app.openWork("公式 Instagram 開催告知");
-  await app.btn("投稿を作る").click();
+  await app.btn("投稿を作成").click();
   await page.waitForSelector(".post-edit .sp-figure, .post-edit");
   await page.locator(".post-edit textarea").first().fill("第100回五月祭のお知らせ。");
   await page.setInputFiles('.post-edit input[type="file"]', [

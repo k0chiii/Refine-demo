@@ -8,7 +8,7 @@ test.describe("SNS 投稿の制作物", { tag: "@core" }, () => {
   }) => {
     await app.signInAs("mock-nogiku-creator");
     await app.openWork(INSTAGRAM);
-    await app.btn("投稿を作る").click();
+    await app.btn("投稿を作成").click();
     await page.waitForSelector(".post-edit");
     await page.locator(".post-edit textarea").first().fill("第100回五月祭を開催します。");
     await page.setInputFiles('.post-edit input[type="file"]', [fixture("poster.png")]);

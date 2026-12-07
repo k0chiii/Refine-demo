@@ -135,7 +135,7 @@ export function ImportWorksDialog({
   const onFile = async (f: File | undefined) => {
     if (!f) return;
     if (f.size > 2_000_000) {
-      toast("2MB までの CSV を選んでください", { kind: "warning" });
+      toast("2 MB までの CSV を選んでください", { kind: "warning" });
       return;
     }
     setFileName(f.name);
@@ -197,7 +197,7 @@ export function ImportWorksDialog({
           区分と媒体は小ジャンルから自動で入ります。人はメールアドレスかユーザー名（一度サインインした人）で書き、複数なら「;」か「,」で区切ります。担当（主管担当）・制作担当は
           1 つ、関係担当は複数を、組織の局・担当を「PR ›
           デザイン担当」のように（局はコードでも）書けます。校了者は 1
-          人です。登録する前に、内容と人の対応をこの表で確かめられます。
+          人です。登録する前に、内容と人の対応をこの表で確認できます。
         </p>
         <div className="row">
           <input
@@ -209,7 +209,7 @@ export function ImportWorksDialog({
           />
           <M3eButton variant="outlined" onClick={() => fileRef.current?.click()}>
             <M3eIcon slot="icon" name="upload_file" />
-            CSV を選ぶ
+            CSV を選択
           </M3eButton>
           <M3eButton variant="text" onClick={downloadWorkCsvTemplate}>
             <M3eIcon slot="icon" name="download" />

@@ -3,7 +3,7 @@ import { submitFirstRevision, submitNextRevision } from "../support/scenarios";
 
 // 旧 screenshots.mjs の 25・25a（版の比較）
 test.describe("版の比較", { tag: "@core" }, () => {
-  test("第2版を開いて「比べる」から第1版を選ぶと、2 つの版が左右に描かれ、やめると戻る", async ({
+  test("第2版を開いて「比較」から第1版を選ぶと、2 つの版が左右に描かれ、終了すると戻る", async ({
     app,
     page,
   }) => {
@@ -23,7 +23,7 @@ test.describe("版の比較", { tag: "@core" }, () => {
       )
       .toBe(true);
 
-    await app.compareWith("比べるのをやめる");
+    await app.compareWith("比較を終了");
     await expect(panes).toHaveCount(0);
   });
 });

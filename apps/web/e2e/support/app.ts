@@ -737,11 +737,11 @@ export class App {
     await this.page.waitForSelector("m3e-dialog[open]", { state: "detached" });
   }
 
-  /** アプリバーの「比べる」から版や操作を選ぶ（広い画面は Menu、compact は Bottom sheet） */
+  /** アプリバーの「比較」から版や操作を選ぶ（広い画面は Menu、compact は Bottom sheet） */
   async compareWith(label: string) {
     const page = this.page;
     const compact = (page.viewportSize()?.width ?? 1440) < 600;
-    await page.locator('.shell__appbar m3e-icon-button[aria-label^="比べる"]').click();
+    await page.locator('.shell__appbar m3e-icon-button[aria-label^="比較"]').click();
     if (compact) await page.waitForSelector("m3e-bottom-sheet.compare-sheet[open]");
     else await page.waitForSelector("#compare-menu m3e-menu-item:visible");
     await this.settle();

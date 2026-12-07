@@ -186,7 +186,7 @@ export function buildPushPayload(input: {
       ...base,
       tag: n.id,
       title: "新しい通知",
-      body: "校正システムを開いて確かめてください",
+      body: "校正システムを開いて確認してください",
       url: "/",
     };
   const tag = pushTagOf(n);

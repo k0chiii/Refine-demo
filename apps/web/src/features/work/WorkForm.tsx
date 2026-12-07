@@ -366,7 +366,7 @@ export function WorkFormFields({
           />
           <TeamSelect
             label="制作担当"
-            hint="1 つ（あとから変えられます）"
+            hint="1 つ（あとから変更できます）"
             value={form.productionTeamIds}
             onChange={setIds("productionTeamIds")}
           />
@@ -485,7 +485,7 @@ export function WorkFormFields({
           </Field>
           <Field
             label="機密区分"
-            hint="通常は委員なら誰でも見られます。非公開・取扱注意は職責・関係者・担当の所属する人と、管理者が閲覧権限を付けた人だけ"
+            hint="通常は委員なら誰でも見られます。非公開・取扱注意は職責・関係者・担当の所属する人と、システム管理者が閲覧権限を付けた人だけ"
           >
             <Select value={form.confidentiality} onChange={set("confidentiality")}>
               <option value="normal">通常</option>

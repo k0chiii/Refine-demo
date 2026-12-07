@@ -415,7 +415,7 @@ export function parseWorkCsv(
     if (productionTeams.length > maxProduction)
       problems.push(
         maxProduction === 1
-          ? "制作担当は 1 つだけ書いてください（あとから変えられます）"
+          ? "制作担当は 1 つだけ書いてください（あとから変更できます）"
           : `制作担当は ${maxProduction} つまでです`,
       );
 

@@ -67,7 +67,7 @@ export function CrossWorkPicker({
   // 最新の版（最後に提出されたもの）を選んだ状態にしておく
   const latestId = revisions[0]?.id ?? null;
   const selected = revisionId && revisions.some((r) => r.id === revisionId) ? revisionId : latestId;
-  const title = workId ? (picked?.work.title ?? "…") : "別の制作物と比べる";
+  const title = workId ? (picked?.work.title ?? "…") : "別の制作物と比較";
 
   return (
     <M3eDialog
@@ -89,7 +89,7 @@ export function CrossWorkPicker({
               <input
                 slot="input"
                 placeholder="制作物を探す"
-                aria-label="比べる制作物を探す"
+                aria-label="比較する制作物を探す"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
               />
@@ -101,10 +101,10 @@ export function CrossWorkPicker({
               <Loading size="small" label="制作物を読み込んでいます" />
             ) : candidates.length === 0 ? (
               <p className="muted small cross-picker__empty">
-                {text ? `「${text}」に合う制作物はありません` : "比べられる制作物はありません"}
+                {text ? `「${text}」に合う制作物はありません` : "比較できる制作物はありません"}
               </p>
             ) : (
-              <M3eActionList className="list cross-picker__list" aria-label="比べる制作物">
+              <M3eActionList className="list cross-picker__list" aria-label="比較する制作物">
                 {candidates.map((w) => (
                   <M3eListAction
                     key={w.id}
@@ -136,14 +136,14 @@ export function CrossWorkPicker({
         ) : (
           <>
             <p className="small muted cross-picker__hint">
-              比べる版を選びます（最新の版が選ばれています）
+              比較する版を選びます（最新の版が選ばれています）
             </p>
             {picked === undefined ? (
               <Loading size="small" label="版を読み込んでいます" />
             ) : revisions.length === 0 ? (
               <p className="muted small cross-picker__empty">この制作物にはまだ版がありません</p>
             ) : (
-              <M3eActionList className="list cross-picker__list" aria-label="比べる版">
+              <M3eActionList className="list cross-picker__list" aria-label="比較する版">
                 {revisions.map((r, i) => {
                   const on = r.id === selected;
                   return (
@@ -196,7 +196,7 @@ export function CrossWorkPicker({
               }}
             >
               <M3eIcon slot="icon" name="compare" />
-              比べる
+              比較
             </M3eButton>
           </>
         )}

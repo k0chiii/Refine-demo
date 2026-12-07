@@ -156,7 +156,7 @@ export function PdfViewer({
     if (stageRef.current) stageRef.current.scrollTop = 0;
     const fail = () => {
       if (cancelled) return;
-      setError("PDF を読み込めませんでした。ファイルが壊れていないか確かめてください。");
+      setError("PDF を読み込めませんでした。ファイルが壊れていないか確認してください。");
       notifyReady();
     };
     void (async () => {

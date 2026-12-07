@@ -155,7 +155,7 @@ export function AvatarPickerDialog({
       closeLabel="閉じる"
       className="dialog--full avatar-picker"
     >
-      <span slot="header">アバターを変える</span>
+      <span slot="header">アバターを変更</span>
       <div className="dialog-body avatar-picker__body">
         {!hm || !draft ? (
           <Loading label="アバターの部品を読み込んでいます" className="avatar-picker__loading" />
@@ -187,7 +187,7 @@ export function AvatarPickerDialog({
               </div>
             </div>
             <PaneTabs<Tab>
-              label="変える部位"
+              label="変更する部位"
               value={tab}
               onChange={setTab}
               items={[...AVATAR_SLOTS, { id: "colors", label: "色" }]}

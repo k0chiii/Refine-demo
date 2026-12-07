@@ -199,7 +199,7 @@ function externalRecord({
 }: MainEnv): ReactNode {
   return viewerProps.canComment ? (
     <div className="external external--record">
-      <Field label="外部での議論の結果" hint="外部で話した結論は合意事項としてコメントに残ります">
+      <Field label="外部での議論の結果" hint="外部で議論した結論は合意事項としてコメントに残ります">
         <TextArea value={externalNote} onChange={(e) => setExternalNote(e.target.value)} />
       </Field>
       <div className="row">
@@ -468,7 +468,7 @@ export const viewers: Record<ViewerKind, ViewerSpec> = {
         ? textRangeAnchor(artifactId, text.body, draft.range.start, draft.range.end)
         : undefined,
     compare: ({ artifact, scale, cmp }) => {
-      if (!cmp.otherText) return <Loading label="比べる版の文章を読み込んでいます" />;
+      if (!cmp.otherText) return <Loading label="比較する版の文章を読み込んでいます" />;
       return cmp.otherText.html !== undefined ? (
         <RichTextViewer
           html={cmp.otherText.html}
@@ -559,7 +559,7 @@ export const viewers: Record<ViewerKind, ViewerSpec> = {
         <ImageViewer
           url={blob.url}
           artifactId={artifact.id}
-          alt={`${label ?? "比べる版"}の添付「${artifact.fileName}」`}
+          alt={`${label ?? "比較する版"}の添付「${artifact.fileName}」`}
           {...readOnly()}
           draft={null}
           onDraft={() => undefined}
@@ -605,7 +605,7 @@ export const viewers: Record<ViewerKind, ViewerSpec> = {
         <VideoViewer
           url={blob.url}
           artifactId={artifact.id}
-          label={`${label ?? "比べる版"}の添付「${artifact.fileName}」`}
+          label={`${label ?? "比較する版"}の添付「${artifact.fileName}」`}
           {...readOnly()}
           draft={null}
           onDraft={() => undefined}

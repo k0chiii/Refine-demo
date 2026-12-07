@@ -887,7 +887,7 @@ export async function carryForwardThread(
   const context = { actorId: principal.userId, thread: source };
   await notifyEvent(ctx, { type: "comment_carried" }, context, {
     kind: "comment_posted",
-    title: "コメントが次の版へ持ち越されました",
+    title: "コメントが次版へ持ち越されました",
     body: `${about(work.title, revisionLabel(target), who)}: ${excerpt(threadText(source))}`,
     preview: threadText(source),
     workId: work.id,

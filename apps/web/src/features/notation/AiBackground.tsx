@@ -54,7 +54,7 @@ export function AiBackground({ workId, getText }: { workId: string; getText: () 
         <div role="status">
           AI が確認しています{" "}
           <M3eButton variant="text" disabled={stop.pending} onClick={() => void stop.run()}>
-            中止
+            キャンセル
           </M3eButton>
         </div>
       ) : null}

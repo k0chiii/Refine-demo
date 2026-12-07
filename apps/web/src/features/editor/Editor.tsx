@@ -647,7 +647,7 @@ export function Editor({
     if (!other || !otherArtifact) return <div className="empty">比較する添付がありません</div>;
     const viewer = viewers[viewerKindOf(otherArtifact)];
     if (!(viewer.streams ? otherBlob.download : otherBlob.blob))
-      return <Loading label="比べる版のファイルを取得しています" caption />;
+      return <Loading label="比較する版のファイルを取得しています" caption />;
     if (!viewer.compare) return cannotCompare();
     return viewer.compare({
       artifact: otherArtifact,
@@ -717,7 +717,7 @@ export function Editor({
                 位置なしでコメント
               </M3eButton>
             ) : null}
-            <M3eFilterChipSet aria-label="コメントの絞り込み">
+            <M3eFilterChipSet aria-label="コメントのフィルター">
               {botCount > 0 ? (
                 <>
                   <M3eFilterChip
@@ -804,7 +804,7 @@ export function Editor({
   );
   const drawerTabs = (current: Drawer | null, onPick: (d: Drawer) => void) => (
     <PaneTabs
-      label="引き出し"
+      label="サイドパネル"
       stretch
       value={current ?? "comments"}
       onChange={onPick}
@@ -910,13 +910,13 @@ export function Editor({
         <AppBarSlot slot="subtitle">
           {revision && work && !initial ? (
             <>
-              {revision.label} ·{" "}
+              {revision.label}・
               {open
-                ? `受付中 · ${remaining(revision.deadlineAt, now)}`
+                ? `受付中・${remaining(revision.deadlineAt, now)}`
                 : revision.reviewClosedReason
                   ? `受付終了（${closedReasonLabel[revision.reviewClosedReason]}）`
                   : reviewStateLabel[revision.reviewState]}
-              {work.finalRevisionId === revision.id ? " · 校了版" : ""}
+              {work.finalRevisionId === revision.id ? "・校了版" : ""}
             </>
           ) : (
             "\u00A0"
@@ -1152,7 +1152,7 @@ export function Editor({
                     cmp.kind === "document" ||
                     (cmp.kind === "image" && !swipe)) ? (
                     <M3eIconButton
-                      aria-label={cmp.syncOn ? "スクロール同期をやめる" : "スクロールを同期する"}
+                      aria-label={cmp.syncOn ? "スクロール同期を解除" : "スクロールを同期する"}
                       toggle
                       selected={cmp.syncOn}
                       onClick={() => cmp.setSyncOn(!cmp.syncOn)}
@@ -1217,7 +1217,7 @@ export function Editor({
                 className="ws__toolbar"
                 shape="rounded"
                 elevated
-                aria-label="引き出しの操作"
+                aria-label="サイドパネルの操作"
               >
                 <div className="ws__toolbar-items">{sheetButtons}</div>
               </M3eToolbar>
@@ -1313,7 +1313,7 @@ export function Editor({
                 className={`ws__side-toolbar ${desktopDrawer ? "ws__side-toolbar--hidden" : ""}`}
                 shape="rounded"
                 elevated
-                aria-label="引き出しの操作"
+                aria-label="サイドパネルの操作"
               >
                 <M3eIconButton
                   aria-label={`コメント（${openCount}）`}
@@ -1355,7 +1355,7 @@ export function Editor({
             </div>
           ) : null}
           {desktopDrawer ? (
-            <aside className="drawer" aria-label="引き出し">
+            <aside className="drawer" aria-label="サイドパネル">
               {drawerTabs(drawer, (d) => openDrawer(d))}
               <div className="drawer__body">{drawerBody(drawer)}</div>
             </aside>
@@ -1366,7 +1366,7 @@ export function Editor({
             ref={attachSheet as never}
             handle
             hideable
-            handleLabel="引き出し"
+            handleLabel="サイドパネル"
             className="ws__sheet"
           >
             <div className="drawer drawer--sheet">
@@ -1431,7 +1431,7 @@ function CompareStatus({
   otherWork: string | null;
 }) {
   const parts: string[] = [];
-  if (otherWork !== null) parts.push(`別の制作物「${otherWork}」の版と比べています`);
+  if (otherWork !== null) parts.push(`別の制作物「${otherWork}」の版と比較しています`);
   if (cmp.kind === "pdf") {
     if (cmp.pdf.status === "analyzing") parts.push("ページの対応を解析中…");
     else if (cmp.pdf.status === "error")

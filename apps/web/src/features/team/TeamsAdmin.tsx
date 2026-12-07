@@ -212,7 +212,7 @@ export function TeamsAdmin() {
       {teams === undefined ? (
         <Loading label="担当を読み込んでいます" />
       ) : bureaus.length === 0 ? (
-        <div className="empty">まだ局がありません。「局を追加」か CSV で作れます</div>
+        <div className="empty">まだ局がありません。「局を追加」か CSV で作成できます</div>
       ) : (
         // 局ごとに 1 つのリスト（区切り線はリストの外。list の子に separator は置けない）
         bureaus.map((b, i) => (
@@ -415,7 +415,7 @@ function ImportTeamsDialog({
   const onFile = async (f: File | undefined) => {
     if (!f) return;
     if (f.size > 500_000) {
-      toast("500KB までの CSV を選んでください", { kind: "warning" });
+      toast("500 KB までの CSV を選んでください", { kind: "warning" });
       return;
     }
     setFileName(f.name);
@@ -452,7 +452,7 @@ function ImportTeamsDialog({
         <p className="small muted">
           列は委員会の担当 DB
           の項目名と同じ（局・担当名・付番・絵文字・ユーザ）。局は名前かコード（PR・JIM など）で 1
-          つ書き、担当を空にすると局だけを作ります。既にある局・担当は作りません。
+          つ書き、担当を空にすると局だけを作成します。既にある局・担当は作成しません。
         </p>
         <div className="row">
           <input
@@ -464,7 +464,7 @@ function ImportTeamsDialog({
           />
           <M3eButton variant="outlined" onClick={() => fileRef.current?.click()}>
             <M3eIcon slot="icon" name="upload_file" />
-            CSV を選ぶ
+            CSV を選択
           </M3eButton>
           {fileName ? <span className="small">{fileName}</span> : null}
         </div>
@@ -486,10 +486,10 @@ function ImportTeamsDialog({
               </div>
             ) : null}
             <p>
-              新しく作る: {plan.create.length} 件・既にある: {plan.existing} 件
+              新規作成: {plan.create.length} 件・既にある: {plan.existing} 件
             </p>
             {plan.create.length ? (
-              <M3eList className="list" aria-label="新しく作る局と担当">
+              <M3eList className="list" aria-label="新規作成する局と担当">
                 {plan.create.map((c, i) => (
                   <M3eListItem key={i} className="list__item">
                     <M3eIcon slot="leading" name={c.team ? "groups" : "corporate_fare"} />

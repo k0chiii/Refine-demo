@@ -526,7 +526,7 @@ function WriteSurface({
     ) : null;
   const panelTabs = (current: Panel | null, onPick: (p: Panel) => void) => (
     <PaneTabs
-      label="補助ペイン"
+      label="サイドパネル"
       value={current ?? "outline"}
       onChange={onPick}
       items={panels.map((p) => ({
@@ -630,7 +630,7 @@ function WriteSurface({
               className="ws__side-toolbar write__side"
               shape="rounded"
               elevated
-              aria-label="補助ペイン"
+              aria-label="サイドパネル"
             >
               {panels.map((p) => (
                 <span key={p.id} className="write__side-item">
@@ -689,7 +689,7 @@ function WriteSurface({
           </div>
         ) : null}
         {desktopPanel ? (
-          <aside className="drawer" aria-label="補助ペイン">
+          <aside className="drawer" aria-label="サイドパネル">
             {panelTabs(panel, (p) => setPanel(p))}
             <div className="drawer__body">{panelBody(panel)}</div>
           </aside>
@@ -701,7 +701,7 @@ function WriteSurface({
           modal
           hideable
           handle
-          handleLabel="補助ペイン"
+          handleLabel="サイドパネル"
           className="write__sheet"
           onClosed={() => setPanel(null)}
         >
