@@ -136,6 +136,17 @@ export interface MainEnv {
   doRecordExternal: { run: () => Promise<unknown>; pending: boolean };
 }
 
+/** 版の比較の左の枠（比べる相手の版。コメントは付けない） */
+export interface CompareEnv {
+  artifact: EditorArtifact;
+  blob: ReturnType<typeof useArtifactBlob>;
+  /** 比べる相手の見出し（別の制作物なら「題名・版」） */
+  label: string | null;
+  scale: number;
+  rotation: 0;
+  cmp: ReturnType<typeof useCompareSession>;
+}
+
 interface ViewerSpec {
   /** 添付の実体を取得して出すか（取得の失敗と待ちは Editor がまとめて出す） */
   file: boolean;
@@ -144,6 +155,20 @@ interface ViewerSpec {
   /** ツールバーで拡大・縮小できるか */
   zooms: boolean;
   main: (env: MainEnv) => ReactNode;
+  /** 版の比較の左の枠。無ければ比較できない */
+  compare?: (env: CompareEnv) => ReactNode;
+}
+
+/** 比較の左の枠は読むだけ（コメントの印も投稿欄も出さない） */
+const readOnly = () => ({
+  threads: [],
+  activeThreadId: null,
+  onSelectThread: () => undefined,
+  canComment: false,
+});
+
+export function cannotCompare(): ReactNode {
+  return <div className="empty">この形式は比較できません</div>;
 }
 
 /** 外部での議論の結果の記録（F-10 / CM-04）。ライブ表示・Figma の埋め込みでも下に残す */
@@ -390,8 +415,51 @@ export const viewers: Record<ViewerKind, ViewerSpec> = {
         />
       );
     },
+    compare: ({ artifact, blob, scale, rotation, cmp }) => (
+      <PdfViewer
+        download={blob.download}
+        artifactId={artifact.id}
+        {...readOnly()}
+        draft={null}
+        onDraft={() => undefined}
+        page={1}
+        scale={scale}
+        rotation={rotation}
+        renderInPage={(vp, n) => cmp.pageOverlay("left", vp, n)}
+        {...cmp.pdfProps("left")}
+      />
+    ),
   },
-  document: { file: true, streams: false, zooms: true, main: documentMain },
+  document: {
+    file: true,
+    streams: false,
+    zooms: true,
+    main: documentMain,
+    compare: ({ artifact, scale, cmp }) => {
+      if (!cmp.otherText) return <Loading label="比べる版の文章を読み込んでいます" />;
+      return cmp.otherText.html !== undefined ? (
+        <RichTextViewer
+          html={cmp.otherText.html}
+          scale={scale}
+          artifactId={artifact.id}
+          {...readOnly()}
+          draft={null}
+          onDraft={() => undefined}
+          {...cmp.textProps("left")}
+        />
+      ) : (
+        <TextViewer
+          text={cmp.otherText.body}
+          scale={scale}
+          artifactId={artifact.id}
+          {...readOnly()}
+          draft={null}
+          onDraft={() => undefined}
+          {...cmp.textProps("left")}
+        />
+      );
+    },
+  },
   image: {
     file: true,
     streams: false,
@@ -449,6 +517,21 @@ export const viewers: Record<ViewerKind, ViewerSpec> = {
         </div>
       );
     },
+    compare: ({ artifact, blob, label, scale, cmp }) =>
+      blob.url ? (
+        <ImageViewer
+          url={blob.url}
+          artifactId={artifact.id}
+          alt={`${label ?? "比べる版"}の添付「${artifact.fileName}」`}
+          {...readOnly()}
+          draft={null}
+          onDraft={() => undefined}
+          scale={scale}
+          {...cmp.imageProps("left")}
+        />
+      ) : (
+        cannotCompare()
+      ),
   },
   video: {
     file: true,
@@ -476,6 +559,19 @@ export const viewers: Record<ViewerKind, ViewerSpec> = {
         />
       );
     },
+    compare: ({ artifact, blob, label }) =>
+      blob.url ? (
+        <VideoViewer
+          url={blob.url}
+          artifactId={artifact.id}
+          label={`${label ?? "比べる版"}の添付「${artifact.fileName}」`}
+          {...readOnly()}
+          draft={null}
+          onDraft={() => undefined}
+        />
+      ) : (
+        cannotCompare()
+      ),
   },
   download: {
     file: true,

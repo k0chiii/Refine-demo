@@ -37,20 +37,12 @@ import {
 import { AlignedGutter, type GutterItem } from "@/features/annotation/AlignedGutter";
 import type { OverlayThread } from "@/features/annotation/AnchorOverlay";
 import { anchorPage } from "@/features/annotation/anchorPage";
-import { ImageViewer } from "@/features/annotation/ImageViewer";
 // 大きなビューア（PDF.js・TipTap・動画・ライブ表示・Figma）はその添付を開くまで読み込まない
-import {
-  PdfViewer,
-  preloadViewers,
-  RichTextViewer,
-  VideoViewer,
-  ViewerLoading,
-} from "@/features/annotation/lazyViewers";
-import { TextViewer } from "@/features/annotation/TextViewer";
+import { preloadViewers, ViewerLoading } from "@/features/annotation/lazyViewers";
 import { useArtifactBlob } from "@/features/annotation/useArtifactBlob";
 import { mayPersist } from "@/lib/fileCachePolicy";
 import { defaultArtifactId } from "./defaultArtifact";
-import { viewerKindOf, viewers, type Draft } from "./viewers";
+import { cannotCompare, viewerKindOf, viewers, type Draft } from "./viewers";
 import { authoringFor } from "@/features/writing/authoring";
 import { documentView } from "@/features/writing/documentView";
 import { CommentBody } from "@/features/review/CommentBody";
@@ -1140,78 +1132,18 @@ export function Editor({
   const renderOther = (): ReactNode => {
     if (!compareWith) return null;
     if (!other || !otherArtifact) return <div className="empty">比較する添付がありません</div>;
-    if (!(otherArtifact.type === "pdf" ? otherBlob.download : otherBlob.blob))
+    const viewer = viewers[viewerKindOf(otherArtifact)];
+    if (!(viewer.streams ? otherBlob.download : otherBlob.blob))
       return <Loading label="比べる版のファイルを取得しています" caption />;
-    const none = {
-      threads: [],
-      activeThreadId: null,
-      onSelectThread: () => undefined,
-      canComment: false,
-    };
-    if (otherArtifact.type === "pdf")
-      return (
-        <PdfViewer
-          download={otherBlob.download}
-          artifactId={otherArtifact.id}
-          {...none}
-          draft={null}
-          onDraft={() => undefined}
-          page={1}
-          scale={scale}
-          rotation={rotation}
-          renderInPage={(vp, n) => cmp.pageOverlay("left", vp, n)}
-          {...cmp.pdfProps("left")}
-        />
-      );
-    if (otherArtifact.type === "document") {
-      if (!cmp.otherText) return <Loading label="比べる版の文章を読み込んでいます" />;
-      return cmp.otherText.html !== undefined ? (
-        <RichTextViewer
-          html={cmp.otherText.html}
-          scale={scale}
-          artifactId={otherArtifact.id}
-          {...none}
-          draft={null}
-          onDraft={() => undefined}
-          {...cmp.textProps("left")}
-        />
-      ) : (
-        <TextViewer
-          text={cmp.otherText.body}
-          scale={scale}
-          artifactId={otherArtifact.id}
-          {...none}
-          draft={null}
-          onDraft={() => undefined}
-          {...cmp.textProps("left")}
-        />
-      );
-    }
-    if (otherArtifact.type === "image" && otherBlob.url)
-      return (
-        <ImageViewer
-          url={otherBlob.url}
-          artifactId={otherArtifact.id}
-          alt={`${otherLabel ?? "比べる版"}の添付「${otherArtifact.fileName}」`}
-          {...none}
-          draft={null}
-          onDraft={() => undefined}
-          scale={scale}
-          {...cmp.imageProps("left")}
-        />
-      );
-    if (otherArtifact.type === "video" && otherBlob.url)
-      return (
-        <VideoViewer
-          url={otherBlob.url}
-          artifactId={otherArtifact.id}
-          label={`${otherLabel ?? "比べる版"}の添付「${otherArtifact.fileName}」`}
-          {...none}
-          draft={null}
-          onDraft={() => undefined}
-        />
-      );
-    return <div className="empty">この形式は比較できません</div>;
+    if (!viewer.compare) return cannotCompare();
+    return viewer.compare({
+      artifact: otherArtifact,
+      blob: otherBlob,
+      label: otherLabel,
+      scale,
+      rotation,
+      cmp,
+    });
   };
 
   // 紙面の読み込みをひとつにまとめる（利用者指示 2026-10-17。docs/UI_M3E.md §65）: 版・ファイル・ビューアの読み込みと最初の 1 枚を
