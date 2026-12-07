@@ -8,7 +8,15 @@ import {
   remindUpcomingDeadlinesBatch,
   revisionCapabilities,
 } from "@mf100/application";
-import { DomainError, isAccepting, presentThread, revisionLabel } from "@mf100/domain";
+import {
+  canConfirmCarriedAnchor,
+  DomainError,
+  isAccepting,
+  isAllowed,
+  presentNature,
+  presentThread,
+  revisionLabel,
+} from "@mf100/domain";
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import { internalMutation, mutation, query } from "./_generated/server";
@@ -45,9 +53,26 @@ export const get = query({
       const artifacts = await app.artifacts.listByRevision(revision.id);
       // 削除されたコメントは出さない（listByRevision は削除済みを含めない。deletedKeepsReplies の古い行も同じ）
       const stored = await app.threads.listByRevision(revision.id);
-      const threads = stored.map((t) =>
-        presentThread(t, principal.userId, work.lifecycle, principal),
-      );
+      // 性質（指摘・相談・メッセージ）と、スレッドごとの操作（採否・性質の変更）。画面は権限を推測せずこれに従う
+      const mayDecide = isAllowed("comment.decide", authz);
+      const mayPost = isAllowed("comment.post", authz);
+      const threads = stored.map((t) => {
+        const view = presentThread(t, principal.userId, work.lifecycle, principal);
+        const who = { isAuthor: t.authorId === principal.userId && mayPost, canDecide: mayDecide };
+        const n = presentNature(t, who, work.lifecycle);
+        return {
+          ...view,
+          nature: n.nature,
+          natureSource: n.natureSource,
+          reasonRequired: n.reasonRequired,
+          can: {
+            ...view.can,
+            decide: n.canDecide,
+            changeNature: n.canChangeNature,
+            confirmAnchor: canConfirmCarriedAnchor(t, who, work.lifecycle),
+          },
+        };
+      });
       // 返信の件数・参加者・最後の動きと、自分にとっての未読（スレッドごと）
       const activity = await presentThreadActivity(app, principal, stored);
       const assignments = await app.assignments.listByRevision(revision.id);

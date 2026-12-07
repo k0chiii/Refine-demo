@@ -18,6 +18,7 @@ import type * as auth from "../auth.js";
 import type * as checks from "../checks.js";
 import type * as collaboration from "../collaboration.js";
 import type * as commentFiles from "../commentFiles.js";
+import type * as commentNature from "../commentNature.js";
 import type * as comments from "../comments.js";
 import type * as comparisons from "../comparisons.js";
 import type * as crons from "../crons.js";
@@ -90,6 +91,7 @@ declare const fullApi: ApiFromModules<{
   checks: typeof checks;
   collaboration: typeof collaboration;
   commentFiles: typeof commentFiles;
+  commentNature: typeof commentNature;
   comments: typeof comments;
   comparisons: typeof comparisons;
   crons: typeof crons;

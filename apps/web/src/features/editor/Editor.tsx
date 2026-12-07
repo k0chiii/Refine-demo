@@ -6,6 +6,7 @@ import {
   isFigmaUrl,
   isReviewableArtifact,
   isWebLiveArtifact,
+  countThreads,
   formatVideoSpan,
   POST_MANIFEST_NAME,
   toViewportRect,
@@ -29,7 +30,7 @@ import { authoringFor } from "@/features/writing/authoring";
 import { CommentBody } from "@/features/review/CommentBody";
 import { StoredComposePopover } from "@/features/review/ComposePopover";
 import { MentionProvider } from "@/features/review/mentions";
-import { ThreadCard, isClosed, type Thread } from "@/features/review/ThreadCard";
+import { ThreadCard, type Thread } from "@/features/review/ThreadCard";
 import { ThreadPanel } from "@/features/review/ThreadPanel";
 import { SubmitDialog } from "@/features/upload/SubmitDialog";
 import { WorkPresence } from "@/features/presence/WorkPresence";
@@ -340,9 +341,8 @@ export function Editor({
   const openAuthoring = () => void navigate({ to: authoring.to, params: { workId } });
   const revision = data?.revision ?? null;
   const can = data?.can ?? null;
-  const resolvedCount = allThreads.filter(isClosed).length;
-  const botCount = allThreads.filter((t) => t.origin && !isClosed(t)).length;
-  const openCount = allThreads.length - resolvedCount;
+  // 件数はサーバーと同じ数え方（メッセージは未解決の件数に入れない。comment/threadCounts.ts）
+  const { resolved: resolvedCount, bot: botCount, open: openCount } = countThreads(allThreads);
   const overlayThreads: OverlayThread[] = marksHidden
     ? []
     : threads

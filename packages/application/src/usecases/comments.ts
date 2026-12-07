@@ -6,17 +6,20 @@ import {
   COMMENT_UNREAD_TRACKED_SINCE,
   type CommentBodyFormat,
   type CommentFileView,
+  type CommentNaturePolicy,
   type CommentThread,
   type DecisionAction,
   decideThread as decideThreadDomain,
   deriveThreadActivity,
   DomainError,
+  initialNature,
   initialThreadActivity,
   isAccepting,
   isThreadUnread,
   type LatestReply,
   latestReplies,
   memberTeamIds,
+  natureWithReplies,
   notificationRecipients,
   plainTextOf,
   type Principal,
@@ -54,6 +57,9 @@ import {
   assertCanReactToComment,
   assertThreadNotDeleted,
   assertCanDeleteReply,
+  confirmCarriedAnchor,
+  isAllowed,
+  planReplyEdit,
   planThreadDeletion,
   editThreadBody,
   isCarryCandidate,
@@ -95,6 +101,8 @@ export interface PostCommentInput {
   mentions?: string[];
   /** 添付（prepareCommentFiles で準備し、Hono で検証済みになった自分の添付。上限 10。本文が空でも添付があれば投稿できる） */
   fileIds?: string[];
+  /** 性質を決める段の設定（省略で既定）。書く人は性質を選ばない（comment/nature.ts） */
+  naturePolicy?: CommentNaturePolicy;
 }
 
 /** 本文の無いコメント・返信（添付だけ）の通知や一覧に出す代わりの文 */
@@ -110,6 +118,8 @@ export async function postComment(
   ctx: AppContext,
   principal: Principal,
   input: PostCommentInput,
+  /** onCreated: スレッドを作ったときだけ呼ぶ（同じ requestId の再送では呼ばない） */
+  options: { onCreated?: (thread: CommentThread) => Promise<void> } = {},
 ): Promise<CommentThread> {
   const revision = await ctx.revisions.findById(input.revisionId);
   if (!revision) throw new DomainError("forbidden", { revisionId: input.revisionId });
@@ -178,6 +188,8 @@ export async function postComment(
       if (mentions.length) data.mentions = mentions;
       if (checked.groupIds.length) data.mentionGroupIds = checked.groupIds;
       if (attach.ids.length) data.fileIds = attach.ids;
+      // 性質は保存する本文・添付・メンションだけから決める（種別は見ない）
+      Object.assign(data, initialNature(data, input.naturePolicy));
       const thread = await ctx.threads.insert(data);
       await attachCommentFiles(ctx, attach.files, { threadId: thread.id, revisionId: revision.id });
       await ctx.threads.appendEvent({
@@ -207,6 +219,7 @@ export async function postComment(
         revisionId: revision.id,
         threadId: thread.id,
       });
+      await options.onCreated?.(thread);
       return thread;
     },
   );
@@ -272,7 +285,13 @@ export async function replyToThread(
   });
   // 返信の件数・参加者・最後の動きを進める。返信した本人は、自分の返信でスレッドを未読にしない
   const events = await ctx.threads.listEvents(thread.id);
-  await ctx.threads.update(withThreadActivity(thread, deriveThreadActivity(thread, events)));
+  // 自動で決めた性質は、あいさつ・お礼だけでない返信が付けば指摘に戻す（返信の依頼を隠さない）
+  await ctx.threads.update(
+    natureWithReplies(
+      withThreadActivity(thread, deriveThreadActivity(thread, events)),
+      latestReplies(events, Infinity),
+    ),
+  );
   await ctx.threads.markRead(principal.userId, thread.id, now);
   const at = { workId: work.id, revisionId: revision.id, threadId: thread.id };
   await notifyMentions(ctx, principal.userId, mentions, work.title, revisionLabel(revision), {
@@ -594,7 +613,11 @@ export async function editThread(
   if (work.lifecycle === "finalized")
     throw new DomainError("work_already_finalized", { workId: work.id });
   assertThreadNotDeleted(thread);
-  const next = editThreadBody(thread, principal.userId, input.body, input.bodyFormat);
+  // 訂正した本文で決め直した性質も、返信の依頼があれば指摘のまま
+  const next = natureWithReplies(
+    editThreadBody(thread, principal.userId, input.body, input.bodyFormat),
+    latestReplies(await ctx.threads.listEvents(thread.id), Infinity),
+  );
   await ctx.threads.update(next);
   await ctx.threads.appendEvent({
     threadId: thread.id,
@@ -731,13 +754,7 @@ export async function deleteReply(
     createdAt: now,
   });
   await releaseCommentFiles(ctx, thread.id, { eventIds: [input.replyEventId] });
-  // 返信の件数・参加者・最後の動きを、残った返信から数え直す
-  await ctx.threads.update(
-    withThreadActivity(
-      thread,
-      deriveThreadActivity(thread, await ctx.threads.listEvents(thread.id)),
-    ),
-  );
+  await syncThreadWithReplies(ctx, thread);
   const replyAuthor = replyEntries(events).find((r) => r.id === input.replyEventId)!.actorId;
   await recordAdminDeletion(ctx, principal, {
     entityType: "commentReply",
@@ -749,6 +766,53 @@ export async function deleteReply(
     lifecycle: work.lifecycle,
     at: now,
   });
+}
+
+/**
+ * 返信の訂正（§5.2-9。コメントの訂正と同じく返信した本人だけ・校了前）。訂正後の本文を reply_edited として追記し、
+ * 返信の元の本文は残す。知らせない（コメントの訂正と同じ）。添付・メンションは変えない
+ */
+export async function editReply(
+  ctx: AppContext,
+  principal: Principal,
+  input: { threadId: string; replyEventId: string; body: string; bodyFormat?: string },
+): Promise<void> {
+  const thread = await ctx.threads.findById(input.threadId);
+  if (!thread) throw new DomainError("forbidden", { threadId: input.threadId });
+  const revision = await ctx.revisions.findById(thread.revisionId);
+  if (!revision) throw new DomainError("forbidden", { threadId: input.threadId });
+  const { work } = await loadAuthorizedWork(ctx, principal, revision.workId, "comment.reply");
+  assertThreadNotDeleted(thread);
+  const edit = planReplyEdit(
+    await ctx.threads.listEvents(thread.id),
+    input.replyEventId,
+    principal.userId,
+    work.lifecycle,
+    input.body,
+    input.bodyFormat,
+  );
+  await ctx.threads.appendEvent({
+    threadId: thread.id,
+    eventType: "reply_edited",
+    actorId: principal.userId,
+    payload: edit,
+    createdAt: ctx.clock.now(),
+  });
+  await syncThreadWithReplies(ctx, thread);
+}
+
+/**
+ * 返信を直した・消した後: 返信の件数・参加者・最後の動きを今の返信から数え直し、
+ * 自動で決めた性質を今の返信で見直す（返信したときと同じ。指摘の側へ戻すだけで、メッセージには戻さない）
+ */
+async function syncThreadWithReplies(ctx: AppContext, thread: CommentThread): Promise<void> {
+  const events = await ctx.threads.listEvents(thread.id);
+  await ctx.threads.update(
+    natureWithReplies(
+      withThreadActivity(thread, deriveThreadActivity(thread, events)),
+      latestReplies(events, Infinity),
+    ),
+  );
 }
 
 /** 次版へ持ち越す候補（前版の未解決コメント）。対象版より前に提出され、受付中でない版のもの。 */
@@ -787,8 +851,22 @@ export async function carryForwardThread(
   if (!isAccepting(target))
     throw new DomainError("comment_carry_target_not_accepting", { targetRevisionId: target.id });
   assertThreadNotDeleted(source);
+  // 一覧（listCarryCandidates）に出るものだけ。メッセージ・決着した相談は ID を指定しても持ち越さない
+  if (!source.carriedToThreadId && !isCarryCandidate(source))
+    throw new DomainError("comment_not_carry_candidate", { threadId: source.id });
   const now = ctx.clock.now();
-  const plan = planCarryForward(source, target.id, now);
+  // 位置のあるコメントは、次版に同じ位置を置けるかを前版・次版の添付で決める（carryAnchor）
+  const plan = planCarryForward(
+    source,
+    target.id,
+    now,
+    source.anchor
+      ? {
+          from: await ctx.artifacts.listByRevision(source.revisionId),
+          to: await ctx.artifacts.listByRevision(target.id),
+        }
+      : undefined,
+  );
   const created = await ctx.threads.insert(plan.target);
   await ctx.threads.update({ ...plan.sourceAfter, carriedToThreadId: created.id });
   await ctx.threads.appendEvent({
@@ -817,6 +895,33 @@ export async function carryForwardThread(
     threadId: created.id,
   });
   return created;
+}
+
+/**
+ * 持ち越した位置を確かめた（「位置を確認」。前版の位置の印を外すだけ）。投稿者本人と採否判断者（comment.decide）だけ、校了前。
+ * 印が無ければ何もしない
+ */
+export async function confirmThreadAnchor(
+  ctx: AppContext,
+  principal: Principal,
+  input: { threadId: string },
+): Promise<CommentThread> {
+  const thread = await ctx.threads.findById(input.threadId);
+  if (!thread) throw new DomainError("forbidden", { threadId: input.threadId });
+  const revision = await ctx.revisions.findById(thread.revisionId);
+  if (!revision) throw new DomainError("forbidden", { threadId: input.threadId });
+  const { work, grants } = await loadAuthorizedWork(ctx, principal, revision.workId, "work.view");
+  const authz = { work, grants, principal };
+  const next = confirmCarriedAnchor(
+    thread,
+    {
+      isAuthor: thread.authorId === principal.userId && isAllowed("comment.post", authz),
+      canDecide: isAllowed("comment.decide", authz),
+    },
+    work.lifecycle,
+  );
+  if (thread.anchorCarried) await ctx.threads.update(next);
+  return next;
 }
 
 /**

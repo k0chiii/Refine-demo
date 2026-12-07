@@ -1,9 +1,11 @@
 import {
   assignThread,
   carryForwardThread,
+  confirmThreadAnchor,
   decideThread,
   deleteReply,
   deleteThread,
+  editReply as editReplyUseCase,
   editThread,
   listCarryCandidates,
   listCommentFileViews,
@@ -21,6 +23,7 @@ import { DomainError, groupMentionToken, projectThreadEvents, revisionLabel } fr
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import { mutation, query } from "./_generated/server";
+import { scheduleNatureClassification } from "./commentNature.ts";
 import { createAppContext, createReadContext } from "./lib/adapters.ts";
 import { runUseCase } from "./lib/errors.ts";
 import { requireUser } from "./lib/principal.ts";
@@ -49,7 +52,10 @@ export const post = mutation({
   handler: async (ctx, args) => {
     const { principal } = await requireUser(ctx);
     return runUseCase(async () => {
-      const thread = await postComment(createAppContext(ctx), principal, args);
+      // 性質は規則で決まらなければ、設定していれば AI に判定させる（既定は無効）。同じ requestId の再送では予約しない
+      const thread = await postComment(createAppContext(ctx), principal, args, {
+        onCreated: (created) => scheduleNatureClassification(ctx, created),
+      });
       return thread.id;
     });
   },
@@ -220,6 +226,23 @@ export const removeReply = mutation({
   },
 });
 
+/** 自分の返信の訂正。元の本文は履歴に残る。replyEventId は events の返信の id。知らせない。 */
+export const editReply = mutation({
+  args: {
+    threadId: v.id("commentThreads"),
+    replyEventId: v.string(),
+    body: v.string(),
+    bodyFormat: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const { principal } = await requireUser(ctx);
+    return runUseCase(async () => {
+      await editReplyUseCase(createAppContext(ctx), principal, args);
+      return null;
+    });
+  },
+});
+
 /** 指摘の対応担当者を指定／解除（v1）。採否判断権限者のみ。 */
 export const assign = mutation({
   args: { threadId: v.id("commentThreads"), assigneeId: v.union(v.string(), v.null()) },
@@ -242,7 +265,9 @@ export const edit = mutation({
   handler: async (ctx, args) => {
     const { principal } = await requireUser(ctx);
     return runUseCase(async () => {
-      await editThread(createAppContext(ctx), principal, args);
+      const edited = await editThread(createAppContext(ctx), principal, args);
+      // 訂正した本文で性質を決め直したので、AI の判定ももう一度（条件は投稿と同じ）
+      await scheduleNatureClassification(ctx, edited);
       return null;
     });
   },
@@ -286,6 +311,18 @@ export const carryForward = mutation({
     return runUseCase(async () => {
       const created = await carryForwardThread(createAppContext(ctx), principal, args);
       return created.id;
+    });
+  },
+});
+
+/** 持ち越した位置を確かめた（「位置を確認」。前版の位置の印を外す）。投稿者本人と採否判断者だけ。 */
+export const confirmAnchor = mutation({
+  args: { threadId: v.id("commentThreads") },
+  handler: async (ctx, args) => {
+    const { principal } = await requireUser(ctx);
+    return runUseCase(async () => {
+      await confirmThreadAnchor(createAppContext(ctx), principal, args);
+      return null;
     });
   },
 });

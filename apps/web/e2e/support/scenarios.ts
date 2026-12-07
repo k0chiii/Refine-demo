@@ -39,9 +39,14 @@ export async function changeMediaType(app: App, title: string, mediaLabel: strin
 }
 
 /** 制作者が次の版を出す（制作物の版を開いている前提）。終わると新しい版を開いている */
-export async function submitNextRevision(app: App, n: number, summary = `第${n}版。`) {
+export async function submitNextRevision(
+  app: App,
+  n: number,
+  summary = `第${n}版。`,
+  files = [fixture("sample.pdf")],
+) {
   await app.drawer("版");
-  await app.uploadRevision("新しい版を提出", [fixture("sample.pdf")], summary);
+  await app.uploadRevision("新しい版を提出", files, summary);
   return app.confirmRevision(n);
 }
 

@@ -1,8 +1,8 @@
 import type { UserId } from "../shared/ids.ts";
 import type { Instant } from "../shared/time.ts";
 import type { CommentEvent, CommentThread } from "./CommentThread.ts";
-import { type CommentBodyFormat, isCommentBodyFormat } from "./body.ts";
-import { replyEntries } from "./deletion.ts";
+import type { CommentBodyFormat } from "./body.ts";
+import { replyBodyVersions, replyEntries } from "./deletion.ts";
 
 /**
  * スレッドのやり取り（返信の件数・参加者・最後の動き）と、人ごとの未読。
@@ -90,7 +90,7 @@ export interface LatestReply {
 
 /**
  * 直近の返信（削除されていないものの最後の `limit` 件。古い順）。一覧のカードに、元のコメントの下へ並べる。
- * 返信の件数・参加者と同じく、削除された返信は含めない。
+ * 返信の件数・参加者と同じく、削除された返信は含めない。本文は訂正があれば最後の訂正のもの。
  */
 export function latestReplies(
   events: readonly CommentEvent[],
@@ -103,6 +103,7 @@ export function latestReplies(
   );
   const strings = (v: unknown): string[] =>
     Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
+  const versions = replyBodyVersions(events);
   const out: LatestReply[] = [];
   for (const e of events) {
     if (e.eventType !== "replied" || e.id === undefined || gone.has(e.id)) continue;
@@ -111,8 +112,7 @@ export function latestReplies(
       id: e.id,
       authorId: e.actorId,
       createdAt: e.createdAt,
-      body: typeof p.body === "string" ? p.body : "",
-      ...(isCommentBodyFormat(p.bodyFormat) ? { bodyFormat: p.bodyFormat } : {}),
+      ...versions.get(e.id)!.at(-1)!,
       mentionIds: strings(p.mentions),
       mentionGroupIds: strings(p.mentionGroupIds),
       fileIds: strings(p.fileIds),

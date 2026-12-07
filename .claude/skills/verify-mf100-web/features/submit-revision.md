@@ -9,6 +9,7 @@
 - `submit-checks` 専門確認（写真など）を校正者に頼む・提出前の確認と申告に印を付ける。
 - `submit-next` 次の版を出す（版の番号が 1 つ進む）。
 - `carry-forward` 前版の未解決コメントを次の版へ持ち越す。
+- `carry-anchor` 位置のあるコメントは、次の版に同じ役目の添付が 1 つだけあれば同じ位置のピンで持ち越し、「前版の位置」の印が付く。「位置を確認」で印が外れる。
 
 ## How to get to it (user POV)
 
@@ -28,6 +29,7 @@ Preconditions:
 - **確定.** `await app.confirmRevision(1)`。URL が `/v/1` で終わり、紙面の canvas が描かれる。
 - **次の版.** `await scenarios.submitNextRevision(app, 2)`。URL が `/v/2`。
 - **持ち越し.** 第1版に校正者のコメント（`scenarios.reviewerComments`）がある状態で第2版を出し、`app.drawer("コメント")`。`[aria-label="前版の未解決コメント"]` にそのコメントが出る。「この版へ持ち越す」でコメントの一覧が 1 件増える。
+- **持ち越しの位置.** 第1版に `app.commentOnRect(...)` で付けたコメントを `app.carryForward("本文の一部")` で持ち越すと、第2版の `app.pins()` が 1 つ、カードとパネルに `app.carriedAnchorMarks(…)` が 1 つ。パネルの `app.confirmCarriedAnchor(panel)` で印が 0、ピンは残る。第2版を名前の違う PDF 2 つ（`fixture("compare-v1.pdf")` と `compare-v2.pdf`）で出すと、位置なしで持ち越す（ピン 0）。
 - **証拠.** `npx playwright test submit-revision carry-forward --trace on` の trace。
 
 ## Gotchas

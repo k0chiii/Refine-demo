@@ -358,6 +358,15 @@ export class App {
     await this.settle();
   }
 
+  /** 表示中の版を無効にする（「版」の引き出しから。理由が要る） */
+  async voidShownRevision(reason: string) {
+    await this.drawer("版");
+    await this.page.locator("m3e-button.versions__void").click();
+    await this.dialog().locator("textarea").fill(reason);
+    await this.dialog().locator("m3e-button", { hasText: "無効化する" }).click();
+    await this.page.waitForSelector("m3e-dialog[open]", { state: "detached" });
+  }
+
   /** 紙面をなぞって（範囲）その場の投稿欄からコメントする。座標は紙面の幅・高さに対する割合 */
   async commentOnRect(x0: number, y0: number, x1: number, y1: number, body: string) {
     const page = this.page;
@@ -652,6 +661,80 @@ export class App {
         nodes[1] === document.querySelector(".viewer__page canvas")
       );
     });
+  }
+
+  /** 紙面のコメントの印（ピン・範囲） */
+  pins() {
+    return this.page.locator(".viewer__overlay [data-anchor]");
+  }
+
+  /** 前版の未解決コメントの欄から、本文で選んで今の版へ持ち越す */
+  async carryForward(text: string) {
+    const carry = this.page.locator('[aria-label="前版の未解決コメント"]');
+    await carry
+      .locator(".carry", { hasText: text })
+      .locator("m3e-button", { hasText: "この版へ持ち越す" })
+      .click();
+    await expect(carry.locator(".carry", { hasText: text })).toHaveCount(0);
+  }
+
+  /** カード・パネルの「前版の位置」の印（持ち越して、まだ誰も位置を確かめていない） */
+  carriedAnchorMarks(scope: Locator) {
+    return scope.locator(".thread__carried-anchor");
+  }
+
+  /** パネルの「位置を確認」 */
+  async confirmCarriedAnchor(panel: Locator) {
+    await panel.locator("m3e-button.thread__confirm-anchor").click();
+    await this.settle();
+  }
+
+  /** パネルの返信欄から返信する（返信の件数が 1 つ増えるまで待つ） */
+  async replyIn(panel: Locator, body: string) {
+    const items = panel.locator(".thread__replyitem");
+    const before = await items.count();
+    await panel.locator(".thread-panel__composer .rt__content").fill(body);
+    await panel.locator(".thread-panel__composer .rt__send").click();
+    await expect(items).toHaveCount(before + 1);
+  }
+
+  /** パネルの返信（古い順） */
+  replyItems(panel: Locator) {
+    return panel.locator(".thread__replyitem");
+  }
+
+  /** 返信の「⋮」（返信の操作）。本人・削除できる人にだけ出る */
+  replyMenuButton(item: Locator) {
+    return item.locator("m3e-icon-button.thread__reply-more");
+  }
+
+  /** 返信の「⋮」から操作を選ぶ（広い画面の Menu） */
+  async replyAction(item: Locator, label: "訂正" | "削除") {
+    await this.replyMenuButton(item).click();
+    await this.settle();
+    await item.locator("m3e-menu m3e-menu-item", { hasText: label }).click();
+    await this.settle();
+  }
+
+  /** 返信を訂正する（「⋮」→「訂正」→ 本文を入れ替えて保存） */
+  async editReply(item: Locator, body: string) {
+    await this.replyAction(item, "訂正");
+    const field = item.locator(".rt__content");
+    await field.fill(body);
+    await item.locator(".rt__send").click();
+    await expect(field).toHaveCount(0);
+  }
+
+  /** 返信の「訂正済み」の印（押すと訂正前の本文が出る） */
+  editedMarks(item: Locator) {
+    return item.locator(".thread__edited");
+  }
+
+  /** 返信を削除する（「⋮」→「削除」→ 確認） */
+  async deleteReply(item: Locator) {
+    await this.replyAction(item, "削除");
+    await this.dialog().locator("m3e-button.thread__confirm-delete").click();
+    await this.page.waitForSelector("m3e-dialog[open]", { state: "detached" });
   }
 
   /** アプリバーの「比べる」から版や操作を選ぶ（広い画面は Menu、compact は Bottom sheet） */

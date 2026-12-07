@@ -26,7 +26,7 @@ describe("制作物ごとの集計（A-4）", () => {
       workMatchesTeam(makeWork({ ownerTeamId: "ga", productionTeamIds: [] }), "ga", teams),
     ).toBe(true);
   });
-  it("版・コメント・採否・校了日を数える（自動校正・持ち越しの写し・void の版は数えない）", () => {
+  it("版・コメント・採否・校了日を数える（自動校正・持ち越しの写し・メッセージ・void の版は数えない）", () => {
     const r0 = makeRevision({ id: "r0", kind: "rough", sequence: 0, submittedAt: T0 });
     const r1 = makeRevision({ id: "r1", sequence: 1, submittedAt: T0 + HOUR });
     const r2 = makeRevision({ id: "r2", sequence: 2, submittedAt: T0 + 2 * HOUR });
@@ -62,6 +62,8 @@ describe("制作物ごとの集計（A-4）", () => {
         t("d", "r2", { carriedFromThreadId: "c", resolution: "open" }),
         t("e", "r2", { authorId: "bot:proofreader", origin: { kind: "bot" } }),
         t("f", "rv"),
+        // メッセージ（あいさつ）は数えない
+        t("g", "r2", { body: "おつかれさまです", nature: "note", natureSource: "rule" }),
       ],
       approvals: [
         {

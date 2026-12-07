@@ -7,7 +7,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { webViewportLabel } from "@/features/annotation/webBridge";
 import { buildTimeline, type TimelineItem } from "./timeline";
 import { formatJstShort, formatJstTime } from "@/lib/format";
-import { resolutionLabel } from "@/lib/labels";
+import { natureLabel, resolutionLabel } from "@/lib/labels";
 import { scrollBehavior } from "@/lib/motion";
 import { useAction } from "@/lib/useAction";
 import { useWindowClass } from "@/lib/useMedia";
@@ -35,6 +35,12 @@ type Mode = null | "rejected" | "deferred" | "assign" | "edit";
 /** 採否の確定ボタン（動詞）と理由欄の見出し */
 const decisionAction = { rejected: "不採用にする", deferred: "次版へ持ち越す" } as const;
 const decisionLabel = { rejected: "不採用の", deferred: "持ち越しの" } as const;
+/** 性質の変更の操作（今の性質のものは出さない） */
+const natureMenu = [
+  { nature: "finding", icon: "rate_review", label: "指摘に変更" },
+  { nature: "discussion", icon: "forum", label: "相談に変更" },
+  { nature: "note", icon: "chat", label: "メッセージに変更" },
+] as const;
 
 type ThreadEvent = NonNullable<FunctionReturnType<typeof api.comments.events>>["events"][number];
 
@@ -129,16 +135,27 @@ export function ThreadPanel({
   // 訂正の入力欄に読み込む本文（Markdown）。平文のコメントは記号を打ち消して Markdown にする
   const editInitial = t.bodyFormat === "markdown" ? t.body : plainToMarkdown(t.body);
   const menuId = `tm-${t.id}`;
-  const hasMenu = canDecide || canEdit || t.can.delete;
+  // 採否の操作はサーバーが返すスレッドごとの可否に従う（メッセージは採否の対象外）
+  const decidable = canDecide && t.can.decide;
+  const natureChoices = t.can.changeNature ? natureMenu.filter((n) => n.nature !== t.nature) : [];
+  const setNature = useMutation(api.commentNature.setNature);
+  const doSetNature = useAction(async (nature: (typeof natureMenu)[number]["nature"]) => {
+    await setNature({ threadId: t.id as Id<"commentThreads">, nature });
+  });
+  const hasMenu = canDecide || canEdit || t.can.delete || natureChoices.length > 0;
   const [confirmDelete, setConfirmDelete] = useState(false);
   const doDelete = useAction(async () => {
     await onDelete();
     setConfirmDelete(false);
   });
   const toggleReaction = useMutation(api.comments.toggleReaction);
+  const confirmAnchor = useMutation(api.comments.confirmAnchor);
+  const doConfirmAnchor = useAction(async () => {
+    await confirmAnchor({ threadId: t.id as Id<"commentThreads"> });
+  });
   const [sheetOpen, setSheetOpen] = useState(false);
   const actions: ActionSheetItem[] = [
-    ...(canDecide && !closed
+    ...(decidable && !closed
       ? [
           { icon: "block", label: "不採用にする", onSelect: () => openMode("rejected") },
           { icon: "move_down", label: "次版へ持ち越す", onSelect: () => openMode("deferred") },
@@ -147,6 +164,11 @@ export function ThreadPanel({
     ...(canDecide
       ? [{ icon: "person_pin", label: "担当者を指定", onSelect: () => openMode("assign") }]
       : []),
+    ...natureChoices.map((n) => ({
+      icon: n.icon,
+      label: n.label,
+      onSelect: () => void doSetNature.run(n.nature),
+    })),
     ...(canEdit && t.authorId === meId
       ? [{ icon: "edit", label: "訂正", onSelect: () => openMode("edit", editInitial) }]
       : []),
@@ -288,7 +310,7 @@ export function ThreadPanel({
           <span className="thread-panel__title">コメント{index ? ` ${index}` : ""}</span>
         )}
         <span className="spacer" />
-        {canDecide && !closed ? (
+        {decidable && !closed ? (
           <M3eIconButton
             aria-label="解決済みにする"
             size="extra-small"
@@ -347,6 +369,17 @@ export function ThreadPanel({
             <CommentAttachments files={t.files} confidentiality={confidentiality} />
           ) : null}
           <ThreadMeta thread={t} placeState={placeState} />
+          {t.can.confirmAnchor ? (
+            <M3eButton
+              variant="text"
+              className="thread__confirm-anchor"
+              disabled={doConfirmAnchor.pending}
+              onClick={() => void doConfirmAnchor.run()}
+            >
+              <M3eIcon slot="icon" name="check" />
+              位置を確認
+            </M3eButton>
+          ) : null}
           <ReactionRow
             id={`tr-${t.id}`}
             reactions={t.reactions}
@@ -382,7 +415,7 @@ export function ThreadPanel({
             <div className="thread__form">
               <M3eFormField variant="outlined" hideSubscript="always" className="thread__field">
                 <label slot="label" htmlFor={`${t.id}-${mode}`}>
-                  {`${decisionLabel[mode]}理由（必須）`}
+                  {`${decisionLabel[mode]}理由（${t.reasonRequired ? "必須" : "任意"}）`}
                 </label>
                 <textarea
                   id={`${t.id}-${mode}`}
@@ -393,7 +426,12 @@ export function ThreadPanel({
                   onChange={(e) => setText(e.target.value)}
                   onKeyDown={(e) => {
                     if (e.key === "Escape") setMode(null);
-                    if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && text.trim()) void submit();
+                    if (
+                      e.key === "Enter" &&
+                      (e.metaKey || e.ctrlKey) &&
+                      (text.trim() || !t.reasonRequired)
+                    )
+                      void submit();
                   }}
                 />
               </M3eFormField>
@@ -404,7 +442,7 @@ export function ThreadPanel({
                 </M3eButton>
                 <M3eButton
                   variant="filled"
-                  disabled={pending === true || !text.trim()}
+                  disabled={pending === true || (t.reasonRequired && !text.trim())}
                   onClick={() => void submit()}
                 >
                   {decisionAction[mode]}
@@ -515,13 +553,13 @@ export function ThreadPanel({
       ) : null}
       {hasMenu && !compact ? (
         <M3eMenu id={menuId} positionX="before">
-          {canDecide && !closed ? (
+          {decidable && !closed ? (
             <M3eMenuItem onClick={() => openMode("rejected")}>
               <M3eIcon slot="icon" name="block" />
               不採用にする
             </M3eMenuItem>
           ) : null}
-          {canDecide && !closed ? (
+          {decidable && !closed ? (
             <M3eMenuItem onClick={() => openMode("deferred")}>
               <M3eIcon slot="icon" name="move_down" />
               次版へ持ち越す
@@ -539,6 +577,12 @@ export function ThreadPanel({
               訂正
             </M3eMenuItem>
           ) : null}
+          {natureChoices.map((n) => (
+            <M3eMenuItem key={n.nature} onClick={() => void doSetNature.run(n.nature)}>
+              <M3eIcon slot="icon" name={n.icon} />
+              {n.label}
+            </M3eMenuItem>
+          ))}
           {t.can.delete ? (
             <M3eMenuItem onClick={() => setConfirmDelete(true)}>
               <M3eIcon slot="icon" name="delete" />
@@ -699,7 +743,9 @@ function TimelineRow({
             ? "本文を訂正（原文）"
             : e.eventType === "carried_forward"
               ? "次版へ持ち越し"
-              : e.eventType}
+              : e.eventType === "nature_changed"
+                ? `${natureLabel[String(p.to ?? "")] ?? "性質"}に変更`
+                : e.eventType}
       <span className="thread__time">{` ・ ${e.actor?.name ?? ""}・${formatJstShort(e.createdAt)}`}</span>
       {e.eventType === "edited" ? (
         <CommentBody
@@ -713,7 +759,8 @@ function TimelineRow({
 }
 
 /**
- * 返信 1 件。自分の返信だけ「⋮」から削除できる（削除した返信は並べない）。
+ * 返信 1 件。自分の返信は「⋮」から訂正・削除できる（コメントと同じ操作。削除した返信は並べない）。
+ * 訂正した返信には「訂正済み」を添え、押すと訂正前の本文を出す（コメントの訂正の原文と同じ見せ方）。
  * 同じ人が 5 分以内に続けた返信（continued）は名前・アバター・時刻を省き、左の余白に時刻（マウスを乗せたときだけ）
  */
 function ReplyItem({
@@ -739,13 +786,38 @@ function ReplyItem({
 }) {
   const [confirm, setConfirm] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [text, setText] = useState("");
+  const [showPrevious, setShowPrevious] = useState(false);
   const toggleReaction = useMutation(api.comments.toggleReaction);
+  const editReply = useMutation(api.comments.editReply);
   const doDelete = useAction(async () => {
     await onDelete();
     setConfirm(false);
   });
+  const doEdit = useAction(async () => {
+    await editReply({
+      threadId: threadId as Id<"commentThreads">,
+      replyEventId: e.id,
+      body: text,
+      bodyFormat: "markdown",
+    });
+    setEditing(false);
+  });
+  // 添付だけの返信は本文を空にしてもよい（新しい返信と同じ）
+  const canSave = text.trim() !== "" || e.files.length > 0;
+  const startEdit = () => {
+    setText(bodyFormat === "markdown" ? body : plainToMarkdown(body));
+    setEditing(true);
+  };
   const menuId = `rm-${e.id}`;
   const deletable = e.can?.delete === true;
+  const editable = e.can?.edit === true;
+  const previous = e.previousBodies ?? [];
+  const actions: ActionSheetItem[] = [
+    ...(editable ? [{ icon: "edit", label: "訂正", onSelect: startEdit }] : []),
+    ...(deletable ? [{ icon: "delete", label: "削除", onSelect: () => setConfirm(true) }] : []),
+  ];
   return (
     <div className={`thread__replyitem cth-post ${continued ? "cth-post--continued" : ""}`}>
       {continued ? (
@@ -762,12 +834,60 @@ function ReplyItem({
             <span className="thread__time">{formatJstShort(e.createdAt)}</span>
           </div>
         )}
-        <CommentBody
-          className="thread__body"
-          body={body}
-          format={bodyFormat}
-          mentionUsers={e.mentionUsers}
-        />
+        {editing ? (
+          <div className="thread__form">
+            <RichCommentField
+              id={`${e.id}-edit`}
+              ariaLabel="本文の訂正"
+              placeholder="本文の訂正"
+              autoFocus
+              value={text}
+              onValue={setText}
+              onEscape={() => setEditing(false)}
+              onSubmit={() => {
+                if (canSave) void doEdit.run();
+              }}
+              onCancel={() => setEditing(false)}
+              cancelLabel="キャンセル"
+              send={{
+                label: "訂正を保存",
+                text: true,
+                ready: canSave,
+                disabled: doEdit.pending || !canSave,
+                onSend: () => void doEdit.run(),
+              }}
+            />
+          </div>
+        ) : (
+          <CommentBody
+            className="thread__body"
+            body={body}
+            format={bodyFormat}
+            mentionUsers={e.mentionUsers}
+          />
+        )}
+        {previous.length > 0 && !editing ? (
+          <>
+            <button
+              type="button"
+              className="thread__edited"
+              aria-expanded={showPrevious}
+              onClick={() => setShowPrevious((v) => !v)}
+            >
+              訂正済み
+            </button>
+            {showPrevious
+              ? previous.map((v, i) => (
+                  <CommentBody
+                    key={i}
+                    className="thread__previous"
+                    body={v.body}
+                    format={v.bodyFormat}
+                  />
+                ))
+              : null}
+          </>
+        ) : null}
         {e.files.length > 0 ? (
           <CommentAttachments files={e.files} confidentiality={confidentiality} />
         ) : null}
@@ -785,7 +905,7 @@ function ReplyItem({
           }
         />
       </div>
-      {deletable ? (
+      {actions.length > 0 && !editing ? (
         <M3eIconButton
           aria-label="返信の操作"
           size="extra-small"
@@ -798,20 +918,28 @@ function ReplyItem({
           {compact ? null : <M3eMenuTrigger htmlFor={menuId} />}
         </M3eIconButton>
       ) : null}
-      {deletable && compact ? (
+      {actions.length > 0 && compact ? (
         <ActionSheet
           open={sheetOpen}
           onClose={() => setSheetOpen(false)}
           title="返信の操作"
-          items={[{ icon: "delete", label: "削除", onSelect: () => setConfirm(true) }]}
+          items={actions}
         />
       ) : null}
-      {deletable && !compact ? (
+      {actions.length > 0 && !compact ? (
         <M3eMenu id={menuId} positionX="before">
-          <M3eMenuItem onClick={() => setConfirm(true)}>
-            <M3eIcon slot="icon" name="delete" />
-            削除
-          </M3eMenuItem>
+          {editable ? (
+            <M3eMenuItem onClick={startEdit}>
+              <M3eIcon slot="icon" name="edit" />
+              訂正
+            </M3eMenuItem>
+          ) : null}
+          {deletable ? (
+            <M3eMenuItem onClick={() => setConfirm(true)}>
+              <M3eIcon slot="icon" name="delete" />
+              削除
+            </M3eMenuItem>
+          ) : null}
         </M3eMenu>
       ) : null}
       <M3eDialog open={confirm} onClosed={() => setConfirm(false)} closeLabel="閉じる">

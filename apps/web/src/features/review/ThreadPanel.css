@@ -142,6 +142,10 @@
 .thread-panel__root .thread__head {
   min-height: 40px;
 }
+/* 「位置を確認」は「前版の位置」の下に左寄せ（グリッドの幅いっぱいに広げない） */
+.thread__confirm-anchor {
+  justify-self: start;
+}
 .thread-panel__replies {
   display: flex;
   flex-direction: column;
@@ -234,6 +238,23 @@
 }
 .thread-panel .thread__event {
   padding: 4px 0;
+}
+/* 返信の「訂正済み」。押すと訂正前の本文（.thread__previous）を出す */
+.thread__edited {
+  all: unset;
+  display: inline-block;
+  margin-top: 2px;
+  border-radius: var(--mf-shape-sm);
+  font: var(--mf-type-body-small);
+  color: var(--mf-on-surface-variant);
+  cursor: pointer;
+}
+.thread__edited:hover {
+  text-decoration: underline;
+}
+.thread__edited:focus-visible {
+  outline: var(--mf-focus-ring);
+  outline-offset: var(--mf-focus-offset);
 }
 
 /* ---------- 一覧のカード */

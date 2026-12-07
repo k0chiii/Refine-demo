@@ -58,7 +58,13 @@ export const domainErrorCodes = [
   "comment_carry_target_not_accepting",
   "comment_already_carried",
   "comment_carry_same_revision",
+  /** 持ち越しの候補でない（メッセージ・決着した相談など。isCarryCandidate） */
+  "comment_not_carry_candidate",
   "comment_thread_revision_mismatch",
+  /** メッセージは採否の対象外 */
+  "comment_nature_no_decision",
+  /** 採否の決定後・自動校正の指摘は性質を変えられない */
+  "comment_nature_locked",
   "anchor_invalid",
   "anchor_artifact_mismatch",
   "mention_too_many",

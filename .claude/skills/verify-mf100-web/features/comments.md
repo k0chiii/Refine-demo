@@ -8,6 +8,7 @@
 - `comment-free` 位置なしのコメント。
 - `comment-notify` 制作者のベルに通知が届く。
 - `decision-reject` 理由を付けて不採用にするとスレッドが閉じる。
+- `reply-edit` 自分の返信を「⋮」から訂正・削除する。訂正した返信に「訂正済み」が付き、押すと訂正前の本文が出る。人の返信には「⋮」が出ない。
 
 ## How to get to it (user POV)
 
@@ -25,6 +26,7 @@ Preconditions:
 - **位置なし.** `app.freeComment("本文")`。スレッドが 1 件増え、入れた本文のカードがある。
 - **通知.** 制作者で `.bell m3e-icon-button[aria-label^="通知"]`。`#notif-menu .notif` が出て、制作物の題名を含む。
 - **不採用.** 制作者で `app.openPanel(カード)` →「その他の操作」→「不採用」→ 理由 →「不採用にする」。カードに `thread--closed`。
+- **返信の訂正・削除.** `app.openPanel(カード)` → `app.reply(panel, "本文")`。自分の返信 `app.replyItems(panel).nth(i)` に `app.editReply(item, "直した本文")` で本文が変わり `app.editedMarks(item)` が 1 つ。`app.deleteReply(item)` で返信が 1 件減る。人の返信は `app.replyMenuButton(item)` が 0。
 - **証拠.** `npx playwright test comment notifications decision --trace on`。
 
 ## Gotchas

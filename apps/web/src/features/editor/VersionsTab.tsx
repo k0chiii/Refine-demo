@@ -99,7 +99,7 @@ export function VersionsTab({
                       : (closedReasonLabel[r.reviewClosedReason ?? ""] ?? "受付終了")}
                   ・{r.submitter?.name}
                   {r.proxyReason !== null ? "（代理提出）" : ""}・{formatJstShort(r.submittedAt)}
-                  {r.unresolvedCount > 0 ? `・未対応 ${r.unresolvedCount}` : ""}
+                  {r.openFindingCount > 0 ? `・未対応 ${r.openFindingCount}` : ""}
                   {r.pendingChecks.length > 0 ? `・専門確認 ${r.pendingChecks.length}` : ""}
                 </div>
                 {r.proxyReason !== null ? (
