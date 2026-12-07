@@ -46,6 +46,7 @@ export * from "./feedback/migration.ts";
 export * from "./notification/access.ts";
 export * from "./notification/preferences.ts";
 export * from "./notification/push.ts";
+export * from "./notification/recipients.ts";
 export * from "./web/figma.ts";
 export * from "./web/webProof.ts";
 export * from "./account/avatar.ts";
