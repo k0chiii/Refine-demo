@@ -35,10 +35,10 @@ export async function pdfSegments(
   onProgress?: (done: number, total: number) => void,
 ): Promise<{ segments: ProofreadSegment[]; textless: number[] }> {
   const data = await blob.arrayBuffer();
-  const { pdfjs, pdfDocumentParams } = await loadPdfjs();
+  const { pdfjs, pdfOpenParams } = await loadPdfjs();
   const task = pdfjs.getDocument({
     data,
-    ...pdfDocumentParams,
+    ...pdfOpenParams(),
   });
   const doc = await task.promise;
   const segments: ProofreadSegment[] = [];
@@ -171,10 +171,10 @@ export async function pdfOcrSegments(
 ): Promise<ProofreadSegment[]> {
   const target = pages.slice(0, OCR_PDF_PAGES_MAX);
   if (!target.length) return [];
-  const { pdfjs, pdfDocumentParams } = await loadPdfjs();
+  const { pdfjs, pdfOpenParams } = await loadPdfjs();
   const task = pdfjs.getDocument({
     data: await blob.arrayBuffer(),
-    ...pdfDocumentParams,
+    ...pdfOpenParams(),
   });
   const doc = await task.promise;
   const worker = await ocrWorker();

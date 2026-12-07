@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { AnchorOverlay, type OverlayThread } from "./AnchorOverlay";
 import { PdfLinks } from "./PdfLinks";
 import type { ArtifactDownload } from "@/lib/artifactFiles";
-import { openPdfFromDownload, pdfDocumentParams, pdfjs } from "./pdfjs";
+import { openPdfFromDownload, pdfOpenParams, pdfjs } from "./pdfjs";
 import { useStageWidth } from "./useStageWidth";
 import { useViewerSync, type ViewerSyncProps } from "./viewerSync";
 
@@ -165,7 +165,7 @@ export function PdfViewer({
           ? await openPdfFromDownload(download, fail)
           : pdfjs.getDocument({
               data: await blob!.arrayBuffer(),
-              ...pdfDocumentParams,
+              ...pdfOpenParams(),
             });
         const d = await task.promise;
         if (cancelled) return;

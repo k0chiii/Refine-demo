@@ -220,6 +220,8 @@ export function DateField({
           </p>
         )}
       </div>
+      {/* 選んだ日は picker が date-input に入れて change を出す（上の emitDate で受ける）。picker 自身の change は
+          値を value ではなく date に持つので、受けると一度 null を流して欄を空にしてしまう */}
       <M3eDatepicker
         id={pickerId}
         htmlFor={inputId}
@@ -229,7 +231,6 @@ export function DateField({
         nextMonthLabel="次の月"
         previousYearLabel="前の年"
         nextYearLabel="次の年"
-        onChange={emitDate}
       />
       {showTime ? (
         <M3eTimepicker

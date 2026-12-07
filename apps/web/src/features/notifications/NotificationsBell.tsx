@@ -93,7 +93,8 @@ function useNotifications(filter: NotifFilter) {
     else if (n.kind === "rule_proposed" || n.kind === "rule_proposal_decided")
       void navigate({ to: "/notation", search: { view: "proposals" } });
   });
-  const unread = (list ?? []).filter((n) => n.readAt === undefined).length;
+  // 出している 20 件ではなくサーバーの未読数で見る（古い未読が残っていても「すべて既読にする」を消さない）
+  const unread = useUnread();
   return { list, unread, doMarkAll, doMarkUnread, doMarkReadOnly, openOne };
 }
 
