@@ -39,6 +39,7 @@ import { useArtifactBlob } from "@/features/annotation/useArtifactBlob";
 import { mayPersist } from "@/lib/fileCachePolicy";
 import { defaultArtifactId } from "./defaultArtifact";
 import { useDraft } from "./useDraft";
+import { useEditorView } from "./useEditorView";
 import { cannotCompare, viewerOf, type Draft } from "./viewers";
 import { authoringFor } from "@/features/writing/authoring";
 import { documentView } from "@/features/writing/documentView";
@@ -74,13 +75,6 @@ import {
 } from "@/lib/labels";
 import { newRequestId, useAction } from "@/lib/useAction";
 import { useMedia, useWindowClass } from "@/lib/useMedia";
-import {
-  DEFAULT_ZOOM_LIMITS,
-  PINCH_MIN,
-  stepScale,
-  usePinchZoom,
-  type ZoomLimits,
-} from "@/lib/usePinchZoom";
 import { ActionSheet } from "@/ui/ActionSheet";
 import { prepareBottomSheet } from "@/ui/bottomSheet";
 import { useRevealThread } from "@/features/review/revealThread";
@@ -139,12 +133,6 @@ function readLayout(): Layout {
   } catch {}
   return "panel";
 }
-
-/**
- * コメントの印を隠している制作物（このタブのあいだ・メモリだけ）。版・ページを替えても保ち、制作物を離れたら戻す。
- * 版の URL を替えるとエディタが作り直されることがあるので、モジュールで覚えて作り直しの最初の描画で読む
- */
-let marksHiddenFor: string | null = null;
 
 const COMPOSE_W = 300;
 /** 紙面の描き終わりの通知が届かなくても、ファイルが届いてからこの時間で読み込み中の表示を終える */
@@ -326,29 +314,36 @@ export function Editor({
   /** コメントを選んだ要求（選ぶたびに n が増える）。一覧をそのカードまでスクロールする（features/review/revealThread） */
   const [reveal, setReveal] = useState<{ id: string; n: number } | null>(null);
   const requestReveal = (id: string) => setReveal((r) => ({ id, n: (r?.n ?? 0) + 1 }));
-  /** コメントの印（ピン・範囲・文字の強調・動画の印）を一時的に隠している（コメントそのものは消さない・一覧も隠さない） */
-  const [marksHidden, setMarksHidden] = useState(() => marksHiddenFor === workId);
   /** 指で文字を選んだとき、コメントにするか端末の選択（コピーなど）に任せるか（§106） */
   const textSelect = useSelectionMode() === "text";
-  useEffect(() => {
-    marksHiddenFor = marksHidden ? workId : null;
-    return () => {
-      marksHiddenFor = null;
-    };
-  }, [marksHidden, workId]);
+  const artifact = data?.artifacts.find((a) => a.id === artifactId) ?? null;
+  const {
+    marksHidden,
+    setMarksHidden,
+    postReveal,
+    setPostReveal,
+    videoSeek,
+    setVideoSeek,
+    webFocus,
+    setWebFocus,
+    page,
+    setPage,
+    pageCount,
+    setPageCount,
+    scale,
+    setScale,
+    zoom,
+    onZoom,
+    setViewerEl,
+    zoomStep,
+    atMinZoom,
+    atMaxZoom,
+    rotation,
+  } = useEditorView({ workId, artifactId, artifactType: artifact?.type });
   const { draft, dispatchDraft, setDraft, resetCompose, composeStore } = useDraft({
     artifactId,
     setMarksHidden,
   });
-  /** SNS のプレビューでコメントの位置へ移して強調する合図（カード・印を押すたびに増える） */
-  const [postReveal, setPostReveal] = useState(0);
-  /** 動画の再生位置を移す（コメントのカードを押したとき）。key が変わるたびに移す */
-  const [videoSeek, setVideoSeek] = useState<{ t: number; key: number } | null>(null);
-  /** Web のライブ表示でその要素へ移す（カードを押したとき。端末も合わせる） */
-  const [webFocus, setWebFocus] = useState<{
-    anchor: Extract<Anchor, { type: "web_element" }>;
-    key: number;
-  } | null>(null);
   /** ライブ表示での再アンカーの結果（カードに「位置が外れました」を出す） */
   const [webStates, setWebStates] = useState<ReadonlyMap<string, WebAnchorState>>(new Map());
   const [proposeFrom, setProposeFrom] = useState<{
@@ -360,32 +355,7 @@ export function Editor({
   // メンションの検索先（候補は「@」に続けて打った文字でサーバーに探させる。名簿は購読しない。§60）
   const mentionDirectory = useMemo(() => createMentionDirectory(workId), [workId]);
   const [requestId, setRequestId] = useState(newRequestId);
-  const [page, setPage] = useState(1);
-  const [pageCount, setPageCount] = useState(0);
-  // 紙面の倍率は「幅に合わせた大きさ」に掛ける値（1 ＝ 左右の余白が同じ）。表示する数値は実寸比（zoom）
-  const [scale, setScale] = useState(1);
-  const [zoom, setZoom] = useState<number | null>(null);
-  // 校正物はピンチでも拡大縮小できる（アプリ全体は拡大しない）
-  // 要素は読み込みが終わってから描かれるので、ref ではなく state で受ける（最初の描画時にはまだ無い）
-  const [viewerEl, setViewerEl] = useState<HTMLDivElement | null>(null);
-  // PDF の拡大の上限は実寸比 1000%（紙面が大きいときはその分下げる）。PdfViewer が知らせる「幅に合わせた大きさの実寸比」で、
-  // 倍率（scale）の上限に直す。PDF 以外（画像・文章）は従来どおり PINCH_MAX
-  const pdfLimits = useRef<{ fit: number; max: number } | null>(null);
-  const zoomLimits = useCallback((): ZoomLimits => {
-    const l = pdfLimits.current;
-    return l && l.fit > 0
-      ? { min: PINCH_MIN, max: Math.max(1, l.max / l.fit) }
-      : DEFAULT_ZOOM_LIMITS;
-  }, []);
-  usePinchZoom(viewerEl, scale, setScale, zoomLimits);
-  // 添付を切り替えたら倍率は幅に合わせた大きさに戻す（画像で拡大した倍率が文章に持ち越されて 220% から始まっていた）
-  useEffect(() => {
-    setScale(1);
-    pdfLimits.current = null;
-  }, [artifactId]);
 
-  // 回転ボタンは利用者判断で外した（2026-10-14）。原稿は正位置で校正する。ビューアの回転機能自体は残す
-  const rotation = 0 as const;
   const [compareWith, setCompareWith] = useState<string | null>(null);
   /** 「別の制作物と比べる」の相手を選ぶダイアログ */
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -506,11 +476,6 @@ export function Editor({
     };
   }, []);
 
-  const artifact = data?.artifacts.find((a) => a.id === artifactId) ?? null;
-  // 文章は倍率をそのまま表示（PDF・画像はビューアが実寸比を返す）
-  useEffect(() => {
-    if (artifact?.type === "document") setZoom(scale);
-  }, [scale, artifact?.type]);
   const persistFiles = mayPersist();
   const blob = useArtifactBlob(artifact && artifact.role !== "external" ? artifact.id : null, {
     persist: persistFiles,
@@ -1103,10 +1068,7 @@ export function Editor({
       scale,
       rotation,
       besideWidth,
-      onZoom: (z, l) => {
-        pdfLimits.current = l ?? null;
-        setZoom(z);
-      },
+      onZoom,
       videoSeek,
       webFocus,
       setWebStates,
@@ -1366,9 +1328,6 @@ export function Editor({
   const desktopDrawer = drawer !== null && !mobile;
   // 「ピンの高さに並べる」では紙面の横にコメントの列（補助ペインと同じ 360 / 412）＋間隔 24 が並ぶので、幅合わせから除く
   const besideWidth = layout === "aligned" && !compareWith ? defaultPane + 24 : 0;
-  const zoomStep = (dir: 1 | -1) => setScale((s) => stepScale(s, dir, zoomLimits()));
-  const atMinZoom = scale <= zoomLimits().min + 0.001;
-  const atMaxZoom = scale >= zoomLimits().max - 0.001;
   const sheetTab: Drawer = drawer ?? "comments";
   /** 狭い画面: 引き出し（コメント・版・情報）をシートで開くボタン。紙面のツールバーが無いとき（まだ版が無い・外部リンク）も出す */
   const sheetButtons = (
