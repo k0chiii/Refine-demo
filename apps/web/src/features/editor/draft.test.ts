@@ -57,8 +57,13 @@ describe("書きかけのコメントの状態", () => {
     for (const s of [none, picking, sending]) expect(run(s, { type: "sendStarted" })).toBe(s);
   });
 
-  it("送り終えると書きかけは無くなる。送っている途中に選び直した位置も消える", () => {
-    for (const s of Object.values(all)) expect(run(s, { type: "sent" })).toEqual(none);
+  it("送り終えると送ったものは無くなる。送っている途中に選び直した位置は残る", () => {
+    expect(run(sending, { type: "sent" })).toEqual(none);
+    expect(run(none, { type: "sent" })).toBe(none);
+    const repicked = run(sending, { type: "placed", draft: pin });
+    expect(repicked).toEqual({ kind: "writing", draft: pin });
+    expect(run(repicked, { type: "sent" })).toBe(repicked);
+    for (const s of [picking, writing, writingPost]) expect(run(s, { type: "sent" })).toBe(s);
   });
 
   it("送れなかったら書く段に戻り、位置は残る。ほかの段では何も起きない", () => {

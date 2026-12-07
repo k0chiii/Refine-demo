@@ -188,7 +188,6 @@ export function Editor({
   } = useEditorView({ workId, artifactId, artifactType: artifact?.type });
   const { draft, dispatchDraft, setDraft, resetCompose, composeStore } = useDraft({
     artifactId,
-    canComment: data?.can.comment ?? false,
     setMarksHidden,
   });
   const [proposeFrom, setProposeFrom] = useState<{
@@ -368,7 +367,7 @@ export function Editor({
   }, [draft, inPane]);
   // 比較中も表示中の版（右＝新しい版）には範囲・ピン・位置なしでコメントできる。左の版は見るだけ
   // 紙面のクリック・タップはいつもふつうの操作で、なぞる（範囲）・長押し（ピン）だけがコメントになる（features/annotation/AnchorOverlay）。
-  // 書き込みのモードはない。「コメントを追加」は、次の 1 回だけクリックでも印を付ける（armed。useDraft）
+  // 書き込みのモードはない
   const goVersion = (r: { kind: string; sequence: number }) =>
     void navigate({ to: "/works/$workId/v/$n", params: { workId, n: String(versionOf(r)) } });
 

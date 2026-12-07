@@ -38,9 +38,10 @@ export function draftReducer(state: DraftState, event: DraftEvent): DraftState {
     case "cleared":
     case "cancelled":
     case "revisionChanged":
-    // 送り終えたら、送っている途中に選び直した位置も消す（以前から。投稿の後は無条件に取り消していた）
-    case "sent":
       return state.kind === "none" ? state : noDraft;
+    case "sent":
+      // 送ったものだけを消す。送っている途中に選び直した位置（書く段・位置を選んでいる段）は残す
+      return state.kind === "sending" ? noDraft : state;
     case "artifactChanged":
       // SNS 投稿のプレビューで選んだ位置は、ほかの添付の紙面には投稿欄が出ないので捨てる
       return state.kind !== "none" && state.draft.anchor ? noDraft : state;

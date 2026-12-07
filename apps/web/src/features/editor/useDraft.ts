@@ -1,25 +1,16 @@
 import { useEffect, useReducer, useState } from "react";
-import { setMarkArmed, useMarkArmed } from "@/features/annotation/markArm";
 import { createComposeStore } from "@/features/review/composeStore";
 import { draftOf, draftReducer, noDraft } from "./draft";
 import type { Draft } from "./viewers";
 
-/**
- * 紙面の書きかけのコメント（位置と段階は draft.ts の reducer、本文・メンションは composeStore）。
- * 印を付ける状態（「コメントを追加」の直後。markArm）を戻すのもここ
- */
+/** 紙面の書きかけのコメント（位置と段階は draft.ts の reducer、本文・メンションは composeStore） */
 export function useDraft({
   artifactId,
-  canComment,
   setMarksHidden,
 }: {
   artifactId: string | null;
-  canComment: boolean;
   setMarksHidden: (hidden: boolean) => void;
 }) {
-  /** 「コメントを追加」を押した直後（次のクリック・ドラッグ 1 回だけ印を付ける。置くか Esc で戻る） */
-  const armed = useMarkArmed();
-  useEffect(() => () => setMarkArmed(false), []);
   const [state, dispatchDraft] = useReducer(draftReducer, noDraft);
   const draft = draftOf(state);
   // 投稿欄の書きかけ（本文・メンション）。Editor の state に置かず、投稿欄だけが購読する（1 文字ごとに全体を描き直さない）
@@ -40,24 +31,10 @@ export function useDraft({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [composeStore]);
-  // コメントを書き始めたら（位置つきの下書きができたら）印を付ける状態は戻し、隠していた印も出す
+  // コメントを書き始めたら（位置つきの下書きができたら）、隠していた印を出す
   useEffect(() => {
-    if (draft && !draft.free) {
-      setMarkArmed(false);
-      setMarksHidden(false);
-    }
+    if (draft && !draft.free) setMarksHidden(false);
   }, [draft]);
-  useEffect(() => {
-    if (!canComment) setMarkArmed(false);
-  }, [canComment]);
-  useEffect(() => {
-    if (!armed) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setMarkArmed(false);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [armed]);
 
   /** 書きかけを取り消す（位置も本文も） */
   const resetCompose = () => {
