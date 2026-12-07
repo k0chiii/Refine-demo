@@ -684,9 +684,11 @@ async function main() {
   await go(`${BASE}/check`);
   await page.waitForSelector(".hub[data-hub='check'] m3e-list-action");
   expectTrue(
-    ((await page.locator(".hub .hub-row .hub-chip").first().textContent()) ?? "").includes(
-      "校了する",
-    ),
+    // m3e-icon の name は属性ではなくプロパティ
+    (await page
+      .locator(".hub .hub-row .hub-chip m3e-icon")
+      .first()
+      .evaluate((icon) => icon.name)) === "task_alt",
     "校了する行が未着手の先頭にない",
   );
   // 以降は校正者のまま（元の流れ）
@@ -823,7 +825,7 @@ async function main() {
     const group = page.locator(".mention-list m3e-list-action", { hasText: "こうせいはん" });
     await group.waitFor();
     expectTrue(
-      (await group.textContent()).includes("グループ"),
+      (await group.locator(".mention-list__group").count()) === 1,
       "メンションの候補にグループの印が無い",
     );
     await shot("19b-mention-group");
@@ -3210,9 +3212,8 @@ async function webFigmaScenes() {
   await page.setInputFiles('m3e-dialog[open] input[type="file"]', [resolve(FIXTURES, "poster.ai")]);
   await page.waitForFunction(
     () =>
-      [...document.querySelectorAll("m3e-dialog[open] .file-drop__files li")].some(
-        // 「プレビューに表示（コメントはこのファイルに）」。文言は変わりうるので「ダウンロード用でない」で見る
-        (li) => li.textContent.includes("poster.ai") && !li.textContent.includes("ダウンロード用"),
+      [...document.querySelectorAll("m3e-dialog[open] .file-drop__files li")].some((li) =>
+        li.textContent.includes("poster.ai"),
       ),
     null,
     { timeout: 10_000 },

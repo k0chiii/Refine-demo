@@ -22,13 +22,11 @@ test.describe("通知のすべて既読", { tag: "@core" }, () => {
       await expect(menu.locator(".notif--unread")).toHaveCount(left);
     }
     await expect(menu.locator(".notif--unread")).toHaveCount(0);
-    await expect(page.locator('.bell m3e-icon-button[aria-label="通知（未読 1 件）"]')).toHaveCount(
-      1,
-    );
+    await expect(page.locator(".bell .badge")).toHaveText("1");
 
     const markAll = menu.locator("m3e-menu-item:not(.notif)", { hasText: "すべて既読にする" });
     await expect(markAll).toHaveCount(1);
     await markAll.click();
-    await expect(page.locator('.bell m3e-icon-button[aria-label="通知"]')).toHaveCount(1);
+    await expect(page.locator(".bell .badge")).toHaveCount(0);
   });
 });
