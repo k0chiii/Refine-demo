@@ -2,7 +2,7 @@
 
 このファイルは `node scripts/ui-strings.mjs` が作る。手で編集しない。古いかどうかは `node scripts/ui-strings.mjs --check` で確かめる。
 
-合計 2831 件（同じファイルの同じ文字列をまとめて 2545 行）。
+合計 2829 件（同じファイルの同じ文字列をまとめて 2543 行）。
 
 画面に出うる日本語の文字列だけを拾う。コメント・テスト・デモのシード・ログ・比較や検索に使うだけの文字列は含めない。`${…}` は実行時に値が入る場所。場所の `path:行` が複数あるときは、同じファイルの複数の行に同じ文字列がある。
 
@@ -129,36 +129,36 @@
 
 | 文字列 | 場所 |
 | --- | --- |
-| `対応する` | apps/web/src/routes/_app/make.tsx:42 |
-| `版を提出` | apps/web/src/routes/_app/make.tsx:43 |
-| `見る` | apps/web/src/routes/_app/make.tsx:44,230,298 |
-| `制作の表示` | apps/web/src/routes/_app/make.tsx:127 |
-| `進行中` | apps/web/src/routes/_app/make.tsx:132 |
-| `下書き` | apps/web/src/routes/_app/make.tsx:133,254 |
-| `校了済み` | apps/web/src/routes/_app/make.tsx:134,290 |
-| `校正者が未割り当て` | apps/web/src/routes/_app/make.tsx:142 |
-| `校正 ${r.reviewersDone}/${r.reviewersTotal} 人完了` | apps/web/src/routes/_app/make.tsx:144 |
-| `専門確認 ${r.checksPending}` | apps/web/src/routes/_app/make.tsx:145 |
-| `校了 ${r.approvalDeclared}/${r.approvalQuorum}` | apps/web/src/routes/_app/make.tsx:146 |
-| `制作を読み込んでいます` | apps/web/src/routes/_app/make.tsx:152,324 |
-| `進行中の制作物はありません` | apps/web/src/routes/_app/make.tsx:160 |
-| `今すぐ` | apps/web/src/routes/_app/make.tsx:166 |
-| `未対応のコメント ${x.toRespond}` | apps/web/src/routes/_app/make.tsx:176 |
-| `校正期日` | apps/web/src/routes/_app/make.tsx:177,210 |
-| `${…}は受付終了` | apps/web/src/routes/_app/make.tsx:183 |
-| `この版` | apps/web/src/routes/_app/make.tsx:183 |
-| `納期` | apps/web/src/routes/_app/make.tsx:184,211,263 |
-| `校正中` | apps/web/src/routes/_app/make.tsx:201 |
-| `自分宛てのコメント` | apps/web/src/routes/_app/make.tsx:223 |
-| `下書きを読み込んでいます` | apps/web/src/routes/_app/make.tsx:241 |
-| `下書きはありません` | apps/web/src/routes/_app/make.tsx:246 |
-| `新しく書く` | apps/web/src/routes/_app/make.tsx:249 |
-| `${…}・下書き「${…}」・${…} 文字` | apps/web/src/routes/_app/make.tsx:261 |
-| `無題` | apps/web/src/routes/_app/make.tsx:261 |
-| `続きを書く` | apps/web/src/routes/_app/make.tsx:265 |
-| `校了済みを読み込んでいます` | apps/web/src/routes/_app/make.tsx:281 |
-| `校了した制作物はありません` | apps/web/src/routes/_app/make.tsx:286 |
-| `制作` | apps/web/src/routes/_app/make.tsx:318 |
+| `対応する` | apps/web/src/routes/_app/make.tsx:41 |
+| `版を提出` | apps/web/src/routes/_app/make.tsx:42 |
+| `見る` | apps/web/src/routes/_app/make.tsx:43,229,297 |
+| `制作の表示` | apps/web/src/routes/_app/make.tsx:126 |
+| `進行中` | apps/web/src/routes/_app/make.tsx:131 |
+| `下書き` | apps/web/src/routes/_app/make.tsx:132,253 |
+| `校了済み` | apps/web/src/routes/_app/make.tsx:133,289 |
+| `校正者が未割り当て` | apps/web/src/routes/_app/make.tsx:141 |
+| `校正 ${r.reviewersDone}/${r.reviewersTotal} 人完了` | apps/web/src/routes/_app/make.tsx:143 |
+| `専門確認 ${r.checksPending}` | apps/web/src/routes/_app/make.tsx:144 |
+| `校了 ${r.approvalDeclared}/${r.approvalQuorum}` | apps/web/src/routes/_app/make.tsx:145 |
+| `制作を読み込んでいます` | apps/web/src/routes/_app/make.tsx:151,322 |
+| `進行中の制作物はありません` | apps/web/src/routes/_app/make.tsx:159 |
+| `今すぐ` | apps/web/src/routes/_app/make.tsx:165 |
+| `未対応のコメント ${x.toRespond}` | apps/web/src/routes/_app/make.tsx:175 |
+| `校正期日` | apps/web/src/routes/_app/make.tsx:176,209 |
+| `${…}は受付終了` | apps/web/src/routes/_app/make.tsx:182 |
+| `この版` | apps/web/src/routes/_app/make.tsx:182 |
+| `納期` | apps/web/src/routes/_app/make.tsx:183,210,262 |
+| `校正中` | apps/web/src/routes/_app/make.tsx:200 |
+| `自分宛てのコメント` | apps/web/src/routes/_app/make.tsx:222 |
+| `下書きを読み込んでいます` | apps/web/src/routes/_app/make.tsx:240 |
+| `下書きはありません` | apps/web/src/routes/_app/make.tsx:245 |
+| `新しく書く` | apps/web/src/routes/_app/make.tsx:248 |
+| `${…}・下書き「${…}」・${…} 文字` | apps/web/src/routes/_app/make.tsx:260 |
+| `無題` | apps/web/src/routes/_app/make.tsx:260 |
+| `続きを書く` | apps/web/src/routes/_app/make.tsx:264 |
+| `校了済みを読み込んでいます` | apps/web/src/routes/_app/make.tsx:280 |
+| `校了した制作物はありません` | apps/web/src/routes/_app/make.tsx:285 |
+| `制作` | apps/web/src/routes/_app/make.tsx:317 |
 
 ## 画面 routes/_app/notation.tsx
 
@@ -693,7 +693,7 @@
 
 ## features/home
 
-65 件（60 行）
+63 件（58 行）
 
 | 文字列 | 場所 |
 | --- | --- |
@@ -743,8 +743,6 @@
 | `ピン留めを外しました` | apps/web/src/features/home/PinButton.tsx:22 |
 | `ピン留めを外す` | apps/web/src/features/home/PinButton.tsx:25 |
 | `ピン留め（版の通知と校正の一覧）` | apps/web/src/features/home/PinButton.tsx:25 |
-| `SNS 投稿` | apps/web/src/features/home/SnsHomeBand.tsx:25 |
-| `${mine.length} 件が進行中` | apps/web/src/features/home/SnsHomeBand.tsx:27 |
 | `${t.acceptingLabel}が校正中` | apps/web/src/features/home/SubmitPicker.tsx:59 |
 | `最新 ${t.latestLabel}` | apps/web/src/features/home/SubmitPicker.tsx:61 |
 | `まだ版がありません` | apps/web/src/features/home/SubmitPicker.tsx:62 |
@@ -1056,19 +1054,19 @@
 | `操作` | apps/web/src/features/notifications/notificationRowMenu.tsx:71 |
 | `通知` | apps/web/src/features/notifications/notificationRowMenu.tsx:155 |
 | `すべて` | apps/web/src/features/notifications/NotificationsBell.tsx:38 |
-| `未読` | apps/web/src/features/notifications/NotificationsBell.tsx:39,263,433 |
+| `未読` | apps/web/src/features/notifications/NotificationsBell.tsx:39,264,434 |
 | `通知のフィルター` | apps/web/src/features/notifications/NotificationsBell.tsx:54 |
-| `未読 ${unread} 件` | apps/web/src/features/notifications/NotificationsBell.tsx:107 |
-| `通知（未読 ${unread} 件）` | apps/web/src/features/notifications/NotificationsBell.tsx:134 |
-| `通知` | apps/web/src/features/notifications/NotificationsBell.tsx:134,300,382,387,419 |
-| `未読にする` | apps/web/src/features/notifications/NotificationsBell.tsx:215 |
-| `既読にする` | apps/web/src/features/notifications/NotificationsBell.tsx:215 |
-| `${title} を${label}` | apps/web/src/features/notifications/NotificationsBell.tsx:222 |
-| `すべて既読にする` | apps/web/src/features/notifications/NotificationsBell.tsx:307,407 |
-| `すべての通知` | apps/web/src/features/notifications/NotificationsBell.tsx:320 |
-| `未読の通知はありません` | apps/web/src/features/notifications/NotificationsBell.tsx:324,416 |
-| `通知はありません` | apps/web/src/features/notifications/NotificationsBell.tsx:324,416 |
-| `すべての通知を開く` | apps/web/src/features/notifications/NotificationsBell.tsx:390 |
+| `未読 ${unread} 件` | apps/web/src/features/notifications/NotificationsBell.tsx:108 |
+| `通知（未読 ${unread} 件）` | apps/web/src/features/notifications/NotificationsBell.tsx:135 |
+| `通知` | apps/web/src/features/notifications/NotificationsBell.tsx:135,301,383,388,420 |
+| `未読にする` | apps/web/src/features/notifications/NotificationsBell.tsx:216 |
+| `既読にする` | apps/web/src/features/notifications/NotificationsBell.tsx:216 |
+| `${title} を${label}` | apps/web/src/features/notifications/NotificationsBell.tsx:223 |
+| `すべて既読にする` | apps/web/src/features/notifications/NotificationsBell.tsx:308,408 |
+| `すべての通知` | apps/web/src/features/notifications/NotificationsBell.tsx:321 |
+| `未読の通知はありません` | apps/web/src/features/notifications/NotificationsBell.tsx:325,417 |
+| `通知はありません` | apps/web/src/features/notifications/NotificationsBell.tsx:325,417 |
+| `すべての通知を開く` | apps/web/src/features/notifications/NotificationsBell.tsx:391 |
 | `テスト通知を送りました。オンにした経路に届きます（Slack・メールは少し遅れることがあります）` | apps/web/src/features/notifications/NotificationSettingsDialog.tsx:42 |
 | `テスト通知を送りました。オンにした経路に届きます（メールは少し遅れることがあります）` | apps/web/src/features/notifications/NotificationSettingsDialog.tsx:43 |
 | `テスト通知を送る` | apps/web/src/features/notifications/NotificationSettingsDialog.tsx:48 |
@@ -2242,21 +2240,21 @@
 | `カレンダーから選ぶ` | apps/web/src/ui/DateField.tsx:158 |
 | `時刻を指定` | apps/web/src/ui/DateField.tsx:174 |
 | `時刻` | apps/web/src/ui/DateField.tsx:181 |
-| `時` | apps/web/src/ui/DateField.tsx:191,241 |
-| `分` | apps/web/src/ui/DateField.tsx:192,242 |
-| `時刻を選ぶ` | apps/web/src/ui/DateField.tsx:197,243 |
+| `時` | apps/web/src/ui/DateField.tsx:191,242 |
+| `分` | apps/web/src/ui/DateField.tsx:192,243 |
+| `時刻を選ぶ` | apps/web/src/ui/DateField.tsx:197,244 |
 | `時刻（任意）` | apps/web/src/ui/DateField.tsx:209 |
 | `日付と時刻を入力してください` | apps/web/src/ui/DateField.tsx:215 |
 | `日付を選ぶと、その日の終わりまで` | apps/web/src/ui/DateField.tsx:217 |
 | `日付だけでも、時刻を付けてもよい` | apps/web/src/ui/DateField.tsx:218 |
-| `決定` | apps/web/src/ui/DateField.tsx:226,239 |
-| `キャンセル` | apps/web/src/ui/DateField.tsx:227,240 |
-| `前の月` | apps/web/src/ui/DateField.tsx:228 |
-| `次の月` | apps/web/src/ui/DateField.tsx:229 |
-| `前の年` | apps/web/src/ui/DateField.tsx:230 |
-| `次の年` | apps/web/src/ui/DateField.tsx:231 |
-| `時刻を入力` | apps/web/src/ui/DateField.tsx:244 |
-| `入力方法を切り替える` | apps/web/src/ui/DateField.tsx:245 |
+| `決定` | apps/web/src/ui/DateField.tsx:228,240 |
+| `キャンセル` | apps/web/src/ui/DateField.tsx:229,241 |
+| `前の月` | apps/web/src/ui/DateField.tsx:230 |
+| `次の月` | apps/web/src/ui/DateField.tsx:231 |
+| `前の年` | apps/web/src/ui/DateField.tsx:232 |
+| `次の年` | apps/web/src/ui/DateField.tsx:233 |
+| `時刻を入力` | apps/web/src/ui/DateField.tsx:245 |
+| `入力方法を切り替える` | apps/web/src/ui/DateField.tsx:246 |
 | `いいね` | apps/web/src/ui/Reactions.tsx:23 |
 | `ありがとう` | apps/web/src/ui/Reactions.tsx:24 |
 | `見ました` | apps/web/src/ui/Reactions.tsx:25 |
