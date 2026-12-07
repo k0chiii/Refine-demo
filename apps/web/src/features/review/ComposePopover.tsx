@@ -90,8 +90,11 @@ export function ComposePopover({
   /** 投稿以外の操作（例: 選んだ文字を表記ルールに提案） */
   extra?: ReactNode;
   docked?: boolean;
-  /** docked のとき、ここ（スマホの開いている引き出しのシートの下）に埋め込む。無ければ画面下に浮かべる */
-  host?: HTMLElement | null;
+  /**
+   * docked のとき、ここ（スマホの開いている引き出しのシートの下）に埋め込む。"inline" は置いた場所にそのまま埋め込む
+   * （入力位置が「サイドパネル」のときのコメントの一覧の上）。無ければ画面下に浮かべる
+   */
+  host?: HTMLElement | "inline" | null;
   /** docked のとき、何に対するコメントかを示す引用（選んだ文字など） */
   quote?: string;
   /** 何に対するコメントか（動画の時刻「0:03–0:06」など）。docked でなくても出す。アイコンは種類によらず地図のピン */
@@ -233,7 +236,7 @@ export function ComposePopover({
     </div>
   );
   // docked は画面に固定する。スクロールや変形する親の中だと位置がずれるので body に出す（要素の全画面の間はその要素の中）
-  if (embedded) return createPortal(panel, host);
+  if (embedded) return host === "inline" ? panel : createPortal(panel, host);
   return docked ? createPortal(panel, portalHost()) : panel;
 }
 

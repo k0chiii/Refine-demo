@@ -2865,7 +2865,8 @@ m3e-dialog {
 /* アプリバーの「比べる」（features/compare/CompareButton）: 何と比べるかの選択（広い画面は Menu、compact は Bottom sheet）。
    見出し（この制作物の版・ほかの制作物）は選べない小さな文字 */
 .compare-menu__label,
-.compare-sheet__label {
+.compare-sheet__label,
+.ws__menu-label {
   padding: 8px 16px 4px;
   font: var(--mf-type-label-medium);
   color: var(--mf-on-surface-variant);
@@ -4621,6 +4622,10 @@ m3e-icon.icon--on {
 }
 .ws__sheet-compose:empty {
   display: none;
+}
+/* 入力位置がサイドパネルのとき: 投稿欄はコメントの一覧の上（見出しの行の下）。一覧と一緒には流れない */
+.comments__compose > .compose-pop--embedded {
+  padding: 4px 12px 8px;
 }
 .compose-pop--embedded {
   position: static;

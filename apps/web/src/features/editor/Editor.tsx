@@ -46,6 +46,7 @@ import { ImageSwipe } from "@/features/compare/ImageSwipe";
 import { PageMappingDialog } from "@/features/compare/PageMappingDialog";
 import { useCompareSession } from "@/features/compare/useCompareSession";
 import { remaining } from "@/lib/format";
+import { readComposePlace, rememberComposePlace, type ComposePlace } from "@/lib/workspace";
 import { workHint } from "@/lib/workHint";
 import { readWorksListFilter } from "@/lib/workspace";
 import {
@@ -79,6 +80,11 @@ import { VersionsTab } from "./VersionsTab";
 export type { Drawer, EditorSearch } from "./search";
 
 const COMPOSE_W = 300;
+/** コメントの入力位置の選択肢（ツールバーの「コメントの表示」のメニュー） */
+const composePlaces: Array<{ id: ComposePlace; icon: string; label: string }> = [
+  { id: "page", icon: "add_comment", label: "紙面上" },
+  { id: "pane", icon: "view_sidebar", label: "サイドパネル" },
+];
 
 function anchorTop(anchor: Anchor, vp: Viewport): number | null {
   if (anchor.type === "pdf_rect" || anchor.type === "image_rect")
@@ -271,6 +277,14 @@ export function Editor({
     who,
     setWho,
   });
+  /** コメントの入力位置（端末ごとの設定）。位置なしのコメントは設定によらず紙面の右上に出す */
+  const [composeAt, setComposeAt] = useState<ComposePlace>(readComposePlace);
+  const pickComposeAt = (place: ComposePlace) => {
+    setComposeAt(place);
+    rememberComposePlace(place);
+  };
+  /** 書きかけの投稿欄をサイドパネル（コメントの一覧の上）に出すか */
+  const inPane = composeAt === "pane" && draft !== null && !draft.free;
   useEffect(() => {
     setArtifactId(null);
     setPage(1);
@@ -344,6 +358,14 @@ export function Editor({
     ? revision.reviewState === "open" && isBeforeDeadline(now, revision.deadlineAt)
     : false;
   const canComment = can?.comment ?? false;
+  // 入力位置がサイドパネルなら、位置を選んだらコメントの一覧を開いて投稿欄を見せる（スレッドが一覧に重なっていれば閉じる）
+  useEffect(() => {
+    if (!draft || !inPane || draft.marking || !canComment) return;
+    setOpenThreadId(null);
+    if (mobile) {
+      if (!(sheetOpen && drawer === "comments")) showSheet("comments", 0);
+    } else if (drawer !== "comments") setDrawer("comments");
+  }, [draft, inPane]);
   // 比較中も表示中の版（右＝新しい版）には範囲・ピン・位置なしでコメントできる。左の版は見るだけ
   // 紙面のクリック・タップはいつもふつうの操作で、なぞる（範囲）・長押し（ピン）だけがコメントになる（features/annotation/AnchorOverlay）。
   // 書き込みのモードはない。「コメントを追加」は、次の 1 回だけクリックでも印を付ける（armed。useDraft）
@@ -384,55 +406,54 @@ export function Editor({
     );
   };
 
-  /** 投稿欄（ビューアの上）: 範囲・ピン・選択文字列のそば、位置なしは表示中のページの右上。`n` は PDF のページ */
-  const compose = (vp: Viewport | null, box: Draft["box"] | null, n?: number) => {
-    if (!draft || draft.marking || draft.anchor || !canComment) return null;
-    if (n !== undefined && (draft.free ? n !== page : draft.page !== n)) return null;
-    let pos = { x: 8, y: 8 };
-    // 位置なし・動画の時刻だけ（画面の位置なし）・Figma のフレーム単位は、紙面（映像・画面）の右上
-    if ((draft.free || draft.figma || (draft.time && !draft.rect && !draft.point)) && vp)
-      pos = { x: Math.max(8, vp.width - COMPOSE_W - 8), y: 8 };
-    else if (vp && (draft.rect || draft.point)) {
-      const b = draft.rect
-        ? toViewportRect(draft.rect, vp)
-        : {
-            ...toViewportRect({ x: draft.point!.x, y: draft.point!.y, w: 0.0001, h: 0.0001 }, vp),
-            w: 0,
-            h: 0,
-          };
-      pos = popoverPos(b, vp);
-    } else if (box) pos = { x: Math.max(0, box.x), y: box.y + box.h + 6 };
+  /**
+   * 投稿欄。`at` は紙面のそばに置く座標、null はサイドパネル（コメントの一覧の上）。どちらに出しても同じ書きかけ
+   * （composeStore）を書くので、入力位置を変えても書いた文字は残る
+   */
+  const composer = (at: { x: number; y: number } | null) => {
+    if (!draft) return null;
+    const docked = at === null || compact;
+    const post = draft.postPlace;
+    let place: string | undefined;
+    let quote: string | undefined;
+    if (draft.anchor) {
+      // SNS 投稿のプレビューで選んだ位置。画面下・一覧の上の欄は引用を別の行で出す。紙面のそばの欄は場所の行に引用も添える
+      place = !post
+        ? "SNS 投稿"
+        : post.quote && !docked
+          ? `${post.label}「${post.quote.slice(0, 30)}${post.quote.length > 30 ? "…" : ""}」`
+          : post.label;
+      if (post?.quote && docked) quote = post.quote.slice(0, 80);
+    } else {
+      if (draft.range && text)
+        quote = text.body.slice(draft.range.start, draft.range.end).slice(0, 80);
+      if (draft.time)
+        place =
+          draft.time.end !== undefined
+            ? `${formatVideoSpan(draft.time)} の範囲`
+            : `${formatVideoSpan(draft.time)} の時点`;
+      else if (draft.web)
+        place = formatWebPlace(
+          { ...draft.web.place, type: "web_element", artifactId: "" },
+          draft.web.deviceLabel,
+        );
+      else if (draft.figma)
+        place = formatFigmaPlace({ ...draft.figma, type: "figma_node", artifactId: "" });
+      // 一覧の上の欄は紙面から離れるので、PDF・画像の位置も名前で示す
+      else if (at === null && (draft.rect || draft.point))
+        place = `${draft.page ? `${draft.page} ページの` : "画像の"}${draft.rect ? "範囲" : "ピン"}`;
+    }
     return (
       <StoredComposePopover
         store={composeStore}
-        x={pos.x}
-        y={pos.y}
-        docked={compact}
-        host={sheetOpen ? sheetComposeHost : null}
+        x={at?.x ?? 0}
+        y={at?.y ?? 0}
+        docked={docked}
+        host={at === null ? "inline" : sheetOpen ? sheetComposeHost : null}
         // マウスで選んだ文字は、文字カーソルを移さず（コピーできるまま）。書き始めるときは欄を押す
         autoFocus={!draft.range || draft.focus === true}
-        {...(draft.range && text
-          ? { quote: text.body.slice(draft.range.start, draft.range.end).slice(0, 80) }
-          : {})}
-        {...(draft.time
-          ? {
-              place:
-                draft.time.end !== undefined
-                  ? `${formatVideoSpan(draft.time)} の範囲`
-                  : `${formatVideoSpan(draft.time)} の時点`,
-            }
-          : draft.web
-            ? {
-                place: formatWebPlace(
-                  { ...draft.web.place, type: "web_element", artifactId: "" },
-                  draft.web.deviceLabel,
-                ),
-              }
-            : draft.figma
-              ? {
-                  place: formatFigmaPlace({ ...draft.figma, type: "figma_node", artifactId: "" }),
-                }
-              : {})}
+        {...(quote !== undefined ? { quote } : {})}
+        {...(place !== undefined ? { place } : {})}
         onSubmit={(fileIds) => void doPost.run(fileIds)}
         onCancel={resetCompose}
         pending={doPost.pending}
@@ -462,32 +483,30 @@ export function Editor({
       />
     );
   };
+  /** 投稿欄（ビューアの上）: 範囲・ピン・選択文字列のそば、位置なしは表示中のページの右上。`n` は PDF のページ */
+  const compose = (vp: Viewport | null, box: Draft["box"] | null, n?: number) => {
+    if (!draft || draft.marking || draft.anchor || !canComment || inPane) return null;
+    if (n !== undefined && (draft.free ? n !== page : draft.page !== n)) return null;
+    let pos = { x: 8, y: 8 };
+    // 位置なし・動画の時刻だけ（画面の位置なし）・Figma のフレーム単位は、紙面（映像・画面）の右上
+    if ((draft.free || draft.figma || (draft.time && !draft.rect && !draft.point)) && vp)
+      pos = { x: Math.max(8, vp.width - COMPOSE_W - 8), y: 8 };
+    else if (vp && (draft.rect || draft.point)) {
+      const b = draft.rect
+        ? toViewportRect(draft.rect, vp)
+        : {
+            ...toViewportRect({ x: draft.point!.x, y: draft.point!.y, w: 0.0001, h: 0.0001 }, vp),
+            w: 0,
+            h: 0,
+          };
+      pos = popoverPos(b, vp);
+    } else if (box) pos = { x: Math.max(0, box.x), y: box.y + box.h + 6 };
+    return composer(pos);
+  };
   /** SNS 投稿のプレビューで選んだ位置の投稿欄（PostReview が置く座標を受ける。狭い画面は画面下） */
   const composePost = (at: { x: number; y: number }) => {
-    if (!draft?.anchor || !canComment) return null;
-    const place = draft.postPlace;
-    return (
-      <StoredComposePopover
-        store={composeStore}
-        x={at.x}
-        y={at.y}
-        docked={compact}
-        host={sheetOpen ? sheetComposeHost : null}
-        // 狭い画面の投稿欄は引用を別の行で出す。広い画面は場所の行に引用も添える
-        {...(place?.quote && compact ? { quote: place.quote.slice(0, 80) } : {})}
-        place={
-          place
-            ? place.quote && !compact
-              ? `${place.label}「${place.quote.slice(0, 30)}${place.quote.length > 30 ? "…" : ""}」`
-              : place.label
-            : "SNS 投稿"
-        }
-        onSubmit={(fileIds) => void doPost.run(fileIds)}
-        onCancel={resetCompose}
-        pending={doPost.pending}
-        {...(revisionId ? { revisionId } : {})}
-      />
-    );
+    if (!draft?.anchor || !canComment || inPane) return null;
+    return composer(at);
   };
   /** ピンだけのレイアウト: 選択中のスレッドをピンの横に出す */
   const popoverCard = (vp: Viewport, n?: number) => {
@@ -724,6 +743,9 @@ export function Editor({
               ) : null}
             </M3eFilterChipSet>
           </div>
+          {draft && inPane && canComment && !draft.marking ? (
+            <div className="comments__compose">{composer(null)}</div>
+          ) : null}
           <div
             className="comments__list"
             onScroll={(e) => setListScrolled(e.currentTarget.scrollTop > 0)}
@@ -848,6 +870,27 @@ export function Editor({
       </M3eIconButton>
     );
   });
+
+  /** コメントの入力位置（紙面上・サイドパネル）のメニューの項目 */
+  const composeGroup = (
+    <>
+      <div className="ws__menu-label" role="presentation">
+        コメントの入力位置
+      </div>
+      <M3eMenuItemGroup aria-label="コメントの入力位置">
+        {composePlaces.map((p) => (
+          <M3eMenuItemRadio
+            key={p.id}
+            checked={composeAt === p.id}
+            onClick={() => pickComposeAt(p.id)}
+          >
+            <M3eIcon slot="icon" name={p.icon} />
+            {p.label}
+          </M3eMenuItemRadio>
+        ))}
+      </M3eMenuItemGroup>
+    </>
+  );
 
   return (
     <MentionProvider value={mentionDirectory}>
@@ -1092,15 +1135,16 @@ export function Editor({
                       <M3eIcon name={marksHidden ? "visibility_off" : "visibility"} />
                     </M3eIconButton>
                   ) : null}
-                  {/* 添付の切り替えとコメントの並べ方（横に一覧・ピンの高さ・ピンだけ）はピンのボタンのメニュー */}
-                  {!mobile ? (
+                  {/* 添付の切り替えとコメントの並べ方（横に一覧・ピンの高さ・ピンだけ）、コメントの入力位置はピンのボタンのメニュー。
+                      狭い画面は入力位置だけ。倍率のメニューがあればそちらに入れて、ボタンを増やさない（倍率の数値が切れる） */}
+                  {!mobile || !zooms ? (
                     <M3eIconButton
                       className="ws__more"
                       aria-label="コメントの表示"
                       title="コメントの表示"
                     >
                       <M3eIcon name="location_on" />
-                      <M3eMenuTrigger htmlFor="viewer-more-menu" />
+                      <M3eMenuTrigger htmlFor={mobile ? "compose-menu" : "viewer-more-menu"} />
                     </M3eIconButton>
                   ) : null}
                   {/* 同期（スクロール・拡大縮小の視点）は PDF・文章・画像（左右に並べるとき）。差分は PDF・文章 */}
@@ -1193,6 +1237,12 @@ export function Editor({
                   <M3eIcon slot="icon" name="fit_width" />
                   幅に合わせる
                 </M3eMenuItem>
+                {zooms ? (
+                  <>
+                    <M3eDivider />
+                    {composeGroup}
+                  </>
+                ) : null}
               </M3eMenu>
             ) : null}
             {!mobile ? (
@@ -1230,6 +1280,12 @@ export function Editor({
                     </M3eMenuItemRadio>
                   ))}
                 </M3eMenuItemGroup>
+                <M3eDivider />
+                {composeGroup}
+              </M3eMenu>
+            ) : !zooms ? (
+              <M3eMenu id="compose-menu" positionY="above">
+                {composeGroup}
               </M3eMenu>
             ) : null}
             {switchable.length > 1 && mobile && !compact ? (

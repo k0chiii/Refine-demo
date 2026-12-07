@@ -60,3 +60,26 @@ export function rememberWorksListFilter(userId: string, filter: WorkListFilter):
     // 覚えられなくても、次に一覧をフィルターなしで開くだけ
   }
 }
+
+/**
+ * コメントの入力位置（校正画面で位置を選んだときの投稿欄の場所）。端末ごとの覚え書きで、失敗の扱いは上と同じ。
+ * page = 紙面上（選んだ位置のそば。既定）、pane = サイドパネル（コメントの一覧の上）
+ */
+export type ComposePlace = "page" | "pane";
+const COMPOSE_KEY = "mf100.workspace.compose";
+
+export function readComposePlace(): ComposePlace {
+  try {
+    return localStorage.getItem(COMPOSE_KEY) === "pane" ? "pane" : "page";
+  } catch {
+    return "page";
+  }
+}
+
+export function rememberComposePlace(place: ComposePlace): void {
+  try {
+    localStorage.setItem(COMPOSE_KEY, place);
+  } catch {
+    // 覚えられなくても、次に開いたときに既定（紙面上）に戻るだけ
+  }
+}
