@@ -567,6 +567,49 @@ export class App {
     );
   }
 
+  /** 紙面のコメントの印（ピン・範囲） */
+  pins() {
+    return this.page.locator(".viewer__overlay [data-anchor]");
+  }
+
+  /** 前版の未解決コメントの欄から、本文で選んで今の版へ持ち越す */
+  async carryForward(text: string) {
+    const carry = this.page.locator('[aria-label="前版の未解決コメント"]');
+    await carry
+      .locator(".carry", { hasText: text })
+      .locator("m3e-button", { hasText: "この版へ持ち越す" })
+      .click();
+    await expect(carry.locator(".carry", { hasText: text })).toHaveCount(0);
+  }
+
+  /** カード・パネルの「前版の位置」の印（持ち越して、まだ誰も位置を確かめていない） */
+  carriedAnchorMarks(scope: Locator) {
+    return scope.locator(".thread__carried-anchor");
+  }
+
+  /** パネルの「位置を確認」 */
+  async confirmCarriedAnchor(panel: Locator) {
+    await panel.locator("m3e-button.thread__confirm-anchor").click();
+    await this.settle();
+  }
+
+  /** スレッドのパネルの「⋮」から性質を変える（「指摘に変更」など） */
+  async changeNature(panel: Locator, label: "指摘に変更" | "相談に変更" | "メッセージに変更") {
+    await panel.locator('.thread-panel__bar m3e-icon-button[aria-label="その他の操作"]').click();
+    await this.settle();
+    await this.page.locator("m3e-menu-item:visible", { hasText: label }).click();
+    await this.settle();
+  }
+
+  /** 表示中の版を無効にする（「版」の引き出しから。理由が要る） */
+  async voidShownRevision(reason: string) {
+    await this.drawer("版");
+    await this.page.locator("m3e-button.versions__void").click();
+    await this.dialog().locator("textarea").fill(reason);
+    await this.dialog().locator("m3e-button", { hasText: "無効化する" }).click();
+    await this.page.waitForSelector("m3e-dialog[open]", { state: "detached" });
+  }
+
   /** コメントの一覧のカード（校正のコメント。先頭に留まる「制作者からのコメント」は .creator-note で、ここには入らない） */
   threads() {
     return this.page.locator(".comments .thread");

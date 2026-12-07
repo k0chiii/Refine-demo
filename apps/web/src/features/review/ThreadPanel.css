@@ -410,3 +410,8 @@
 .thread__inline-reply .rt--composer {
   background: var(--mf-surface-container-lowest);
 }
+
+/* 「位置を確認」は「前版の位置」の下に左寄せ（グリッドの幅いっぱいに広げない） */
+.thread__confirm-anchor {
+  justify-self: start;
+}

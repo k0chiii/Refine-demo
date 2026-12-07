@@ -367,7 +367,8 @@ export function Editor({
   const can = data?.can ?? null;
   const resolvedCount = allThreads.filter(isClosed).length;
   const botCount = allThreads.filter((t) => t.origin && !isClosed(t)).length;
-  const openCount = allThreads.length - resolvedCount;
+  // メッセージは採否の対象外なので未解決に数えない（サーバーの件数と同じ）
+  const openCount = allThreads.filter((t) => !isClosed(t) && t.nature !== "note").length;
   const overlayThreads: OverlayThread[] = marksHidden
     ? []
     : threads

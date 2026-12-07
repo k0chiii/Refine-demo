@@ -7,7 +7,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { webViewportLabel } from "@/features/annotation/webBridge";
 import { buildTimeline, type TimelineItem } from "./timeline";
 import { formatJstShort, formatJstTime } from "@/lib/format";
-import { resolutionLabel } from "@/lib/labels";
+import { natureLabel, resolutionLabel } from "@/lib/labels";
 import { scrollBehavior } from "@/lib/motion";
 import { useAction } from "@/lib/useAction";
 import { useWindowClass } from "@/lib/useMedia";
@@ -35,6 +35,12 @@ type Mode = null | "rejected" | "deferred" | "assign" | "edit";
 /** 採否の確定ボタン（動詞）と理由欄の見出し */
 const decisionAction = { rejected: "反映しない", deferred: "次の版で対応" } as const;
 const decisionLabel = { rejected: "反映しない", deferred: "次の版で対応する" } as const;
+/** 性質の変更の操作（今の性質のものは出さない） */
+const natureMenu = [
+  { nature: "finding", icon: "rate_review", label: "指摘に変更" },
+  { nature: "discussion", icon: "forum", label: "相談に変更" },
+  { nature: "note", icon: "chat", label: "メッセージに変更" },
+] as const;
 
 type ThreadEvent = NonNullable<FunctionReturnType<typeof api.comments.events>>["events"][number];
 
@@ -177,9 +183,20 @@ export function ThreadPanel({
     setText("");
   };
   const menuId = `tm-${t.id}`;
-  const hasMenu = canDecide || t.can.edit || t.can.delete;
-  const showDecide = canDecide && !closed && mode !== "rejected" && mode !== "deferred";
-  const showResolve = canResolve && !canDecide && !closed;
+  // 採否の操作はサーバーが返すスレッドごとの可否に従う（メッセージは採否の対象外）
+  const decidable = canDecide && t.can.decide;
+  const natureChoices = t.can.changeNature ? natureMenu.filter((n) => n.nature !== t.nature) : [];
+  const setNature = useMutation(api.commentNature.setNature);
+  const doSetNature = useAction(async (nature: (typeof natureMenu)[number]["nature"]) => {
+    await setNature({ threadId: t.id as Id<"commentThreads">, nature });
+  });
+  const confirmAnchor = useMutation(api.comments.confirmAnchor);
+  const doConfirmAnchor = useAction(async () => {
+    await confirmAnchor({ threadId: t.id as Id<"commentThreads"> });
+  });
+  const hasMenu = canDecide || t.can.edit || t.can.delete || natureChoices.length > 0;
+  const showDecide = decidable && !closed && mode !== "rejected" && mode !== "deferred";
+  const showResolve = canResolve && !canDecide && t.nature !== "note" && !closed;
   const [confirmDelete, setConfirmDelete] = useState(false);
   const doDelete = useAction(async () => {
     await onDelete();
@@ -191,6 +208,11 @@ export function ThreadPanel({
     ...(canDecide
       ? [{ icon: "person_pin", label: "担当者を指定", onSelect: () => openMode("assign") }]
       : []),
+    ...natureChoices.map((n) => ({
+      icon: n.icon,
+      label: n.label,
+      onSelect: () => void doSetNature.run(n.nature),
+    })),
     ...(t.can.edit ? [{ icon: "edit", label: "訂正", onSelect: () => openMode("edit") }] : []),
     ...(t.can.delete
       ? [{ icon: "delete", label: "削除", onSelect: () => setConfirmDelete(true) }]
@@ -413,6 +435,17 @@ export function ThreadPanel({
           {(t.editCount ?? 0) > 0 ? <EditedMark /> : null}
           {t.files.length > 0 ? <CommentAttachments files={t.files} /> : null}
           <ThreadMeta thread={t} placeState={placeState} />
+          {t.can.confirmAnchor ? (
+            <M3eButton
+              variant="text"
+              className="thread__confirm-anchor"
+              disabled={doConfirmAnchor.pending}
+              onClick={() => void doConfirmAnchor.run()}
+            >
+              <M3eIcon slot="icon" name="check" />
+              位置を確認
+            </M3eButton>
+          ) : null}
           <ReactionRow
             id={`tr-${t.id}`}
             reactions={t.reactions}
@@ -470,7 +503,7 @@ export function ThreadPanel({
             <div className="thread__form">
               <M3eFormField variant="outlined" hideSubscript="always" className="thread__field">
                 <label slot="label" htmlFor={`${t.id}-${mode}`}>
-                  {`${decisionLabel[mode]}理由（必須）`}
+                  {`${decisionLabel[mode]}理由（${t.reasonRequired ? "必須" : "任意"}）`}
                 </label>
                 <textarea
                   id={`${t.id}-${mode}`}
@@ -481,7 +514,12 @@ export function ThreadPanel({
                   onChange={(e) => setText(e.target.value)}
                   onKeyDown={(e) => {
                     if (e.key === "Escape") setMode(null);
-                    if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && text.trim()) void submit();
+                    if (
+                      e.key === "Enter" &&
+                      (e.metaKey || e.ctrlKey) &&
+                      (text.trim() || !t.reasonRequired)
+                    )
+                      void submit();
                   }}
                 />
               </M3eFormField>
@@ -492,7 +530,7 @@ export function ThreadPanel({
                 </M3eButton>
                 <M3eButton
                   variant="filled"
-                  disabled={pending === true || !text.trim()}
+                  disabled={pending === true || (t.reasonRequired && !text.trim())}
                   onClick={() => void submit()}
                 >
                   {decisionAction[mode]}
@@ -609,6 +647,12 @@ export function ThreadPanel({
               担当者を指定
             </M3eMenuItem>
           ) : null}
+          {natureChoices.map((n) => (
+            <M3eMenuItem key={n.nature} onClick={() => void doSetNature.run(n.nature)}>
+              <M3eIcon slot="icon" name={n.icon} />
+              {n.label}
+            </M3eMenuItem>
+          ))}
           {t.can.edit ? (
             <M3eMenuItem onClick={() => openMode("edit")}>
               <M3eIcon slot="icon" name="edit" />
@@ -771,7 +815,9 @@ function TimelineRow({
             : "担当者を解除"
           : e.eventType === "carried_forward"
             ? "次版へ持ち越し"
-            : e.eventType}
+            : e.eventType === "nature_changed"
+              ? `${natureLabel[String(p.to ?? "")] ?? "性質"}に変更`
+              : e.eventType}
       <span className="thread__time">{` ・ ${e.actor?.name ?? ""}・${formatJstShort(e.createdAt)}`}</span>
     </div>
   );
