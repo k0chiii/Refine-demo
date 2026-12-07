@@ -7,6 +7,7 @@ import { artifacts } from "./artifacts.ts";
 import { checks } from "./checks.ts";
 import { collaboration } from "./collaboration.ts";
 import { commentFiles } from "./commentFiles.ts";
+import { commentNature } from "./commentNature.ts";
 import { comments } from "./comments.ts";
 import { comparisons } from "./comparisons.ts";
 import { dashboard } from "./dashboard.ts";
@@ -45,6 +46,7 @@ export const modules = {
   checks,
   collaboration,
   commentFiles,
+  commentNature,
   comments,
   comparisons,
   dashboard,

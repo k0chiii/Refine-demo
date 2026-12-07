@@ -243,6 +243,37 @@ export const SCENARIO: Step[] = [
     },
     { save: "threadC" },
   ),
+  // 性質: あいさつは規則でメッセージ、人が相談に直す（件数・revisions:get の nature と can が揃うか）
+  m(
+    "reviewer",
+    "comments:post",
+    {
+      revisionId: ref("conf.revisionId"),
+      body: "おつかれさまです！",
+      kind: "correction",
+      severity: "major",
+    },
+    { save: "threadN" },
+  ),
+  m("creator", "commentNature:setNature", { threadId: ref("threadN"), nature: "discussion" }),
+  // 位置付きの指摘（次の版へ位置ごと持ち越す）
+  m(
+    "reviewer",
+    "comments:post",
+    {
+      revisionId: ref("conf.revisionId"),
+      body: "写真の位置を直してください",
+      kind: "correction",
+      severity: "major",
+      anchor: {
+        type: "pdf_pin",
+        artifactId: ref("rev1.artifacts.0.id"),
+        page: 1,
+        point: { x: 0.5, y: 0.5 },
+      },
+    },
+    { save: "threadE" },
+  ),
   tick(HOUR),
   m("creator", "comments:reply", { threadId: ref("threadA"), body: "直します" }),
   m("reviewer", "comments:toggleReaction", { threadId: ref("threadA"), emoji: "👍" }),
@@ -374,6 +405,14 @@ export const SCENARIO: Step[] = [
     threadId: ref("threadC"),
     targetRevisionId: ref("conf2.revisionId"),
   }),
+  m(
+    "creator",
+    "comments:carryForward",
+    { threadId: ref("threadE"), targetRevisionId: ref("conf2.revisionId") },
+    { save: "carriedE" },
+  ),
+  q("reviewer", "revisions:get", { revisionId: ref("conf2.revisionId") }),
+  m("reviewer", "comments:confirmAnchor", { threadId: ref("carriedE") }),
   tick(HOUR),
   m(
     "reviewer",

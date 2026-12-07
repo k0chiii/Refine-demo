@@ -197,6 +197,14 @@ export const vSeverity = v.union(
   v.literal("minor"),
   v.literal("info"),
 );
+/** コメントの性質（domain の CommentNature） */
+export const vCommentNature = v.union(
+  v.literal("finding"),
+  v.literal("discussion"),
+  v.literal("note"),
+);
+/** 性質を決めたもの（domain の NatureSource） */
+export const vNatureSource = v.union(v.literal("default"), v.literal("rule"), v.literal("user"));
 export const vDecision = v.union(
   v.literal("acknowledged"),
   v.literal("accepted"),

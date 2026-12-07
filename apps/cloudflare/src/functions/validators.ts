@@ -160,6 +160,7 @@ export const vFigmaImportMeta = object({
 });
 export const vThreadKind = z.enum(["correction", "question", "discussion", "decision"]);
 export const vSeverity = z.enum(["critical", "major", "minor", "info"]);
+export const vCommentNature = z.enum(["finding", "discussion", "note"]);
 export const vDecision = z.enum(["acknowledged", "accepted", "rejected", "deferred", "resolved"]);
 export const vLifecycleTarget = z.enum(["draft", "active", "on_hold", "cancelled"]);
 export const vCheckType = z.enum(["photo", "name", "language", "rules", "design", "other"]);

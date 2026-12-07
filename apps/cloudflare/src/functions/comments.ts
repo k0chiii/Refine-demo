@@ -1,6 +1,7 @@
 import {
   assignThread,
   carryForwardThread,
+  confirmThreadAnchor,
   decideThread,
   deleteReply,
   deleteThread,
@@ -290,6 +291,14 @@ export const comments = {
     handler: async (ctx, args) => {
       const created = await carryForwardThread(ctx.db, ctx.principal!, args);
       return created.id;
+    },
+  }),
+  "comments:confirmAnchor": mutation({
+    auth: "user",
+    args: object({ threadId: vId }),
+    handler: async (ctx, args) => {
+      await confirmThreadAnchor(ctx.db, ctx.principal!, args);
+      return null;
     },
   }),
 } satisfies Record<string, FnDef>;

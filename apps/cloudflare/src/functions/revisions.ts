@@ -7,7 +7,7 @@ import {
   presentThreadActivity,
   revisionCapabilities,
 } from "@mf100/application";
-import { DomainError, presentThread, revisionLabel } from "@mf100/domain";
+import { DomainError, isAllowed, presentThread, revisionLabel } from "@mf100/domain";
 import { submissionPolicy } from "../policies.ts";
 import { mutation, query, type FnDef } from "./define.ts";
 import {
@@ -48,8 +48,13 @@ export const revisions = {
       const artifacts = await ctx.db.artifacts.listByRevision(revision.id);
       // 削除されたコメントは出さない（listByRevision は削除済みを含めない）
       const stored = await ctx.db.threads.listByRevision(revision.id);
+      // 採否・性質の変更・持ち越した位置の確認はスレッドごとに決まる（メッセージは採否の対象外）
+      const rights = {
+        mayPost: isAllowed("comment.post", authz),
+        mayDecide: isAllowed("comment.decide", authz),
+      };
       const threads = stored.map((t) =>
-        presentThread(t, principal.userId, work.lifecycle, principal),
+        presentThread(t, principal.userId, work.lifecycle, principal, rights),
       );
       // 返信の件数・参加者・最後の動きと、自分にとっての未読（スレッドごと）
       const activity = await presentThreadActivity(ctx.db, principal, stored);

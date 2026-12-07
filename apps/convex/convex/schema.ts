@@ -12,6 +12,8 @@ import {
   vRuleFields,
   vRuleSetSnapshot,
   vBotOrigin,
+  vCommentNature,
+  vNatureSource,
   vProofreadingRunFields,
   vFeedbackTemplateId,
   vArtifactOrigin,
@@ -455,6 +457,9 @@ export default defineSchema({
     unresolvedCount: v.optional(v.number()),
     openBotCount: v.optional(v.number()),
     threadCount: v.optional(v.number()),
+    /** 校了を止める未対応の指摘と、規則で指摘から外れたもの（無い古い行は works.get がスレッドから数える） */
+    openFindingCount: v.optional(v.number()),
+    autoExcludedCount: v.optional(v.number()),
   })
     .index("by_work", ["workId"])
     .index("by_work_state", ["workId", "reviewState"])
@@ -554,7 +559,12 @@ export default defineSchema({
     bodyFormat: v.optional(v.literal("markdown")),
     kind: threadKind,
     severity,
+    /** 性質（指摘・相談・メッセージ）と、それを決めたもの。無い行は種別から読む（domain の natureOf。移行しない） */
+    nature: v.optional(vCommentNature),
+    natureSource: v.optional(vNatureSource),
     anchor: v.optional(anchorValidator),
+    /** 位置を前版から引き継いだ印（持ち越しで付け、「位置を確認」で外す） */
+    anchorCarried: v.optional(v.boolean()),
     resolution,
     createdAt: v.number(),
     carriedFromThreadId: v.optional(v.string()),
@@ -662,6 +672,7 @@ export default defineSchema({
       v.literal("edited"),
       v.literal("carried_forward"),
       v.literal("assigned"),
+      v.literal("nature_changed"),
       v.literal("deleted"),
       v.literal("reply_deleted"),
       v.literal("reply_edited"),

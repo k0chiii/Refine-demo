@@ -28,6 +28,7 @@ import {
   revisionThreadStatsFromRevision,
   nextRevisionPlannedAt,
   revisionThreadStatsOf,
+  type RevisionThreadStats,
   type Principal,
   type RevisionGlance,
   type Work,
@@ -287,8 +288,7 @@ export const get = query({
         ...revisions.map((r) => r.submittedBy),
         ...approvals.map((a) => a.actorId),
       ]);
-      const openCounts = new Map<string, number>();
-      const openBotCounts = new Map<string, number>();
+      const counts = new Map<string, RevisionThreadStats>();
       const pendingChecks = new Map<string, string[]>();
       // 版ごとの読み取りは互いに独立なので並べて待つ（版の数だけ順番に往復しない）。
       // 指摘件数は版の派生フィールドを優先し、無い古い行だけスレッドを読む（docs/COST.md 推奨 3）
@@ -301,8 +301,7 @@ export const get = query({
           );
           const cached = revisionThreadStatsFromRevision(r);
           const stats = cached ?? revisionThreadStatsOf(await app.threads.listByRevision(r.id));
-          openCounts.set(r.id, stats.unresolved);
-          openBotCounts.set(r.id, stats.openBot);
+          counts.set(r.id, stats);
         }),
       );
       // 既定で開く版（受付中、無ければ最新の有効な版）の添付の要約。校正画面は版 → 添付の順に 2 回の問い合わせを待ってからファイルを
@@ -358,8 +357,12 @@ export const get = query({
           submitter: users.get(r.submittedBy),
           /** 代理提出の理由（統括が制作者の代わりに出した版だけ。それ以外は null） */
           proxyReason: proxyReasons.get(r.id) ?? null,
-          unresolvedCount: openCounts.get(r.id) ?? 0,
-          openBotCount: openBotCounts.get(r.id) ?? 0,
+          unresolvedCount: counts.get(r.id)?.unresolved ?? 0,
+          openBotCount: counts.get(r.id)?.openBot ?? 0,
+          /** 校了を止める未対応の指摘（校了の判定と同じ数え方。相談・メッセージ・自動校正は入らない） */
+          openFindingCount: counts.get(r.id)?.openFinding ?? 0,
+          /** 規則で指摘から外れたもの。校了の前に校了者に見せる */
+          autoExcludedCount: counts.get(r.id)?.autoExcluded ?? 0,
           pendingChecks: pendingChecks.get(r.id) ?? [],
         })),
         acceptingRevisionId: revisions.find(isAccepting)?.id ?? null,

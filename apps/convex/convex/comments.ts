@@ -1,6 +1,7 @@
 import {
   assignThread,
   carryForwardThread,
+  confirmThreadAnchor,
   decideThread,
   deleteReply,
   deleteThread,
@@ -309,6 +310,18 @@ export const carryForward = mutation({
     return runUseCase(async () => {
       const created = await carryForwardThread(createAppContext(ctx), principal, args);
       return created.id;
+    });
+  },
+});
+
+/** 持ち越した位置を確かめた（「位置を確認」。前版の位置の印を外す）。投稿者本人と採否判断者だけ。 */
+export const confirmAnchor = mutation({
+  args: { threadId: v.id("commentThreads") },
+  handler: async (ctx, args) => {
+    const { principal } = await requireUser(ctx);
+    return runUseCase(async () => {
+      await confirmThreadAnchor(createAppContext(ctx), principal, args);
+      return null;
     });
   },
 });
