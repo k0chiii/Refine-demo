@@ -4,6 +4,8 @@ import {
   clipPushText,
   DomainError,
   notificationPath,
+  notificationSubject,
+  notificationSubjectKey,
   PUSH_BODY_MAX,
   PUSH_TITLE_MAX,
   pushOutcome,
@@ -198,6 +200,26 @@ describe("Web Push の内容", () => {
     ).toBe("/revisions/r%201?thread=t%201");
     expect(notificationPath({ kind: "work_reopened", workId: "w1" })).toBe("/works/w1");
     expect(notificationPath({ kind: "rule_proposed" })).toBe("/notation?view=proposals");
+  });
+
+  it("通知の主題はスレッド → 版 → 制作物 → その通知だけ（端末の印と違い、版を飛ばさない）", () => {
+    const onRevision = { id: "n1", workId: "w1", revisionId: "r1" };
+    expect(notificationSubject({ ...onRevision, threadId: "t1" })).toEqual({
+      level: "thread",
+      id: "t1",
+    });
+    expect(notificationSubject(onRevision)).toEqual({
+      level: "revision",
+      id: "r1",
+    });
+    expect(notificationSubject({ id: "n1", workId: "w1" })).toEqual({ level: "work", id: "w1" });
+    expect(notificationSubject({ id: "n1" })).toEqual({ level: "notification", id: "n1" });
+    // 同じ ID でも段が違えば別の主題
+    expect(notificationSubjectKey({ level: "thread", id: "x" })).not.toBe(
+      notificationSubjectKey({ level: "revision", id: "x" }),
+    );
+    expect(pushTagOf({ id: "n1", workId: "w1" })).toBe("w1");
+    expect(notificationSubjectKey(notificationSubject(onRevision))).toBe("revision:r1");
   });
 
   it("宛先が無くなった・続けて失敗した購読は消す", () => {

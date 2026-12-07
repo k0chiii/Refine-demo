@@ -24,6 +24,7 @@ import {
   revisionLabel,
 } from "@mf100/domain";
 import { v } from "convex/values";
+import { internal } from "./_generated/api";
 import { mutation, query } from "./_generated/server";
 import { createAppContext, createReadContext } from "./lib/adapters.ts";
 import { runUseCase } from "./lib/errors.ts";
@@ -81,10 +82,15 @@ export const markRead = mutation({
   args: { threadId: v.id("commentThreads") },
   handler: async (ctx, args) => {
     const { principal } = await requireUser(ctx);
-    return runUseCase(async () => {
-      await markCommentRead(createAppContext(ctx), principal, args);
-      return null;
-    });
+    const r = await runUseCase(() => markCommentRead(createAppContext(ctx), principal, args));
+    // そのスレッドの通知が多くて 1 回で既読にしきれなければ、続きを予約する
+    if (r.hasMore)
+      await ctx.scheduler.runAfter(0, internal.notifications.continueMarkSubjectRead, {
+        userId: principal.userId,
+        subject: { level: "thread", id: args.threadId },
+        asOf: r.asOf,
+      });
+    return null;
   },
 });
 

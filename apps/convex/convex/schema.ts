@@ -887,7 +887,15 @@ export default defineSchema({
   })
     .index("by_recipient", ["recipientId", "createdAt"])
     // 未読の数・「すべて既読」は未読（readAt なし）だけをこの索引で読む。createdAt で「押した時刻まで」に区切る
-    .index("by_recipient_read_created", ["recipientId", "readAt", "createdAt"]),
+    .index("by_recipient_read_created", ["recipientId", "readAt", "createdAt"])
+    // 主題（スレッド → 版 → 制作物）ごとの未読。スレッドを読んだ・通知を開いたときに同じ主題の未読を既読にする
+    .index("by_recipient_read_thread_revision_work", [
+      "recipientId",
+      "readAt",
+      "threadId",
+      "revisionId",
+      "workId",
+    ]),
 
   /** 通知の受け取り方（利用者ごとに 1 行。端末への通知にだけ効く。利用者指示 2026-10-18）。行が無ければ既定 */
   notificationPrefs: defineTable({

@@ -577,6 +577,19 @@ export function createAppContext(
           .take(limit);
         return docs.map((d) => fromDoc(d) as Notification);
       },
+      async listUnreadBySubject(userId, subject, limit) {
+        const docs = await db
+          .query("notifications")
+          .withIndex("by_recipient_read_thread_revision_work", (q) => {
+            const unread = q.eq("recipientId", userId).eq("readAt", undefined);
+            if (subject.level === "thread") return unread.eq("threadId", subject.id);
+            const noThread = unread.eq("threadId", undefined);
+            if (subject.level === "revision") return noThread.eq("revisionId", subject.id);
+            return noThread.eq("revisionId", undefined).eq("workId", subject.id);
+          })
+          .take(limit);
+        return docs.map((d) => fromDoc(d) as Notification);
+      },
       async findById(id) {
         const doc = await db.get("notifications", id as Id<"notifications">).catch(() => null);
         return doc ? (fromDoc(doc) as Notification) : null;

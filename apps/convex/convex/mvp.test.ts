@@ -525,7 +525,9 @@ describe("Convex 統合: 認可と状態遷移", () => {
     await cast.reviewer.as.mutation(api.notifications.markRead, {
       notificationId: notes[0]!.id as Id<"notifications">,
     });
-    expect(await cast.reviewer.as.query(api.notifications.unreadCount, {})).toBe(unread - 1);
+    // 締切の通知を開くと、同じ版（第 3 版）の割当の通知も既読（主題が同じ）
+    expect(notes[0]).toMatchObject({ kind: "deadline_approaching", revisionId: r3.revisionId });
+    expect(await cast.reviewer.as.query(api.notifications.unreadCount, {})).toBe(unread - 2);
     await cast.reviewer.as.mutation(api.notifications.markAllRead, {});
     expect(await cast.reviewer.as.query(api.notifications.unreadCount, {})).toBe(0);
     // 他人の通知は既読にできない

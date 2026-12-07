@@ -2,11 +2,13 @@ import {
   listMyNotifications,
   markAllNotificationsRead,
   markNotificationRead,
+  markSubjectRead,
   markUnreadNotificationsRead,
 } from "@mf100/application";
+import type { NotificationSubjectRef } from "@mf100/domain";
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
-import { internalMutation, mutation, query } from "./_generated/server";
+import { internalMutation, type MutationCtx, mutation, query } from "./_generated/server";
 import { createAppContext, createReadContext } from "./lib/adapters.ts";
 import { runUseCase } from "./lib/errors.ts";
 import { requireUser } from "./lib/principal.ts";
@@ -34,14 +36,46 @@ export const unreadCount = query({
   },
 });
 
+/** 通知を開いた: その通知と、同じ主題（スレッド → 版 → 制作物）の自分の未読を既読にする。多ければ続きを予約する */
 export const markRead = mutation({
   args: { notificationId: v.id("notifications") },
   handler: async (ctx, { notificationId }) => {
     const { principal } = await requireUser(ctx);
-    return runUseCase(async () => {
-      await markNotificationRead(createAppContext(ctx), principal, notificationId);
-      return null;
-    });
+    const r = await runUseCase(() =>
+      markNotificationRead(createAppContext(ctx), principal, notificationId),
+    );
+    if (r.hasMore) await continueSubject(ctx, principal.userId, r.subject, r.asOf);
+    return null;
+  },
+});
+
+const subjectArg = v.object({
+  level: v.union(v.literal("thread"), v.literal("revision"), v.literal("work")),
+  id: v.string(),
+});
+
+/** 同じ主題の既読の続きを予約する（1 トランザクションの書込み上限に収める） */
+async function continueSubject(
+  ctx: MutationCtx,
+  userId: string,
+  subject: NotificationSubjectRef,
+  asOf: number,
+) {
+  if (subject.level === "notification") return;
+  await ctx.scheduler.runAfter(0, internal.notifications.continueMarkSubjectRead, {
+    userId,
+    subject: { level: subject.level, id: subject.id },
+    asOf,
+  });
+}
+
+/** 同じ主題の既読の続き（内部用。userId は markRead・comments.markRead が認証済みの本人から渡す） */
+export const continueMarkSubjectRead = internalMutation({
+  args: { userId: v.string(), subject: subjectArg, asOf: v.number() },
+  handler: async (ctx, { userId, subject, asOf }): Promise<number> => {
+    const r = await markSubjectRead(createAppContext(ctx), userId, subject, asOf);
+    if (r.hasMore) await continueSubject(ctx, userId, subject, asOf);
+    return r.marked;
   },
 });
 

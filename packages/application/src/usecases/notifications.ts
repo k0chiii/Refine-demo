@@ -5,6 +5,8 @@ import {
   type NotificationContext,
   type NotificationEvent,
   notificationRecipients,
+  notificationSubject,
+  type NotificationSubjectRef,
   type Principal,
   recipientPrincipal,
   type Team,
@@ -266,16 +268,58 @@ export async function listMyNotifications(
   );
 }
 
+/**
+ * 通知を開いた: その通知と、同じ主題（notificationSubject）の自分の未読を既読にする。
+ * 開いた通知が既読でも、同じ主題に古い未読が残っていれば既読にする（1 件ずつ既読にしていたころの未読）。
+ * 今は見られない制作物の通知（伏せて返すもの）は、その 1 件だけ（伏せた通知どうしのつながりを動きで見せない）。
+ * 多ければ上限の数で止め、hasMore を返す（呼出側が同じ主題・同じ asOf で markSubjectRead を続ける）
+ */
 export async function markNotificationRead(
   ctx: AppContext,
   principal: Principal,
   id: string,
-): Promise<void> {
+): Promise<MarkAllReadResult & { subject: NotificationSubjectRef }> {
   const n = await ctx.notifications.findById(id);
   if (!n || n.recipientId !== principal.userId)
     throw new DomainError("forbidden", { notificationId: id });
-  if (n.readAt !== undefined) return;
-  await ctx.notifications.update({ ...n, readAt: ctx.clock.now() });
+  const now = ctx.clock.now();
+  if (n.readAt === undefined) await ctx.notifications.update({ ...n, readAt: now });
+  const [shown] = await presentNotifications(ctx, principal, [n]);
+  const subject: NotificationSubjectRef =
+    n.workId !== undefined && shown?.workId === undefined
+      ? { level: "notification", id: n.id }
+      : notificationSubject(n);
+  return { ...(await markSubjectRead(ctx, principal.userId, subject, now)), subject };
+}
+
+/**
+ * 同じ主題の asOf 以前の未読を、古い順に最大 batchSize 件だけ既読にする（スレッドを読んだとき・通知を開いたとき）。
+ * 続きがあれば hasMore（呼出側が同じ asOf で再度呼ぶ。Convex ではスケジューラで続ける）
+ */
+export async function markSubjectRead(
+  ctx: AppContext,
+  recipientId: string,
+  subject: NotificationSubjectRef,
+  asOf: number,
+  batchSize = MARK_ALL_READ_BATCH,
+): Promise<MarkAllReadResult> {
+  if (subject.level === "notification") return { marked: 0, hasMore: false, asOf };
+  const now = ctx.clock.now();
+  const level = subject.level;
+  // 古い順なので、押した後に届いたものは末尾に来る
+  const unread = (
+    await ctx.notifications.listUnreadBySubject(
+      recipientId,
+      { level, id: subject.id },
+      batchSize + 1,
+    )
+  ).filter((n) => n.createdAt <= asOf);
+  let marked = 0;
+  for (const n of unread.slice(0, batchSize)) {
+    await ctx.notifications.update({ ...n, readAt: now });
+    marked++;
+  }
+  return { marked, hasMore: unread.length > batchSize, asOf };
 }
 
 /** 「すべて既読」の 1 回分の結果。hasMore なら asOf を渡して続きを呼ぶ */

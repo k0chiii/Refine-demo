@@ -189,6 +189,15 @@ export interface NotificationRepository {
     userId: UserId,
     opts: { createdAtOrBefore: Instant; limit: number },
   ): Promise<Notification[]>;
+  /**
+   * 主題（domain notificationSubject）が同じ未読を古い順に最大 limit 件（主題の索引で読む）。
+   * thread は threadId、revision はスレッドの無い revisionId、work は版もスレッドも無い workId で引く
+   */
+  listUnreadBySubject(
+    userId: UserId,
+    subject: { level: "thread" | "revision" | "work"; id: string },
+    limit: number,
+  ): Promise<Notification[]>;
   findById(id: string): Promise<Notification | null>;
   update(notification: Notification): Promise<void>;
   countUnread(userId: UserId): Promise<number>;

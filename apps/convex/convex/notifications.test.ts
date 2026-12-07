@@ -157,3 +157,67 @@ describe("Convex 統合: 期限接近リマインドの対象", () => {
     expect(sent).toBe(150);
   });
 });
+
+describe("Convex 統合: スレッドを読むと、そのスレッドの通知も既読（同じトランザクション）", () => {
+  async function threadWithUnread(t: Harness, cast: Awaited<ReturnType<typeof createCast>>) {
+    const workId = await setupWork(t, cast);
+    const { revisionId } = await submitFiles(cast, workId, pdf);
+    await cast.admin.as.mutation(api.acl.grant, {
+      workId,
+      principalType: "user",
+      principalId: cast.reviewer.id,
+      permission: "review",
+    });
+    const post = (body: string) =>
+      cast.reviewer.as.mutation(api.comments.post, {
+        revisionId: revisionId as Id<"revisions">,
+        body,
+        kind: "correction",
+        severity: "info",
+      }) as Promise<Id<"commentThreads">>;
+    return { a: await post("A"), b: await post("B") };
+  }
+  const unreadByThread = (t: Harness, userId: string) =>
+    t.run(async (ctx) =>
+      (
+        await ctx.db
+          .query("notifications")
+          .withIndex("by_recipient_read_created", (q) =>
+            q.eq("recipientId", userId).eq("readAt", undefined),
+          )
+          .collect()
+      ).map((n) => n.threadId),
+    );
+
+  it("スレッドを読む mutation の中で、そのスレッドの自分の通知だけが既読になる", async () => {
+    vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
+    const t = createHarness();
+    const cast = await createCast(t);
+    const { a, b } = await threadWithUnread(t, cast);
+    expect(new Set(await unreadByThread(t, cast.creator.id))).toEqual(new Set([a, b]));
+    await cast.creator.as.mutation(api.comments.markRead, { threadId: a });
+    // 予約した続きを流さなくても、同じ mutation で既読になっている
+    expect(await unreadByThread(t, cast.creator.id)).toEqual([b]);
+  });
+
+  it("そのスレッドの未読が 1 回分（200 件）を超えても、続きを予約して残さない", async () => {
+    vi.useFakeTimers({ now: NOW });
+    const t = createHarness();
+    const cast = await createCast(t);
+    const { a, b } = await threadWithUnread(t, cast);
+    await t.run(async (ctx) => {
+      const seed = (await ctx.db
+        .query("notifications")
+        .withIndex("by_recipient_read_created", (q) => q.eq("recipientId", cast.creator.id))
+        .first())!;
+      const { _id, _creationTime, ...fields } = seed;
+      void [_id, _creationTime];
+      for (let i = 0; i < 250; i++)
+        await ctx.db.insert("notifications", { ...fields, threadId: a, createdAt: NOW - i });
+    });
+    await cast.creator.as.mutation(api.comments.markRead, { threadId: a });
+    expect((await unreadByThread(t, cast.creator.id)).filter((id) => id === a).length).toBe(51);
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(await unreadByThread(t, cast.creator.id)).toEqual([b]);
+  });
+});

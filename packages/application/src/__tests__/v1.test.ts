@@ -409,10 +409,11 @@ describe("アプリ内通知（F-11）", () => {
     await expect(markNotificationRead(ctx, principals.creator, first.id)).rejects.toThrow(
       code("forbidden"),
     );
+    // 校了の通知を開くと、同じ版の割当の通知も既読（主題が同じ）。採否の通知はスレッドが主題なので残る
     await markNotificationRead(ctx, principals.reviewer, first.id);
-    expect(await ctx.notifications.countUnread(principals.reviewer.userId)).toBe(2);
+    expect(await ctx.notifications.countUnread(principals.reviewer.userId)).toBe(1);
     expect(await markAllNotificationsRead(ctx, principals.reviewer)).toMatchObject({
-      marked: 2,
+      marked: 1,
       hasMore: false,
     });
   });

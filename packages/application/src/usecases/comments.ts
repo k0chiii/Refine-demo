@@ -40,7 +40,15 @@ import {
   listCommentFileViews,
   releaseCommentFiles,
 } from "./commentFiles.ts";
-import { about, excerpt, notify, notifyEvent, personName } from "./notifications.ts";
+import {
+  about,
+  excerpt,
+  type MarkAllReadResult,
+  markSubjectRead,
+  notify,
+  notifyEvent,
+  personName,
+} from "./notifications.ts";
 import {
   allMembersCanView,
   assertCanReactToComment,
@@ -397,19 +405,24 @@ export async function presentThreadActivity(
   return out;
 }
 
-/** スレッドを読んだ印を付ける（スレッドのパネルを開いたとき・開いている間に新しい返信が来たとき）。見られる人だけ */
+/**
+ * スレッドを読んだ印を付ける（スレッドのパネルを開いたとき・開いている間に新しい返信が来たとき）。見られる人だけ。
+ * そのスレッドの自分の通知も同じトランザクションで既読にする。多ければ hasMore（呼出側が続ける）
+ */
 export async function markCommentRead(
   ctx: AppContext,
   principal: Principal,
   input: { threadId: string },
-): Promise<void> {
+): Promise<MarkAllReadResult> {
   const thread = await ctx.threads.findById(input.threadId);
   if (!thread) throw new DomainError("forbidden", { threadId: input.threadId });
   const revision = await ctx.revisions.findById(thread.revisionId);
   if (!revision) throw new DomainError("forbidden", { threadId: input.threadId });
   await loadAuthorizedWork(ctx, principal, revision.workId, "work.view");
   assertThreadNotDeleted(thread);
-  await ctx.threads.markRead(principal.userId, thread.id, ctx.clock.now());
+  const now = ctx.clock.now();
+  await ctx.threads.markRead(principal.userId, thread.id, now);
+  return markSubjectRead(ctx, principal.userId, { level: "thread", id: thread.id }, now);
 }
 
 /**

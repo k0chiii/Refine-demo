@@ -27,6 +27,7 @@ import type {
   Team,
   MemberGroup,
 } from "@mf100/domain";
+import { notificationSubject } from "@mf100/domain";
 import type {
   AlignmentOverride,
   AppContext,
@@ -395,6 +396,16 @@ export function createInMemoryContext(now = Date.UTC(2026, 10, 1)): InMemoryCont
               n.readAt === undefined &&
               n.createdAt <= createdAtOrBefore,
           )
+          .sort((a, b) => a.createdAt - b.createdAt)
+          .slice(0, limit),
+      listUnreadBySubject: async (userId, subject, limit) =>
+        state.notifications
+          .all()
+          .filter((n) => {
+            if (n.recipientId !== userId || n.readAt !== undefined) return false;
+            const s = notificationSubject(n);
+            return s.level === subject.level && s.id === subject.id;
+          })
           .sort((a, b) => a.createdAt - b.createdAt)
           .slice(0, limit),
       findById: async (id) => state.notifications.get(id),
