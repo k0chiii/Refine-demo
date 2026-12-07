@@ -79,6 +79,7 @@ export const get = query({
         myAssignment,
         now,
       });
+      const checkCaps = checkCapabilities(authz);
       return {
         revision: {
           ...revision,
@@ -114,7 +115,7 @@ export const get = query({
           ...c,
           assignee: c.assigneeId ? users.get(c.assigneeId) : null,
           doneByUser: c.doneBy ? users.get(c.doneBy) : null,
-          ...checkCapabilities({ ...authz, check: c }),
+          ...checkCaps(c),
         })),
         myAssignment,
         acceptingRevisionId: accepting?.id ?? null,

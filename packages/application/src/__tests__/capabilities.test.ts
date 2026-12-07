@@ -116,7 +116,7 @@ describe("校正画面の操作可否（revisionCapabilities）", () => {
 describe("専門確認の操作可否（checkCapabilities）", () => {
   const pending = { state: "pending" as const, assigneeId: principals.reviewer.userId };
   const at = (principal: (typeof principals)[keyof typeof principals], over: Partial<Work> = {}) =>
-    checkCapabilities({ work: work(over), grants: [], principal, check: pending });
+    checkCapabilities({ work: work(over), grants: [], principal })(pending);
 
   it("担当者本人は完了だけ、主管・校了者は完了と免除、制作者はどちらもできない", () => {
     expect(at(principals.reviewer)).toEqual({ canComplete: true, canWaive: false });
@@ -131,11 +131,8 @@ describe("専門確認の操作可否（checkCapabilities）", () => {
       canWaive: false,
     });
     expect(
-      checkCapabilities({
-        work: work(),
-        grants: [],
-        principal: principals.manager,
-        check: { state: "done" },
+      checkCapabilities({ work: work(), grants: [], principal: principals.manager })({
+        state: "done",
       }),
     ).toEqual({ canComplete: false, canWaive: false });
   });

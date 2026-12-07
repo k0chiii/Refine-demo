@@ -82,17 +82,19 @@ export function revisionCapabilities(input: RevisionCapabilityInput) {
 }
 
 /**
- * 専門確認 1 件の操作可否。完了は担当者本人か主管・校了者（代行）、免除は主管・校了者
- * （completeRequiredCheck・waiveRequiredCheck の canActForAnyone と同じ権限）
+ * 専門確認 1 件ずつの操作可否を返す関数。完了は担当者本人か主管・校了者（代行）、免除は主管・校了者
+ * （completeRequiredCheck・waiveRequiredCheck の canActForAnyone と同じ権限）。
+ * 権限は確認の件数に依らないので、ここで 1 回だけ確かめる（確認ごとに ACL を読み直さない）
  */
-export function checkCapabilities(
-  input: AuthorizationContext & { check: Pick<RequiredCheck, "state" | "assigneeId"> },
-) {
-  const pending = input.check.state === "pending" && input.work.lifecycle !== "finalized";
+export function checkCapabilities(input: AuthorizationContext) {
   const actForAnyone = isAllowed("work.edit", input) || isAllowed("work.finalize", input);
-  return {
-    canComplete: pending && (input.check.assigneeId === input.principal.userId || actForAnyone),
-    canWaive: pending && actForAnyone,
+  const open = input.work.lifecycle !== "finalized";
+  return (check: Pick<RequiredCheck, "state" | "assigneeId">) => {
+    const pending = check.state === "pending" && open;
+    return {
+      canComplete: pending && (check.assigneeId === input.principal.userId || actForAnyone),
+      canWaive: pending && actForAnyone,
+    };
   };
 }
 
