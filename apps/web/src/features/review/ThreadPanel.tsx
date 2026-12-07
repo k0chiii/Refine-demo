@@ -749,7 +749,8 @@ function TimelineRow({
 }
 
 /**
- * 返信 1 件。自分の返信だけ「⋮」から削除できる（削除した返信は並べない）。
+ * 返信 1 件。自分の返信は「⋮」から訂正・削除できる（コメントと同じ操作。削除した返信は並べない）。
+ * 訂正した返信には「訂正済み」を添え、押すと訂正前の本文を出す（コメントの訂正の原文と同じ見せ方）。
  * 同じ人が 5 分以内に続けた返信（continued）は名前・アバター・時刻を省き、左の余白に時刻（マウスを乗せたときだけ）
  */
 function ReplyItem({
@@ -775,13 +776,38 @@ function ReplyItem({
 }) {
   const [confirm, setConfirm] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [text, setText] = useState("");
+  const [showPrevious, setShowPrevious] = useState(false);
   const toggleReaction = useMutation(api.comments.toggleReaction);
+  const editReply = useMutation(api.comments.editReply);
   const doDelete = useAction(async () => {
     await onDelete();
     setConfirm(false);
   });
+  const doEdit = useAction(async () => {
+    await editReply({
+      threadId: threadId as Id<"commentThreads">,
+      replyEventId: e.id,
+      body: text,
+      bodyFormat: "markdown",
+    });
+    setEditing(false);
+  });
+  // 添付だけの返信は本文を空にしてもよい（新しい返信と同じ）
+  const canSave = text.trim() !== "" || e.files.length > 0;
+  const startEdit = () => {
+    setText(bodyFormat === "markdown" ? body : plainToMarkdown(body));
+    setEditing(true);
+  };
   const menuId = `rm-${e.id}`;
   const deletable = e.can?.delete === true;
+  const editable = e.can?.edit === true;
+  const previous = e.previousBodies ?? [];
+  const actions: ActionSheetItem[] = [
+    ...(editable ? [{ icon: "edit", label: "訂正", onSelect: startEdit }] : []),
+    ...(deletable ? [{ icon: "delete", label: "削除", onSelect: () => setConfirm(true) }] : []),
+  ];
   return (
     <div className={`thread__replyitem cth-post ${continued ? "cth-post--continued" : ""}`}>
       {continued ? (
@@ -798,12 +824,60 @@ function ReplyItem({
             <span className="thread__time">{formatJstShort(e.createdAt)}</span>
           </div>
         )}
-        <CommentBody
-          className="thread__body"
-          body={body}
-          format={bodyFormat}
-          mentionUsers={e.mentionUsers}
-        />
+        {editing ? (
+          <div className="thread__form">
+            <RichCommentField
+              id={`${e.id}-edit`}
+              ariaLabel="本文の訂正"
+              placeholder="本文の訂正"
+              autoFocus
+              value={text}
+              onValue={setText}
+              onEscape={() => setEditing(false)}
+              onSubmit={() => {
+                if (canSave) void doEdit.run();
+              }}
+              onCancel={() => setEditing(false)}
+              cancelLabel="キャンセル"
+              send={{
+                label: "訂正を保存",
+                text: true,
+                ready: canSave,
+                disabled: doEdit.pending || !canSave,
+                onSend: () => void doEdit.run(),
+              }}
+            />
+          </div>
+        ) : (
+          <CommentBody
+            className="thread__body"
+            body={body}
+            format={bodyFormat}
+            mentionUsers={e.mentionUsers}
+          />
+        )}
+        {previous.length > 0 && !editing ? (
+          <>
+            <button
+              type="button"
+              className="thread__edited"
+              aria-expanded={showPrevious}
+              onClick={() => setShowPrevious((v) => !v)}
+            >
+              訂正済み
+            </button>
+            {showPrevious
+              ? previous.map((v, i) => (
+                  <CommentBody
+                    key={i}
+                    className="thread__previous"
+                    body={v.body}
+                    format={v.bodyFormat}
+                  />
+                ))
+              : null}
+          </>
+        ) : null}
         {e.files.length > 0 ? (
           <CommentAttachments files={e.files} confidentiality={confidentiality} />
         ) : null}
@@ -821,7 +895,7 @@ function ReplyItem({
           }
         />
       </div>
-      {deletable ? (
+      {actions.length > 0 && !editing ? (
         <M3eIconButton
           aria-label="返信の操作"
           size="extra-small"
@@ -834,20 +908,28 @@ function ReplyItem({
           {compact ? null : <M3eMenuTrigger htmlFor={menuId} />}
         </M3eIconButton>
       ) : null}
-      {deletable && compact ? (
+      {actions.length > 0 && compact ? (
         <ActionSheet
           open={sheetOpen}
           onClose={() => setSheetOpen(false)}
           title="返信の操作"
-          items={[{ icon: "delete", label: "削除", onSelect: () => setConfirm(true) }]}
+          items={actions}
         />
       ) : null}
-      {deletable && !compact ? (
+      {actions.length > 0 && !compact ? (
         <M3eMenu id={menuId} positionX="before">
-          <M3eMenuItem onClick={() => setConfirm(true)}>
-            <M3eIcon slot="icon" name="delete" />
-            削除
-          </M3eMenuItem>
+          {editable ? (
+            <M3eMenuItem onClick={startEdit}>
+              <M3eIcon slot="icon" name="edit" />
+              訂正
+            </M3eMenuItem>
+          ) : null}
+          {deletable ? (
+            <M3eMenuItem onClick={() => setConfirm(true)}>
+              <M3eIcon slot="icon" name="delete" />
+              削除
+            </M3eMenuItem>
+          ) : null}
         </M3eMenu>
       ) : null}
       <M3eDialog open={confirm} onClosed={() => setConfirm(false)} closeLabel="閉じる">

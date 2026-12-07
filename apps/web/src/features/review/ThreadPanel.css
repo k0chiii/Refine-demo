@@ -239,6 +239,23 @@
 .thread-panel .thread__event {
   padding: 4px 0;
 }
+/* 返信の「訂正済み」。押すと訂正前の本文（.thread__previous）を出す */
+.thread__edited {
+  all: unset;
+  display: inline-block;
+  margin-top: 2px;
+  border-radius: var(--mf-shape-sm);
+  font: var(--mf-type-body-small);
+  color: var(--mf-on-surface-variant);
+  cursor: pointer;
+}
+.thread__edited:hover {
+  text-decoration: underline;
+}
+.thread__edited:focus-visible {
+  outline: var(--mf-focus-ring);
+  outline-offset: var(--mf-focus-offset);
+}
 
 /* ---------- 一覧のカード */
 .thread--compact .thread__content {
