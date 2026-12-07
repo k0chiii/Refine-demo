@@ -508,10 +508,6 @@ m3e-search-bar {
 .spacer {
   flex: 1 1 auto;
 }
-.section-title {
-  font: var(--mf-type-title-medium);
-  margin: 24px 0 8px;
-}
 
 /* ---------- レイアウト */
 .row {
@@ -528,11 +524,6 @@ m3e-dialog [slot="actions"] {
   display: flex;
   flex-direction: column;
   gap: 12px;
-}
-.grid-2 {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-  gap: 16px;
 }
 
 /* ---------- カード（m3e-card） */
@@ -692,7 +683,6 @@ m3e-dialog [slot="actions"] {
   gap: 16px;
   grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
 }
-.form > .grid-2,
 .form > .form__actions,
 .form > details,
 .form > .alert,
@@ -1046,19 +1036,6 @@ m3e-dialog {
   gap: 8px;
   padding: 12px 0;
   border-bottom: 1px solid var(--mf-outline-variant);
-}
-.notification-list {
-  display: block;
-}
-.notification {
-  cursor: pointer;
-  border-bottom: 1px solid var(--mf-outline-variant);
-}
-.notification__icon {
-  color: var(--mf-primary);
-}
-.notification--read .notification__icon {
-  color: var(--mf-outline);
 }
 
 /* ---------- 文章ビューア（F-12） */
@@ -2790,11 +2767,6 @@ m3e-dialog {
   -webkit-touch-callout: none;
   -webkit-user-select: none;
   user-select: none;
-}
-/* 「コメントを追加」を押した直後（次のクリック・ドラッグ 1 回だけ印を付ける）はカーソルを十字に */
-.viewer__page.is-armed,
-.viewer__page.is-armed .pdf-link {
-  cursor: crosshair;
 }
 /* PDF の中のリンク（PdfLinks）: canvas と印の層のあいだ。見た目は何も足さず、触れると薄く示す。
    層そのものは押す・なぞるを通し、リンクの箱だけ押せる */
@@ -6230,18 +6202,9 @@ m3e-snackbar {
   margin-inline: 4px;
 }
 
-.dash__title--sr {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-}
 .dash__section--now .dash__head {
   gap: 8px;
 }
-
-/* stack-pr:m3e-segmented-list */
 
 @container (min-width: 1240px) and (max-width: 1439px) {
   .works-table tr {
@@ -6273,17 +6236,6 @@ m3e-snackbar {
   );
 }
 
-/* stack-pr:ui-home-view-switcher */
-
-.home-view-switcher__sr {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-}
-
-/* stack-pr:detail-shell */
 
 .detail-shell {
   background: linear-gradient(
@@ -6380,42 +6332,6 @@ m3e-snackbar {
   background: var(--mf-surface-container);
 }
 
-/* stack-pr:m3e-shape-table */
-
-/* M3E shape: 表の角を large に */
-.mf-table:not(.mf-table--flush) {
-  border-radius: var(--mf-shape-lg);
-}
-
-/* stack-pr:m3e-kpi-active */
-
-.kpi {
-  --m3e-card-shape: var(--mf-shape-xl);
-}
-.kpi__num {
-  font-weight: 500;
-  color: var(--mf-primary);
-}
-.comments .thread,
-.thread-panel .creator-note,
-.comments .creator-note {
-  --m3e-card-shape: var(--mf-shape-lg);
-}
-.thread--active::before {
-  width: 4px;
-}
-.comments .thread--active {
-  --m3e-filled-card-container-color: color-mix(
-    in srgb,
-    var(--mf-primary) 10%,
-    var(--mf-surface-container-lowest)
-  );
-}
-.thread__decide m3e-button {
-  --m3e-button-shape: var(--mf-shape-full);
-}
-
-/* stack-pr:ui-kpi-row-mock */
 .kpis--mock-row {
   margin-block-end: 4px;
 }
@@ -6425,7 +6341,6 @@ m3e-snackbar {
   }
 }
 
-/* stack-pr:ui-graphs-stage-bureau */
 .stagebar--mock {
   min-height: 12px;
   border-radius: var(--mf-shape-sm);
@@ -6444,12 +6359,10 @@ m3e-snackbar {
   min-height: 48px;
 }
 
-/* stack-pr:ui-detail-shell-mock */
 .detail-shell__head {
   border-bottom: 1px solid var(--mf-outline-variant);
 }
 
-/* stack-pr:ui-tablet-layout */
 @media (min-width: 600px) and (max-width: 839px) {
   .dash--columns {
     grid-template-columns: 1fr;
@@ -6459,7 +6372,6 @@ m3e-snackbar {
   }
 }
 
-/* stack-pr:ui-dark-theme-home */
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
