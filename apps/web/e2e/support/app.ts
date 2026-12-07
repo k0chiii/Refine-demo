@@ -470,6 +470,100 @@ export class App {
     return this.page.locator(".thread-panel");
   }
 
+  /** スレッドのパネルを閉じる（一覧だけに戻る） */
+  async closePanel() {
+    await this.page.locator(".thread-panel__close").click();
+    await this.page.waitForSelector(".thread-panel", { state: "detached" });
+    await this.settle();
+  }
+
+  /** パネルで開いているスレッドの ID（開いていなければ null） */
+  openedThread() {
+    return this.page.evaluate(
+      () =>
+        document.querySelector("[data-thread-panel]")?.getAttribute("data-thread-panel") ?? null,
+    );
+  }
+
+  /** 一覧のカードのスレッドの ID（上から順） */
+  threadIds() {
+    return this.threads().evaluateAll((els) => els.map((e) => e.getAttribute("data-thread-id")!));
+  }
+
+  /** 紙面をなぞって範囲を選び、その場の投稿欄が出るまで待つ（投稿はしない）。座標は紙面に対する割合 */
+  async markRect(x0: number, y0: number, x1: number, y1: number) {
+    const page = this.page;
+    const box = await page.locator(".viewer__overlay").first().boundingBox();
+    if (!box) throw new Error("紙面が表示されていない");
+    await page.mouse.move(box.x + box.width * x0, box.y + box.height * y0);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * x1, box.y + box.height * y1, { steps: 8 });
+    await page.mouse.up();
+    await page.waitForSelector(".compose-pop .rt__content");
+  }
+
+  /** 投稿欄に書く（投稿はしない）。書いた文字が入力欄から投稿欄の保管場所に届く（送るボタンの塗りが変わる）まで待つ */
+  async write(body: string) {
+    const field = this.page.locator(".compose-pop .rt__content");
+    if (body) await field.fill(body);
+    else {
+      // 空にするのはキーで（fill("") は入力欄の中身だけ消えて、書きかけに届かないことがある）
+      await field.click();
+      await this.page.keyboard.press("ControlOrMeta+a");
+      await this.page.keyboard.press("Backspace");
+    }
+    await expect(this.page.locator(".compose-pop .rt__send")).toHaveAttribute(
+      "variant",
+      body.trim() ? "filled" : "tonal",
+    );
+  }
+
+  /** 紙面の上の投稿欄に書いてある文字（投稿欄が無ければ null） */
+  draftText() {
+    return this.page.evaluate(
+      () => document.querySelector(".compose-pop .rt__content")?.textContent ?? null,
+    );
+  }
+
+  /** 引き出しの幅・紙面（PDF の 1 ページ目）の大きさ・紙面のスクロール位置 */
+  editorGeometry() {
+    return this.page.evaluate(() => {
+      const drawer = document.querySelector(".drawer")?.getBoundingClientRect();
+      const paper = document.querySelector(".viewer__page canvas")?.getBoundingClientRect();
+      const stage = document.querySelector<HTMLElement>(".viewer__stage");
+      return {
+        drawerWidth: drawer?.width ?? null,
+        paperWidth: paper?.width ?? null,
+        paperHeight: paper?.height ?? null,
+        scrollTop: stage?.scrollTop ?? null,
+        scrollLeft: stage?.scrollLeft ?? null,
+      };
+    });
+  }
+
+  /** いまの PDF のビューアと 1 ページ目の canvas を覚える（作り直されたかを sameViewer で見る） */
+  rememberViewer() {
+    return this.page.evaluate(() => {
+      const g = globalThis as { __viewerNodes?: Element[] };
+      g.__viewerNodes = [
+        document.querySelector(".ws__viewer .viewer")!,
+        document.querySelector(".viewer__page canvas")!,
+      ];
+    });
+  }
+
+  /** rememberViewer で覚えたビューアと canvas が、そのまま画面にあるか */
+  sameViewer() {
+    return this.page.evaluate(() => {
+      const nodes = (globalThis as { __viewerNodes?: Element[] }).__viewerNodes ?? [];
+      return (
+        nodes.length === 2 &&
+        nodes[0] === document.querySelector(".ws__viewer .viewer") &&
+        nodes[1] === document.querySelector(".viewer__page canvas")
+      );
+    });
+  }
+
   /** アプリバーの「比べる」から版や操作を選ぶ（広い画面は Menu、compact は Bottom sheet） */
   async compareWith(label: string) {
     const page = this.page;
