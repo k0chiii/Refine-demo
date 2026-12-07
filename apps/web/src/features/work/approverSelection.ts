@@ -1,8 +1,10 @@
+import { creatorsAmongApprovers } from "@mf100/domain";
 import { clampQuorum } from "./clampQuorum";
 
 /**
  * 制作者は校了者になれない（利用者決定 2026-10-18「制作者が校了者になることはないです」）。
- * 業務規則の本体はサーバー（domain の normalizeApprovalSetup）。ここは選択肢と選択済みから制作者を外すだけ。
+ * 重なりの判定は domain の creatorsAmongApprovers（書き込みの検証 normalizeApprovalSetup と同じ）。
+ * ここは選択肢と選択済みから、その重なりを外すだけ。
  */
 
 /** 校了者の選択済みから制作者を外す（決定前に保存された行を開いたときも使う） */
@@ -10,7 +12,8 @@ export function selectableApprovers(
   approverIds: readonly string[],
   creatorIds: readonly string[],
 ): string[] {
-  return approverIds.filter((id) => !creatorIds.includes(id));
+  const creators = creatorsAmongApprovers(creatorIds, approverIds);
+  return approverIds.filter((id) => !creators.includes(id));
 }
 
 /**

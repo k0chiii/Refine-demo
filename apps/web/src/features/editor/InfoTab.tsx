@@ -80,11 +80,11 @@ export function InfoTab({
   );
   const [requestId] = useState(newRequestId); // 二重クリック・再送でも同じ requestId（A-10）
 
-  const { work: w, people, approvals, approval, can } = work;
+  const { work: w, people, approvals, approval, can, actions } = work;
   const me = approval.approvers.find((a) => a.isMe) ?? null;
   const multiApprovers = approval.approvers.length > 1;
-  // この宣言で「校了とみなす人数」に届くか（届かなければ宣言の記録だけで、校了にはまだ進まない）
-  const reachesNow = approval.declaredCount + 1 >= approval.quorum;
+  // この宣言で「校了とみなす人数」に届くか（届かなければ宣言の記録だけで、校了にはまだ進まない。判定はサーバー）
+  const reachesNow = approval.reachesWithMyDeclaration;
   // 独立確認（D2）: 制作者本人が校了する制作物では、ほかの人の確認の記録が校了の前に要る（判定はサーバー）
   const confirmation = useQuery(api.approvals.confirmationStatus, {
     workId: w.id as Id<"works">,
@@ -103,12 +103,6 @@ export function InfoTab({
   const pendingChecks = checks.filter((c) => c.state === "pending").length;
   // 人の未対応のコメント（自動校正は校了を止めないので別に数える）
   const blocking = Math.max(0, (candidate?.unresolvedCount ?? 0) - (candidate?.openBotCount ?? 0));
-  const lifecycleTargets: Array<"active" | "on_hold" | "cancelled"> =
-    w.lifecycle === "active"
-      ? ["on_hold", "cancelled"]
-      : w.lifecycle === "on_hold" || w.lifecycle === "draft"
-        ? ["active", "cancelled"]
-        : [];
 
   // SNS 投稿の制作物: どのアカウント（本体の設定）で投稿するか
   const profiles = useQuery(api.social.list, w.mediaType === "sns" ? {} : "skip");
@@ -303,7 +297,7 @@ export function InfoTab({
       {revision ? <RevisionFiles artifacts={revision.artifacts} shownId={shownArtifactId} /> : null}
 
       <div className="info-tab__actions">
-        {can.finalize && w.lifecycle === "active" && approval.canDeclare ? (
+        {actions.declare ? (
           // 校了権限者の「いまやる 1 つ」なので filled（M3 Usability。§35 A-20。利用者決定 2026-10-15）。
           // 校了者が複数のときは、まだ宣言していない校了者にだけ出す
           <M3eButton variant="filled" disabled={!candidate} onClick={() => setFinalizeOpen(true)}>
@@ -311,7 +305,7 @@ export function InfoTab({
             校了を宣言
           </M3eButton>
         ) : null}
-        {can.finalize && w.lifecycle === "active" && me?.declared ? (
+        {w.lifecycle === "active" && me?.declared ? (
           <StatusText tone="success" icon="check_circle">
             宣言済み
           </StatusText>
@@ -321,34 +315,30 @@ export function InfoTab({
             校了 {approval.declaredCount}/{approval.quorum} 人
           </StatusText>
         ) : null}
-        {can.reopen && w.lifecycle === "finalized" ? (
+        {actions.reopen ? (
           <M3eButton variant="outlined" onClick={() => setReopenOpen(true)}>
             理由付きで再開
           </M3eButton>
         ) : null}
-        {can.assign && (revision || accepting) && w.lifecycle === "active" ? (
+        {actions.assign && (revision || accepting) ? (
           <M3eButton variant="outlined" onClick={() => setAssignOpen(true)}>
             校正者を割り当てる
           </M3eButton>
         ) : null}
-        {can.edit && w.lifecycle !== "finalized" && w.lifecycle !== "cancelled" ? (
+        {actions.edit ? (
           <M3eButton variant="text" onClick={() => setEditOpen(true)}>
             編集
           </M3eButton>
         ) : null}
-        {can.edit
-          ? lifecycleTargets.map((to) => (
-              <M3eButton
-                key={to}
-                variant="text"
-                onClick={() =>
-                  to === "cancelled" ? setCancelOpen(true) : void doLifecycle.run(to)
-                }
-              >
-                {lifecycleActionLabel[to]}
-              </M3eButton>
-            ))
-          : null}
+        {actions.lifecycle.map((to) => (
+          <M3eButton
+            key={to}
+            variant="text"
+            onClick={() => (to === "cancelled" ? setCancelOpen(true) : void doLifecycle.run(to))}
+          >
+            {lifecycleActionLabel[to]}
+          </M3eButton>
+        ))}
       </div>
 
       {/* 校正者ごとの状態。読了印として、校正完了にした人と時刻を制作者・主管が見られる（割り当てる権限のある人だけ） */}
