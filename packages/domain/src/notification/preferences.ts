@@ -9,6 +9,7 @@ import { DomainError } from "../shared/DomainError.ts";
 export const NOTIFICATION_CATEGORIES = [
   "mention", // メンション
   "reply", // 返信・コメント
+  "decision", // コメントの採否
   "assignment", // 割当・確認依頼
   "deadline", // 期限・リマインド
   "rule", // 表記ルールの提案
@@ -20,7 +21,8 @@ export type NotificationCategory = (typeof NOTIFICATION_CATEGORIES)[number];
 /**
  * 通知の種類（kind）→ 分類。notify に渡す kind はすべてここに載せる（テストで確かめる）。
  * - mention: 自分が名指しされた
- * - reply: 自分の制作物・スレッドへのコメントや返信、その採否
+ * - reply: 自分の制作物・スレッドへのコメントや返信
+ * - decision: 自分のスレッドの採否（既定でオフ。DEFAULT_OFF_CATEGORIES）
  * - assignment: 自分への割当・専門確認の依頼
  * - deadline: 締切が近い
  * - rule: 表記ルールの提案とその結果
@@ -31,7 +33,7 @@ export const NOTIFICATION_KIND_CATEGORY = {
   feedback_mentioned: "mention",
   comment_posted: "reply",
   feedback_posted: "reply",
-  comment_decided: "reply",
+  comment_decided: "decision",
   review_assigned: "assignment",
   comment_assigned: "assignment",
   check_requested: "assignment",
@@ -59,19 +61,48 @@ export interface NotificationPrefs {
   mutedCategories: NotificationCategory[];
 }
 
+/**
+ * 既定でオフの分類。オンにしたことが無ければ止める（行が無い人も、この分類ができる前に保存した人も）。
+ * 止める一覧（mutedCategories）だけでは「オン」と「切り替えたことが無い」を区別できないので、オンは enabledCategories に残す
+ */
+export const DEFAULT_OFF_CATEGORIES: readonly NotificationCategory[] = ["decision"];
+
 export const DEFAULT_NOTIFICATION_PREFS: NotificationPrefs = {
   showPreview: true,
-  mutedCategories: [],
+  mutedCategories: [...DEFAULT_OFF_CATEGORIES],
 };
+
+/** 保存する形。enabledCategories は既定でオフの分類のうちオンにしたもの（前からある行には無い） */
+export interface StoredNotificationPrefs {
+  showPreview?: boolean;
+  mutedCategories?: readonly string[];
+  enabledCategories?: readonly string[];
+}
 
 /** 保存された設定（無ければ既定）を、決まった形・順にそろえる。知らない分類は捨てる */
 export function normalizeNotificationPrefs(
-  input?: { showPreview?: boolean; mutedCategories?: readonly string[] } | null,
+  input?: StoredNotificationPrefs | null,
 ): NotificationPrefs {
   const muted = new Set(input?.mutedCategories ?? []);
+  const enabled = new Set(input?.enabledCategories ?? []);
   return {
     showPreview: input?.showPreview ?? DEFAULT_NOTIFICATION_PREFS.showPreview,
-    mutedCategories: NOTIFICATION_CATEGORIES.filter((c) => muted.has(c)),
+    mutedCategories: NOTIFICATION_CATEGORIES.filter(
+      (c) => muted.has(c) || (DEFAULT_OFF_CATEGORIES.includes(c) && !enabled.has(c)),
+    ),
+  };
+}
+
+/** 保存する形にする。既定でオフの分類は、オンなら enabledCategories に入れる */
+export function storedNotificationPrefs(prefs: NotificationPrefs): {
+  showPreview: boolean;
+  mutedCategories: NotificationCategory[];
+  enabledCategories: NotificationCategory[];
+} {
+  return {
+    showPreview: prefs.showPreview,
+    mutedCategories: prefs.mutedCategories,
+    enabledCategories: DEFAULT_OFF_CATEGORIES.filter((c) => !prefs.mutedCategories.includes(c)),
   };
 }
 
@@ -86,9 +117,8 @@ export function validateNotificationPrefsPatch(patch: {
     const known = new Set<string>(NOTIFICATION_CATEGORIES);
     if (patch.mutedCategories.some((c) => !known.has(c)))
       throw new DomainError("notification_prefs_invalid", { field: "mutedCategories" });
-    out.mutedCategories = normalizeNotificationPrefs({
-      mutedCategories: patch.mutedCategories,
-    }).mutedCategories;
+    const muted = new Set(patch.mutedCategories);
+    out.mutedCategories = NOTIFICATION_CATEGORIES.filter((c) => muted.has(c));
   }
   return out;
 }

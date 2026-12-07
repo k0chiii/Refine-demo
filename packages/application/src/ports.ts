@@ -13,6 +13,7 @@ import type {
   Instant,
   ManualPair,
   NotationRule,
+  NotificationCategory,
   NotificationPrefs,
   ProofreadingRun,
   Principal,
@@ -210,6 +211,8 @@ export interface NotificationRepository {
 /** 通知の受け取り方（利用者ごと。端末への通知にだけ効く）。行が無ければ既定（domain DEFAULT_NOTIFICATION_PREFS） */
 export interface NotificationPrefsRecord extends NotificationPrefs {
   userId: UserId;
+  /** 既定でオフの分類のうちオンにしたもの（この項目ができる前の行には無い。domain DEFAULT_OFF_CATEGORIES） */
+  enabledCategories?: NotificationCategory[];
   updatedAt: Instant;
 }
 

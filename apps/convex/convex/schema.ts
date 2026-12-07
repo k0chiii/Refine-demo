@@ -902,6 +902,8 @@ export default defineSchema({
     userId: v.string(),
     showPreview: v.boolean(),
     mutedCategories: v.array(v.string()),
+    // 既定でオフの分類のうちオンにしたもの。無い行（前からある行）は「切り替えたことが無い」として既定で読む
+    enabledCategories: v.optional(v.array(v.string())),
     updatedAt: v.number(),
   }).index("by_user", ["userId"]),
 

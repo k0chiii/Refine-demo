@@ -104,7 +104,9 @@ describe("端末への通知（Web Push）", () => {
         permission: "view",
       });
       await subscribePush(ctx, principals.stranger, sub());
-      const post = async (kind: "comment_posted" | "review_assigned" = "comment_posted") => {
+      const post = async (
+        kind: "comment_posted" | "review_assigned" | "comment_decided" = "comment_posted",
+      ) => {
         await notify(ctx, [principals.stranger.userId], principals.reviewer.userId, {
           kind,
           title: "題名",
@@ -161,6 +163,37 @@ describe("端末への通知（Web Push）", () => {
       expect(await planPushDelivery(ctx, comment.id)).not.toBeNull();
     });
 
+    it("採否の通知は、採否を切り替えたことが無ければ端末に送らない。オンにすれば送る（アプリ内の通知は残る）", async () => {
+      const { ctx, post } = await setup();
+      const decided = await post("comment_decided");
+      const comment = await post("comment_posted");
+      expect(await planPushDelivery(ctx, decided.id)).toBeNull();
+      expect(await planPushDelivery(ctx, comment.id)).not.toBeNull();
+      expect(ctx.state.notifications.get(decided.id)).toBeDefined();
+      // 読むだけでは設定を保存しない（前からある行も書き換えない）
+      expect(ctx.state.notificationPrefs.size).toBe(0);
+      await updateNotificationPrefs(ctx, principals.stranger, { mutedCategories: [] });
+      expect(await planPushDelivery(ctx, decided.id)).not.toBeNull();
+    });
+
+    it("採否の分類ができる前に保存した設定は書き換えず、採否だけ既定（止める）で読む", async () => {
+      const { ctx, post } = await setup();
+      const before = {
+        userId: principals.stranger.userId,
+        showPreview: true,
+        mutedCategories: ["mention" as const],
+        updatedAt: 1,
+      };
+      await ctx.notificationPrefs.save(before);
+      const decided = await post("comment_decided");
+      expect(await planPushDelivery(ctx, decided.id)).toBeNull();
+      expect(await getNotificationPrefs(ctx, principals.stranger)).toEqual({
+        showPreview: true,
+        mutedCategories: ["mention", "decision"],
+      });
+      expect(await ctx.notificationPrefs.find(principals.stranger.userId)).toEqual(before);
+    });
+
     it("非公開の制作物と、見られなくなった制作物は、名前・送り主・抜粋を載せない", async () => {
       const { ctx, work, post } = await setup();
       const n = await post();
@@ -202,20 +235,25 @@ describe("端末への通知（Web Push）", () => {
   });
 
   describe("通知の受け取り方（利用者ごと）", () => {
-    it("既定は内容を表示・止めなし。渡した項目だけ変わり、本人の設定だけを読み書きする", async () => {
+    it("既定は内容を表示・止めるのは採否だけ。渡した項目だけ変わり、本人の設定だけを読み書きする", async () => {
       const ctx = createInMemoryContext();
       expect(await getNotificationPrefs(ctx, principals.reviewer)).toEqual({
         showPreview: true,
-        mutedCategories: [],
+        mutedCategories: ["decision"],
       });
       await updateNotificationPrefs(ctx, principals.reviewer, {
         mutedCategories: ["rule", "mention"],
       });
       const after = await updateNotificationPrefs(ctx, principals.reviewer, { showPreview: false });
       expect(after).toEqual({ showPreview: false, mutedCategories: ["mention", "rule"] });
+      // 送った一覧に採否が無い = 採否をオンにした
+      expect(ctx.state.notificationPrefs.get(principals.reviewer.userId)).toMatchObject({
+        mutedCategories: ["mention", "rule"],
+        enabledCategories: ["decision"],
+      });
       expect(await getNotificationPrefs(ctx, principals.creator)).toEqual({
         showPreview: true,
-        mutedCategories: [],
+        mutedCategories: ["decision"],
       });
     });
 
