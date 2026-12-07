@@ -57,6 +57,7 @@ import type { FigmaDraft } from "@/features/annotation/FigmaEmbedViewer";
 import { useArtifactBlob } from "@/features/annotation/useArtifactBlob";
 import { mayPersist } from "@/lib/fileCachePolicy";
 import { defaultArtifactId } from "./defaultArtifact";
+import { authoringFor } from "@/features/writing/authoring";
 import { documentView } from "@/features/writing/documentView";
 import { CommentBody } from "@/features/review/CommentBody";
 import { StoredComposePopover, type ComposePlacement } from "@/features/review/ComposePopover";
@@ -801,13 +802,9 @@ export function Editor({
   // 見えた。利用者指示 2026-10-17「一回の読み込みで3回くらい表示が変わるのヤダ」。docs/UI_M3E.md §65）。
   // 以降の `workData` が要るところは、届いていなければ何も出さない
   const work = workData?.work ?? null;
-  const isSns = work?.mediaType === "sns";
+  const authoring = authoringFor(work?.mediaType);
   const hint = workHint(workId);
-  const openAuthoring = () =>
-    void navigate({
-      to: isSns ? "/works/$workId/post" : "/works/$workId/write",
-      params: { workId },
-    });
+  const openAuthoring = () => void navigate({ to: authoring.to, params: { workId } });
   const revision = data?.revision ?? null;
   const can = data?.can ?? null;
   const resolvedCount = allThreads.filter(isClosed).length;
@@ -1153,9 +1150,9 @@ export function Editor({
           {workData.actions.submit || workData.actions.proxySubmit ? (
             <div className="row">
               {/* SNS 投稿の版は投稿の編集（本文・画像・記録を 1 つの版にする）から出す。添付のダイアログは出さない */}
-              {isSns ? (
+              {authoring.only ? (
                 <M3eButton variant="filled" onClick={openAuthoring}>
-                  <M3eIcon slot="icon" name="post_add" />
+                  <M3eIcon slot="icon" name={authoring.icon} />
                   最初の版を提出
                 </M3eButton>
               ) : (
@@ -1165,8 +1162,8 @@ export function Editor({
                   </M3eButton>
                   {workData.actions.submit ? (
                     <M3eButton variant="tonal" onClick={openAuthoring}>
-                      <M3eIcon slot="icon" name="edit_document" />
-                      文章を書く
+                      <M3eIcon slot="icon" name={authoring.icon} />
+                      {authoring.label}
                     </M3eButton>
                   ) : null}
                 </>

@@ -3,6 +3,7 @@ import type { Id } from "@mf100/convex/dataModel";
 import { useMutation } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { useState } from "react";
+import { authoringFor } from "@/features/writing/authoring";
 import { formatDeadlineUntil, formatJstShort } from "@/lib/format";
 import { UrgentReviewChip } from "@/features/review/UrgentReviewChip";
 import { closedReasonLabel, reviewStateLabel } from "@/lib/labels";
@@ -43,15 +44,16 @@ export function VersionsTab({
     setVoidDraft(null);
   });
   const current = work.revisions.find((r) => r.id === currentId) ?? null;
+  const authoring = authoringFor(work.work.mediaType);
 
   return (
     <div className="versions">
       {work.actions.submit || work.actions.proxySubmit ? (
         <div className="row versions__actions">
           {/* SNS 投稿の版は投稿の編集から出す（本文・画像・記録を 1 つの版にする）。添付のダイアログは出さない */}
-          {work.work.mediaType === "sns" ? (
+          {authoring.only ? (
             <M3eButton variant="filled" className="versions__submit" onClick={onWrite}>
-              <M3eIcon slot="icon" name="post_add" />
+              <M3eIcon slot="icon" name={authoring.icon} />
               新しい版を提出
             </M3eButton>
           ) : (
@@ -63,8 +65,8 @@ export function VersionsTab({
               {/* 代理提出はファイルの版だけ。文章を書けるのは制作者と edit の ACL のまま */}
               {work.actions.submit ? (
                 <M3eButton variant="tonal" onClick={onWrite}>
-                  <M3eIcon slot="icon" name="edit_document" />
-                  文章を書く
+                  <M3eIcon slot="icon" name={authoring.icon} />
+                  {authoring.label}
                 </M3eButton>
               ) : null}
             </>
