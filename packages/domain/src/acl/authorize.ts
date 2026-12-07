@@ -1,3 +1,4 @@
+import { defaultSubmissionPolicy, type SubmissionPolicy } from "../revision/SubmissionPolicy.ts";
 import { DomainError } from "../shared/DomainError.ts";
 import { isApproverOf } from "../work/approvers.ts";
 import type { Work } from "../work/Work.ts";
@@ -36,6 +37,8 @@ export interface AuthorizationContext {
   principal: Principal;
   /** 閲覧範囲のポリシー（省略すると {@link defaultWorkViewPolicy}） */
   viewPolicy?: WorkViewPolicy;
+  /** 版の提出のポリシー（省略すると {@link defaultSubmissionPolicy}。ここでは代理提出だけを見る） */
+  submissionPolicy?: SubmissionPolicy;
 }
 
 export interface WorkRoles {
@@ -106,6 +109,20 @@ export function canViewWork(ctx: AuthorizationContext): boolean {
   return allMembersCanView(ctx.work, ctx.viewPolicy);
 }
 
+/**
+ * 主管として、制作者の代わりに版を出すか（代理提出。SubmissionPolicy.proxySubmission が manager のときだけ）。
+ * 制作者と edit 以上の ACL がある人は本人として出すので、代理提出にはならない
+ */
+export function isProxySubmitter(ctx: AuthorizationContext): boolean {
+  const roles = rolesOf(ctx.work, ctx.principal);
+  return (
+    (ctx.submissionPolicy ?? defaultSubmissionPolicy).proxySubmission === "manager" &&
+    roles.isManager &&
+    !roles.isCreator &&
+    !hasLevel(ctx, "edit")
+  );
+}
+
 export function isAllowed(action: WorkAction, ctx: AuthorizationContext): boolean {
   const roles = rolesOf(ctx.work, ctx.principal);
   switch (action) {
@@ -114,7 +131,7 @@ export function isAllowed(action: WorkAction, ctx: AuthorizationContext): boolea
     case "work.edit":
       return roles.isManager || hasLevel(ctx, "manage");
     case "revision.submit":
-      return roles.isCreator || hasLevel(ctx, "edit");
+      return roles.isCreator || hasLevel(ctx, "edit") || isProxySubmitter(ctx);
     case "comment.post":
       // 新しいコメントも、制作物を見られる人なら誰でも（利用者決定 2026-10-19「コメントはみんなできて良い」。
       // 2026-10-18 の返信に続き、新規スレッドも review ACL を要らなくする）。校了後の拒否・メンションの規則は別で守る。

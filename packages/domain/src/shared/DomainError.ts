@@ -27,6 +27,7 @@ export const domainErrorCodes = [
   "revision_no_reviewable_file",
   "revision_void_not_allowed",
   "revision_void_reason_required",
+  "revision_requirements_unmet",
   // 専門確認（必須チェック）
   "check_not_found",
   "check_already_done",
