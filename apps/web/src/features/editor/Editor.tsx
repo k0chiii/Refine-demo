@@ -1150,7 +1150,7 @@ export function Editor({
         <div className="empty editor__empty">
           <M3eIcon name="upload_file" />
           まだ版がありません
-          {workData.can.submit && work?.lifecycle === "active" ? (
+          {workData.actions.submit ? (
             <div className="row">
               {/* SNS 投稿の版は投稿の編集（本文・画像・記録を 1 つの版にする）から出す。添付のダイアログは出さない */}
               {isSns ? (

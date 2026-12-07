@@ -43,11 +43,10 @@ export function VersionsTab({
     setVoidDraft(null);
   });
   const current = work.revisions.find((r) => r.id === currentId) ?? null;
-  const active = work.work.lifecycle === "active";
 
   return (
     <div className="versions">
-      {work.can.submit && active ? (
+      {work.actions.submit ? (
         <div className="row versions__actions">
           {/* SNS 投稿の版は投稿の編集から出す（本文・画像・記録を 1 つの版にする）。添付のダイアログは出さない */}
           {work.work.mediaType === "sns" ? (
