@@ -214,15 +214,11 @@ describe("画面向けの見せ方", () => {
     expect(view.map((e) => e.eventType)).toEqual(["created", "replied"]);
     expect(view.map((e) => e.id)).toEqual(["e0", "e2"]);
     expect(view[1]).toMatchObject({ id: "e2", can: { delete: true } });
-    expect(projectThreadEvents(events, "creator", "active")[1]!.can).toEqual({ delete: false });
-    expect(projectThreadEvents(events, "reviewer", "finalized")[1]!.can).toEqual({
-      delete: false,
-    });
+    expect(projectThreadEvents(events, "creator", "active")[1]!.can?.delete).toBe(false);
+    expect(projectThreadEvents(events, "reviewer", "finalized")[1]!.can?.delete).toBe(false);
     // システム管理者は他人の返信も、校了後も削除できる
     const admin = { isSystemAdmin: true };
     for (const lifecycle of ["active", "finalized"] as const)
-      expect(projectThreadEvents(events, "admin", lifecycle, admin)[1]!.can).toEqual({
-        delete: true,
-      });
+      expect(projectThreadEvents(events, "admin", lifecycle, admin)[1]!.can?.delete).toBe(true);
   });
 });

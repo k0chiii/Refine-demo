@@ -3,6 +3,8 @@ import type { ArtifactId, RevisionId, ThreadId, UserId } from "../shared/ids.ts"
 import type { Instant } from "../shared/time.ts";
 import type { Anchor } from "./Anchor.ts";
 import { type CarryArtifact, carryAnchor } from "./carryAnchor.ts";
+import { replyEntries } from "./deletion.ts";
+import type { WorkLifecycle } from "../work/Work.ts";
 import type { BotOrigin } from "../notation/autoProofread.ts";
 import type { ReactionEntry } from "../shared/reactions.ts";
 import { type CommentBodyFormat, validateCommentBody } from "./body.ts";
@@ -158,7 +160,9 @@ export type CommentEventType =
   /** スレッドの削除（投稿者のみ。論理削除） */
   | "deleted"
   /** 返信の削除（payload.replyEventId が削除した返信。返信の本文は元のイベントに残す） */
-  | "reply_deleted";
+  | "reply_deleted"
+  /** 返信の訂正（payload.replyEventId・訂正後の body・bodyFormat。返信の元の本文はそのイベントに残す） */
+  | "reply_edited";
 
 /**
  * 投稿者本人のみ、未判断（open/acknowledged）の間だけ訂正できる。訂正前の本文は呼び出し側がイベントに残す。
@@ -194,6 +198,31 @@ export function editThreadBody(
   if (thread.natureSource === "user") return next;
   if (thread.natureSource !== undefined && body === thread.body) return next;
   return { ...next, ...initialNature(next, policy) };
+}
+
+/**
+ * 返信の訂正（§5.2-9）。コメントの訂正（editThreadBody）と同じく返信した本人だけ・校了前。採否が決まった後も直せる（返信と同じ）。
+ * 返信のイベントは書き換えず、訂正後の本文を reply_edited として追記する（訂正前の本文は残る。deletion.ts の replyBodyVersions）。
+ * 本文の検査は新しい返信と同じ（空でよいのは添付があるとき）。添付・メンションは変えず、知らせ直さない（コメントの訂正と同じ）。
+ * 追記する payload を返す
+ */
+export function planReplyEdit(
+  events: readonly CommentEvent[],
+  replyEventId: string,
+  actorId: UserId,
+  lifecycle: WorkLifecycle,
+  body: string,
+  bodyFormat?: string,
+): { replyEventId: string; body: string; bodyFormat?: CommentBodyFormat } {
+  const reply = replyEntries(events).find((r) => r.id === replyEventId);
+  if (!reply || reply.deleted) throw new DomainError("comment_reply_not_found", { replyEventId });
+  if (reply.actorId !== actorId) throw new DomainError("comment_edit_not_author", { replyEventId });
+  if (lifecycle === "finalized") throw new DomainError("work_already_finalized", { replyEventId });
+  const files = events.find((e) => e.id === replyEventId)?.payload?.fileIds;
+  if (body.trim() === "" && !(Array.isArray(files) && files.length > 0))
+    throw new DomainError("forbidden", { reason: "body_required" });
+  const format = validateCommentBody(body, bodyFormat);
+  return { replyEventId, body, ...(format ? { bodyFormat: format } : {}) };
 }
 
 /**

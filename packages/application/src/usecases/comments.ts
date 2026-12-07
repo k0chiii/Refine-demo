@@ -51,6 +51,7 @@ import {
   assertCanDeleteReply,
   confirmCarriedAnchor,
   isAllowed,
+  planReplyEdit,
   planThreadDeletion,
   editThreadBody,
   isCarryCandidate,
@@ -739,13 +740,7 @@ export async function deleteReply(
     createdAt: now,
   });
   await releaseCommentFiles(ctx, thread.id, { eventIds: [input.replyEventId] });
-  // 返信の件数・参加者・最後の動きを、残った返信から数え直す
-  await ctx.threads.update(
-    withThreadActivity(
-      thread,
-      deriveThreadActivity(thread, await ctx.threads.listEvents(thread.id)),
-    ),
-  );
+  await syncThreadWithReplies(ctx, thread);
   const replyAuthor = replyEntries(events).find((r) => r.id === input.replyEventId)!.actorId;
   await recordAdminDeletion(ctx, principal, {
     entityType: "commentReply",
@@ -757,6 +752,53 @@ export async function deleteReply(
     lifecycle: work.lifecycle,
     at: now,
   });
+}
+
+/**
+ * 返信の訂正（§5.2-9。コメントの訂正と同じく返信した本人だけ・校了前）。訂正後の本文を reply_edited として追記し、
+ * 返信の元の本文は残す。知らせない（コメントの訂正と同じ）。添付・メンションは変えない
+ */
+export async function editReply(
+  ctx: AppContext,
+  principal: Principal,
+  input: { threadId: string; replyEventId: string; body: string; bodyFormat?: string },
+): Promise<void> {
+  const thread = await ctx.threads.findById(input.threadId);
+  if (!thread) throw new DomainError("forbidden", { threadId: input.threadId });
+  const revision = await ctx.revisions.findById(thread.revisionId);
+  if (!revision) throw new DomainError("forbidden", { threadId: input.threadId });
+  const { work } = await loadAuthorizedWork(ctx, principal, revision.workId, "comment.reply");
+  assertThreadNotDeleted(thread);
+  const edit = planReplyEdit(
+    await ctx.threads.listEvents(thread.id),
+    input.replyEventId,
+    principal.userId,
+    work.lifecycle,
+    input.body,
+    input.bodyFormat,
+  );
+  await ctx.threads.appendEvent({
+    threadId: thread.id,
+    eventType: "reply_edited",
+    actorId: principal.userId,
+    payload: edit,
+    createdAt: ctx.clock.now(),
+  });
+  await syncThreadWithReplies(ctx, thread);
+}
+
+/**
+ * 返信を直した・消した後: 返信の件数・参加者・最後の動きを今の返信から数え直し、
+ * 自動で決めた性質を今の返信で見直す（返信したときと同じ。指摘の側へ戻すだけで、メッセージには戻さない）
+ */
+async function syncThreadWithReplies(ctx: AppContext, thread: CommentThread): Promise<void> {
+  const events = await ctx.threads.listEvents(thread.id);
+  await ctx.threads.update(
+    natureWithReplies(
+      withThreadActivity(thread, deriveThreadActivity(thread, events)),
+      latestReplies(events, Infinity),
+    ),
+  );
 }
 
 /** 次版へ持ち越す候補（前版の未解決コメント）。対象版より前に提出され、受付中でない版のもの。 */

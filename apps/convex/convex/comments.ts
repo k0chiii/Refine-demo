@@ -5,6 +5,7 @@ import {
   decideThread,
   deleteReply,
   deleteThread,
+  editReply as editReplyUseCase,
   editThread,
   listCarryCandidates,
   listCommentFileViews,
@@ -222,6 +223,23 @@ export const removeReply = mutation({
     const { principal } = await requireUser(ctx);
     return runUseCase(async () => {
       await deleteReply(createAppContext(ctx), principal, args);
+      return null;
+    });
+  },
+});
+
+/** 自分の返信の訂正。元の本文は履歴に残る。replyEventId は events の返信の id。知らせない。 */
+export const editReply = mutation({
+  args: {
+    threadId: v.id("commentThreads"),
+    replyEventId: v.string(),
+    body: v.string(),
+    bodyFormat: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const { principal } = await requireUser(ctx);
+    return runUseCase(async () => {
+      await editReplyUseCase(createAppContext(ctx), principal, args);
       return null;
     });
   },

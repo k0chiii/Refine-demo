@@ -3,6 +3,7 @@ import type { UserId } from "../shared/ids.ts";
 import type { Instant } from "../shared/time.ts";
 import type { WorkLifecycle } from "../work/Work.ts";
 import type { CommentEvent, CommentThread } from "./CommentThread.ts";
+import { type CommentBodyFormat, isCommentBodyFormat } from "./body.ts";
 
 /**
  * コメント・返信の削除（利用者決定 2026-10-18「コメントの削除機能欲しい。（投稿者のみ）」）。
@@ -89,6 +90,44 @@ export function replyEntries(events: readonly CommentEvent[]): ReplyEntry[] {
   return out;
 }
 
+/** 返信の本文の版（返信したときの本文と、訂正ごとの本文） */
+export interface ReplyBodyVersion {
+  body: string;
+  bodyFormat?: CommentBodyFormat;
+}
+
+function bodyVersion(payload: Record<string, unknown> | undefined): ReplyBodyVersion {
+  const format = payload?.bodyFormat;
+  return {
+    body: typeof payload?.body === "string" ? payload.body : "",
+    ...(isCommentBodyFormat(format) ? { bodyFormat: format } : {}),
+  };
+}
+
+/** 返信ごとの本文の版（古い順。先頭が返信したときの本文、最後が今の本文）。訂正（reply_edited）を返信に重ねて導く */
+export function replyBodyVersions(
+  events: readonly CommentEvent[],
+): Map<string, ReplyBodyVersion[]> {
+  const out = new Map<string, ReplyBodyVersion[]>();
+  for (const e of events)
+    if (e.eventType === "replied" && e.id !== undefined) out.set(e.id, [bodyVersion(e.payload)]);
+  for (const e of events) {
+    if (e.eventType !== "reply_edited") continue;
+    const id = e.payload?.replyEventId;
+    if (typeof id === "string") out.get(id)?.push(bodyVersion(e.payload));
+  }
+  return out;
+}
+
+/** 返信を訂正できるか: 返信した本人で校了前（コメントの訂正と同じ。管理者でも他人の返信は直さない） */
+export function canEditReply(
+  authorId: UserId,
+  viewerId: UserId,
+  lifecycle: WorkLifecycle,
+): boolean {
+  return authorId === viewerId && lifecycle !== "finalized";
+}
+
 export function assertThreadNotDeleted(thread: Pick<CommentThread, "id" | "deletedAt">): void {
   if (thread.deletedAt !== undefined)
     throw new DomainError("comment_thread_deleted", { threadId: thread.id });
@@ -159,12 +198,15 @@ export function assertCanDeleteReply(
 
 export interface ThreadEventView extends CommentEvent {
   id: string;
-  /** 返信の削除ができるか（返信にだけ付く） */
-  can?: { delete: boolean };
+  /** 返信の削除・訂正ができるか（返信にだけ付く） */
+  can?: { delete: boolean; edit: boolean };
+  /** 訂正した返信の、訂正前の本文（古い順。返信したときの本文が先頭）。訂正していない返信には無い */
+  previousBodies?: ReplyBodyVersion[];
 }
 
 /**
  * 履歴の見せ方。削除された返信と、削除の記録（deleted / reply_deleted）は並べない（原文はイベントに残り、ここで見せないだけ）。
+ * 返信の訂正（reply_edited）も並べず、返信の本文を今の本文にして、訂正前の本文を添える。
  * 削除したスレッド自体は一覧に出ないので、その履歴は呼び出し側が返さない。
  */
 export function projectThreadEvents(
@@ -174,16 +216,30 @@ export function projectThreadEvents(
   viewer: DeleteActor = {},
 ): ThreadEventView[] {
   const gone = deletedReplyIds(events);
+  const versions = replyBodyVersions(events);
   const out: ThreadEventView[] = [];
   for (const e of events) {
-    if (e.eventType === "reply_deleted" || e.eventType === "deleted") continue;
+    if (
+      e.eventType === "reply_deleted" ||
+      e.eventType === "deleted" ||
+      e.eventType === "reply_edited"
+    )
+      continue;
     const id = e.id ?? "";
     if (e.eventType === "replied") {
       if (gone.has(id)) continue;
+      const v = versions.get(id) ?? [bodyVersion(e.payload)];
+      const { bodyFormat: _, ...payload } = e.payload ?? {};
+      void _;
       out.push({
         ...e,
         id,
-        can: { delete: canDeleteComment(e.actorId, viewerId, lifecycle, viewer) },
+        payload: { ...payload, ...v.at(-1)! },
+        ...(v.length > 1 ? { previousBodies: v.slice(0, -1) } : {}),
+        can: {
+          delete: canDeleteComment(e.actorId, viewerId, lifecycle, viewer),
+          edit: canEditReply(e.actorId, viewerId, lifecycle),
+        },
       });
       continue;
     }

@@ -144,7 +144,7 @@ describe("Convex 統合: コメントの削除（投稿者・システム管理�
     await cast.creator.as.mutation(api.comments.reply, { threadId, body: "対応します" });
     const events = () => cast.reviewer.as.query(api.comments.events, { threadId });
     const [reply] = (await events()).events.filter((e) => e.eventType === "replied");
-    expect(reply!.can).toEqual({ delete: false }); // 見ているのは校正者
+    expect(reply!.can?.delete).toBe(false); // 見ているのは校正者
 
     for (const who of [cast.reviewer, cast.manager]) {
       await expect(
@@ -196,7 +196,7 @@ describe("Convex 統合: コメントの削除（投稿者・システム管理�
     const [reply] = (
       await cast.admin.as.query(api.comments.events, { threadId: first })
     ).events.filter((e) => e.eventType === "replied");
-    expect(reply!.can).toEqual({ delete: true });
+    expect(reply!.can?.delete).toBe(true);
 
     await cast.admin.as.mutation(api.comments.removeReply, {
       threadId: first,
