@@ -111,15 +111,25 @@ describe("校正画面の操作可否（revisionCapabilities）", () => {
     const done = revisionCapabilities({ ...base, myAssignment: { state: "responded" } });
     expect(done.can.completeReview).toBe(false);
   });
+
+  it("取り下げ（無効化）は進行中の制作物の受付中の版だけ（下書き・保留・中止の制作物には出さない）", () => {
+    for (const lifecycle of ["draft", "on_hold", "cancelled", "finalized"] as const)
+      expect(revisionCapabilities({ ...base, work: work({ lifecycle }) }).can.void).toBe(false);
+    expect(revisionCapabilities(base).can.void).toBe(true);
+  });
 });
 
 describe("専門確認の操作可否（checkCapabilities）", () => {
   const pending = { state: "pending" as const, assigneeId: principals.reviewer.userId };
-  const at = (principal: (typeof principals)[keyof typeof principals], over: Partial<Work> = {}) =>
-    checkCapabilities({ work: work(over), grants: [], principal })(pending);
+  const reviewAcl = [grant(principals.reviewer.userId, "review")];
+  const at = (
+    principal: (typeof principals)[keyof typeof principals],
+    over: Partial<Work> = {},
+    grants: WorkPermissionGrant[] = [],
+  ) => checkCapabilities({ work: work(over), grants, principal })(pending);
 
   it("担当者本人は完了だけ、主管・校了者は完了と免除、制作者はどちらもできない", () => {
-    expect(at(principals.reviewer)).toEqual({ canComplete: true, canWaive: false });
+    expect(at(principals.reviewer, {}, reviewAcl)).toEqual({ canComplete: true, canWaive: false });
     expect(at(principals.manager)).toEqual({ canComplete: true, canWaive: true });
     expect(at(principals.approver)).toEqual({ canComplete: true, canWaive: true });
     expect(at(principals.creator)).toEqual({ canComplete: false, canWaive: false });
@@ -135,6 +145,12 @@ describe("専門確認の操作可否（checkCapabilities）", () => {
         state: "done",
       }),
     ).toEqual({ canComplete: false, canWaive: false });
+  });
+
+  it("担当者でも、校正に参加できない人（review 以上の ACL も職責も無い）には完了を出さない", () => {
+    expect(at(principals.reviewer)).toEqual({ canComplete: false, canWaive: false });
+    const viewOnly = [grant(principals.reviewer.userId, "view")];
+    expect(at(principals.reviewer, {}, viewOnly)).toEqual({ canComplete: false, canWaive: false });
   });
 });
 

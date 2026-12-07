@@ -74,7 +74,11 @@ export function revisionCapabilities(input: RevisionCapabilityInput) {
       reply: allowed("comment.reply") && notFinalized,
       assign: allowed("review.assign"),
       addCheck: allowed("review.assign") && notFinalized,
-      void: allowed("revision.submit") && notFinalized && revision.reviewState === "open",
+      // 無効化は進行中の制作物だけ（voidRevisionUseCase の assertWorkActive）
+      void:
+        allowed("revision.submit") &&
+        work.lifecycle === "active" &&
+        revision.reviewState === "open",
       carryForward: allowed("comment.decide") && notFinalized && isAcceptingOne,
       completeReview: input.myAssignment !== null && isUnresponded(input.myAssignment),
     },
@@ -83,17 +87,19 @@ export function revisionCapabilities(input: RevisionCapabilityInput) {
 }
 
 /**
- * 専門確認 1 件ずつの操作可否を返す関数。完了は担当者本人か主管・校了者（代行）、免除は主管・校了者
- * （completeRequiredCheck・waiveRequiredCheck の canActForAnyone と同じ権限）。
+ * 専門確認 1 件ずつの操作可否を返す関数。完了は校正に参加できる人（review.participate）のうち担当者本人か
+ * 主管・校了者（代行）、免除は主管・校了者（completeRequiredCheck・waiveRequiredCheck と同じ権限）。
  * 権限は確認の件数に依らないので、ここで 1 回だけ確かめる（確認ごとに ACL を読み直さない）
  */
 export function checkCapabilities(input: AuthorizationContext) {
   const actForAnyone = isAllowed("work.edit", input) || isAllowed("work.finalize", input);
+  const participates = isAllowed("review.participate", input);
   const open = input.work.lifecycle !== "finalized";
   return (check: Pick<RequiredCheck, "state" | "assigneeId">) => {
     const pending = check.state === "pending" && open;
     return {
-      canComplete: pending && (check.assigneeId === input.principal.userId || actForAnyone),
+      canComplete:
+        pending && participates && (check.assigneeId === input.principal.userId || actForAnyone),
       canWaive: pending && actForAnyone,
     };
   };
