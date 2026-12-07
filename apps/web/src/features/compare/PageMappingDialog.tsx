@@ -71,7 +71,7 @@ export function PageMappingDialog({
       <span slot="header">ページの対応</span>
       <div className="dialog-body mapping">
         <p className="small muted" style={{ margin: 0 }}>
-          対応するページを選んでください。直した対応は次回も使います
+          対応するページを選択してください。直した対応は次回も使います
         </p>
         <ul className="mapping__list">
           {Array.from({ length: pdf.rightCount }, (_, i) => i + 1).map((r) => {

@@ -70,7 +70,7 @@ export function ImportDialog({
   const onFile = async (f: File | undefined) => {
     if (!f) return;
     if (f.size > 5_000_000) {
-      toast("5 MB までのファイルを選んでください", { kind: "warning" });
+      toast("5 MB までのファイルを選択してください", { kind: "warning" });
       return;
     }
     const text = await f.text();
@@ -124,7 +124,7 @@ export function ImportDialog({
     <M3eDialog open={open} onClosed={close} closeLabel="閉じる" className="dialog--full">
       <span slot="header">ルールを取り込む</span>
       <div className="dialog-body stack">
-        <p className="small muted">CSV か JSON を選んでください</p>
+        <p className="small muted">CSV か JSON を選択してください</p>
         <div className="row">
           <input
             ref={fileRef}

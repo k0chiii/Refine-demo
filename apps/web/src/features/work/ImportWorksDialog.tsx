@@ -134,7 +134,7 @@ export function ImportWorksDialog({
   const onFile = async (f: File | undefined) => {
     if (!f) return;
     if (f.size > 2_000_000) {
-      toast("2 MB までの CSV を選んでください", { kind: "warning" });
+      toast("2 MB までの CSV を選択してください", { kind: "warning" });
       return;
     }
     setFileName(f.name);
@@ -187,7 +187,7 @@ export function ImportWorksDialog({
       <span slot="header">CSV で制作物を一括登録</span>
       <div className="dialog-body stack">
         <p className="small muted">
-          雛形と同じ列の CSV を選んでください（書き方は雛形の見出し行に）
+          雛形と同じ列の CSV を選択してください（書き方は雛形の見出し行に）
         </p>
         <div className="row">
           <input

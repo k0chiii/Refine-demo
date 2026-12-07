@@ -32,7 +32,7 @@ const SLACK_HINT: Record<ChannelStatus, (address: ReactNode) => ReactNode> = {
   ),
   cannot_dm: () => "Slack の DM を送れません",
   no_address: () => "送れるメールアドレスが無いため使えません",
-  no_workspace: () => "ワークスペースを選んでください",
+  no_workspace: () => "ワークスペースを選択してください",
 };
 
 const addressText = (address: string | null) => (

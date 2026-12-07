@@ -12,9 +12,12 @@ export const check = mutation({
   handler: async (ctx, args) => {
     const { principal } = await requireUser(ctx);
     return runUseCase(() =>
-      syncPlanInfoWarnings(createAppContext(ctx), principal, args.workId, {
-        ...(args.text !== undefined ? { textOverride: args.text } : {}),
-      }),
+      syncPlanInfoWarnings(
+        createAppContext(ctx),
+        principal,
+        args.workId,
+        args.text !== undefined ? { textOverride: args.text } : {},
+      ),
     );
   },
 });

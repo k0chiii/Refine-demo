@@ -161,7 +161,7 @@ export function checkPost(post: SocialPost): PostIssue[] {
       code: "format",
       message: `${socialPlatformLabels[post.platform]} では${formats
         .map((f) => `「${formatName(f)}」`)
-        .join("・")}から形式を選んでください（「${formatName(post.format)}」は使えません）`,
+        .join("・")}から形式を選択してください（「${formatName(post.format)}」は使えません）`,
     });
   if (post.platform === "instagram") {
     const lim = socialLimits.instagram;

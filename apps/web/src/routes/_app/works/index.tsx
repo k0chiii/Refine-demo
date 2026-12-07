@@ -229,7 +229,7 @@ function Works() {
             id="works-genre-menu"
             className="works__genre"
             label={search.genre ? workGenreLabels[search.genre] : "大ジャンル"}
-            ariaLabel={`大ジャンルのフィルター: ${search.genre ? workGenreLabels[search.genre] : "指定なし"}（変更）`}
+            ariaLabel={`大ジャンルのフィルター: ${search.genre ? workGenreLabels[search.genre] : "指定なし"}`}
             active={search.genre !== undefined}
           >
             <M3eMenuItemGroup aria-label="大ジャンル">
@@ -255,7 +255,7 @@ function Works() {
             className="works__sort"
             icon="sort"
             label={sortLabel[effectiveSort]}
-            ariaLabel={`並べ替え: ${sortLabel[effectiveSort]}（変更）`}
+            ariaLabel={`並べ替え: ${sortLabel[effectiveSort]}`}
             active={false}
           >
             <M3eMenuItemGroup aria-label="並べ替え">
@@ -340,7 +340,7 @@ function TeamFilterChip({
       id={`works-${axis}-menu`}
       className={`works__team works__team--${axis}`}
       label={picked ? `${short}: ${picked.name}` : axisLabel[axis]}
-      ariaLabel={`${axisLabel[axis]}のフィルター: ${picked ? picked.name : "指定なし"}（変更）`}
+      ariaLabel={`${axisLabel[axis]}のフィルター: ${picked ? picked.name : "指定なし"}`}
       active={picked !== undefined}
     >
       <M3eMenuItemGroup aria-label={axisLabel[axis]}>

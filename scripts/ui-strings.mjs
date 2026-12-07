@@ -130,7 +130,7 @@ function group(rel, n) {
       key = keyName(p.name);
     if (
       ts.isThrowStatement(p) ||
-      (ts.isNewExpression(p) && /Error$/.test(p.expression.getText())) ||
+      (ts.isNewExpression(p) && p.expression.getText().endsWith("Error")) ||
       (ts.isCallExpression(p) && ERROR_LIST.test(owner(p.expression)))
     )
       thrown = true;
