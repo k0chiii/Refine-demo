@@ -222,18 +222,16 @@ export function ThreadCard({
           </div>
         ) : null}
         {replies.length > 0 ? (
-          <div
+          <ul
             className="thread__replylist"
-            role="list"
             onClick={(e) => {
               stop(e);
               onOpen();
             }}
           >
             {replies.map((r) => (
-              <div
+              <li
                 key={r.id}
-                role="listitem"
                 className={`thread__reply ${r.unread ? "thread__reply--unread" : ""}`}
                 data-reply-id={r.id}
               >
@@ -260,9 +258,9 @@ export function ThreadCard({
                     </div>
                   ) : null}
                 </div>
-              </div>
+              </li>
             ))}
-          </div>
+          </ul>
         ) : null}
         {selected ? (
           <button

@@ -266,7 +266,8 @@
   gap: 8px;
   min-width: 0;
   padding: 4px 8px;
-  margin-inline: -8px;
+  margin: 0 -8px;
+  list-style: none;
   border-radius: var(--mf-shape-sm);
   cursor: pointer;
 }
