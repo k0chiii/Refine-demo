@@ -24,6 +24,11 @@ export const WORKS_ENTRY = ".works .works-table tbody tr";
 /** シードの制作物 */
 export const PAMPHLET = "MF100 公式パンフレット";
 export const LONG_TITLE = "100nc_デザインガイドライン";
+export const POSTER = "EVE 企画ポスター";
+export const PROMO_VIDEO = "MF100 告知動画";
+export const SITE = "公式サイト トップページ";
+export const FIGMA_SCREENS = "公式サイト 画面デザイン（Figma）";
+export const INSTAGRAM = "公式 Instagram 開催告知";
 /** 提出前の確認（§58）。提出は止めないが、ふだんの提出に合わせて印を付けておく */
 export const SELF_CHECKS = ["theme_font", "balance", "committee_output"] as const;
 
@@ -296,12 +301,47 @@ export class App {
       await this.dialog().locator(`m3e-checkbox#self-check-${id}`).click();
   }
 
-  /** 提出を確定して、その版（/v/<n>）の紙面が描かれるまで待つ。版の URL を返す */
-  async confirmRevision(n: number) {
+  /** 画像の紙面が描かれるまで待つ */
+  imageReady() {
+    return this.page.waitForFunction(
+      () => (document.querySelector<HTMLImageElement>(".viewer__page img")?.naturalWidth ?? 0) > 0,
+      null,
+      { timeout: 30_000 },
+    );
+  }
+
+  /** 動画の長さが分かるまで待つ */
+  videoReady() {
+    return this.page.waitForFunction(
+      () => (document.querySelector<HTMLVideoElement>(".vplayer video")?.readyState ?? 0) >= 1,
+      null,
+      { timeout: 30_000 },
+    );
+  }
+
+  /**
+   * 提出を確定して、その版（/v/<n>）の紙面が描かれるまで待つ。版の URL を返す。
+   * ready は紙面の描き終わりの待ち方（既定は PDF）
+   */
+  async confirmRevision(n: number, ready: () => Promise<unknown> = () => this.pdfReady()) {
     await this.dialog().locator("m3e-button", { hasText: "提出を確定する" }).click();
     await this.page.waitForURL(new RegExp(`/v/${n}$`), { timeout: 15_000 });
-    await this.pdfReady();
+    await ready();
     return new URL(this.page.url()).pathname;
+  }
+
+  /** 転送と検証が全部の項目で済むまで待つ（項目の数が決まっていない提出。SNS 投稿など） */
+  async allVerified() {
+    const items = this.page.locator("m3e-dialog[open] .upload-item");
+    await expect(items).not.toHaveCount(0);
+    await expect
+      .poll(
+        async () =>
+          (await items.count()) ===
+          (await this.page.locator("m3e-dialog[open] .upload-item__state--verified").count()),
+        { timeout: 30_000 },
+      )
+      .toBe(true);
   }
 
   /** エディタの引き出し（コメント／版／情報）を開く */
@@ -330,13 +370,46 @@ export class App {
     await this.send(body);
   }
 
+  /** 書式付きの文章の紙面で文字を選び、その場の投稿欄からコメントする */
+  async commentOnText(needle: string, body: string) {
+    await this.page.evaluate((n) => {
+      const root = document.querySelector(".rich-viewer__page .doc")!;
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      for (let t = walker.nextNode(); t; t = walker.nextNode()) {
+        const i = t.textContent!.indexOf(n);
+        if (i < 0) continue;
+        const range = document.createRange();
+        range.setStart(t, i);
+        range.setEnd(t, i + n.length);
+        getSelection()!.removeAllRanges();
+        getSelection()!.addRange(range);
+        document
+          .querySelector(".rich-viewer__wrap")!
+          .dispatchEvent(new MouseEvent("mouseup", { bubbles: true }));
+        return;
+      }
+      throw new Error(`紙面に「${n}」が無い`);
+    }, needle);
+    await this.send(body);
+  }
+
+  /** 添付を切り替える（下部ツールバーのピンのボタンのメニュー） */
+  async pickArtifact(name: string) {
+    await this.page.locator('.ws__toolbar m3e-icon-button[aria-label="コメントの表示"]').click();
+    await this.page
+      .locator("#viewer-more-menu m3e-menu-item-radio:visible", { hasText: name })
+      .first()
+      .click();
+    await this.settle();
+  }
+
   /** 位置なしのコメント（コメントの一覧の下の入口） */
   async freeComment(body: string) {
     await this.page.locator(".comments__free").click();
     await this.send(body);
   }
 
-  private async send(body: string) {
+  async send(body: string) {
     const page = this.page;
     await page.waitForSelector(".compose-pop .rt__content");
     await page.fill(".compose-pop .rt__content", body);

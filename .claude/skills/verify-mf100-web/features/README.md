@@ -35,3 +35,4 @@
 - [校了](./finalize.md) — 校了の確定、未解決が残るときの例外校了。spec: `finalize`
 - [版の比較](./compare.md) — 2 つの版を並べる・やめる。spec: `compare`
 - [制作物一覧のフィルター](./works-list.md) — URL と端末の覚え書きで残る、制作者・校了者で絞る、解除。spec: `works-list`
+- [種類ごとの紙面](./kinds.md) — 画像・動画・文章・SNS・Web・Figma の版を開いてコメント。spec: `kind-*`

@@ -6,17 +6,36 @@ import { fixture, PAMPHLET, type App } from "./app";
  * 終わったときのサインイン中の人は各関数の説明のとおり（次の手順の頭で signInAs し直してよい）
  */
 
-/** 制作者が制作物に最初の版を出す。終わると制作者のまま、第1版（/v/1）を開いている */
+/**
+ * 制作者が制作物に最初の版を出す。終わると制作者のまま、第1版（/v/1）を開いている。
+ * ready は紙面の描き終わりの待ち方（既定は PDF）
+ */
 export async function submitFirstRevision(
   app: App,
   title = PAMPHLET,
   files = [fixture("sample.pdf")],
+  ready?: () => Promise<unknown>,
 ) {
   await app.signInAs("mock-nogiku-creator");
   const workPath = await app.openWork(title);
   await app.uploadRevision("最初の版を提出", files, "初稿。", () => app.tickSelfChecks());
-  const revisionPath = await app.confirmRevision(1);
+  const revisionPath = await app.confirmRevision(1, ready);
   return { workPath, revisionPath };
+}
+
+/** 主管が制作物の媒体を選び直す（シードに無い種類の制作物を作る）。終わると主管のまま、制作物を開いている */
+export async function changeMediaType(app: App, title: string, mediaLabel: string) {
+  await app.signInAs("mock-nogiku-manager");
+  const workPath = await app.openWork(title);
+  await app.drawer("情報");
+  await app.btn("編集").click();
+  await app.dialog().getByRole("combobox", { name: "媒体" }).click();
+  await app.settle();
+  await app.page.getByRole("option", { name: mediaLabel, exact: true }).click();
+  await app.settle();
+  await app.dialog().locator("m3e-button", { hasText: "保存" }).click();
+  await app.page.waitForSelector("m3e-dialog[open]", { state: "detached" });
+  return workPath;
 }
 
 /** 制作者が次の版を出す（制作物の版を開いている前提）。終わると新しい版を開いている */
