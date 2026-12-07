@@ -26,13 +26,13 @@ type Destinations = NotificationSettingsView["destinations"];
  */
 const SLACK_HINT: Record<ChannelStatus, (address: ReactNode) => ReactNode> = {
   ready: (a) => <>DM で届きます（{a}）</>,
-  unresolved: (a) => <>{a} を Slack で確かめています</>,
+  unresolved: (a) => <>{a} を Slack で確認しています</>,
   not_found: (a) => (
     <>{a} の人が Slack に見つかりません（Slack のプロフィールのメールと同じにしてください）</>
   ),
   cannot_dm: () => "Slack の DM を送れません",
   no_address: () => "送れるメールアドレスが無いため使えません",
-  no_workspace: () => "ワークスペースを選んでください",
+  no_workspace: () => "ワークスペースを選択してください",
 };
 
 const addressText = (address: string | null) => (

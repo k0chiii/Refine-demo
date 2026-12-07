@@ -209,7 +209,7 @@ export function TeamsAdmin() {
       {teams === undefined ? (
         <Loading label="担当を読み込んでいます" />
       ) : bureaus.length === 0 ? (
-        <div className="empty">まだ局がありません。「局を追加」か CSV で作れます</div>
+        <div className="empty">まだ局がありません。「局を追加」か CSV で作成できます</div>
       ) : (
         // 局ごとに 1 つのリスト（区切り線はリストの外。list の子に separator は置けない）
         bureaus.map((b, i) => (
@@ -412,7 +412,7 @@ function ImportTeamsDialog({
   const onFile = async (f: File | undefined) => {
     if (!f) return;
     if (f.size > 500_000) {
-      toast("500KB までの CSV を選んでください", { kind: "warning" });
+      toast("500 KB までの CSV を選択してください", { kind: "warning" });
       return;
     }
     setFileName(f.name);
@@ -446,7 +446,7 @@ function ImportTeamsDialog({
     <M3eDialog open={open} onClosed={close} closeLabel="閉じる" className="dialog--full">
       <span slot="header">CSV で局と担当を取り込む</span>
       <div className="dialog-body stack">
-        <p className="small muted">雛形と同じ列の CSV を選んでください</p>
+        <p className="small muted">雛形と同じ列の CSV を選択してください</p>
         <div className="row">
           <input
             ref={fileRef}
@@ -457,7 +457,7 @@ function ImportTeamsDialog({
           />
           <M3eButton variant="outlined" onClick={() => fileRef.current?.click()}>
             <M3eIcon slot="icon" name="upload_file" />
-            CSV を選ぶ
+            CSV を選択
           </M3eButton>
           {fileName ? <span className="small">{fileName}</span> : null}
         </div>
@@ -479,10 +479,10 @@ function ImportTeamsDialog({
               </div>
             ) : null}
             <p>
-              新しく作る: {plan.create.length} 件・既にある: {plan.existing} 件
+              新規作成: {plan.create.length} 件・既にある: {plan.existing} 件
             </p>
             {plan.create.length ? (
-              <M3eList className="list" aria-label="新しく作る局と担当">
+              <M3eList className="list" aria-label="新規作成する局と担当">
                 {plan.create.map((c, i) => (
                   <M3eListItem key={i} className="list__item">
                     <M3eIcon slot="leading" name={c.team ? "groups" : "corporate_fare"} />

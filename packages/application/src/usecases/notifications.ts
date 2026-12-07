@@ -57,7 +57,7 @@ export function about(workTitle: string, revision?: string | null, who?: string 
  */
 export const REDACTED_NOTIFICATION = {
   title: "閲覧できない制作物の通知です",
-  body: "この制作物を見る権限がありません。必要なら管理者に閲覧権限を依頼してください。",
+  body: "この制作物を見る権限がありません。必要ならシステム管理者に閲覧権限を依頼してください。",
 } as const;
 
 /**

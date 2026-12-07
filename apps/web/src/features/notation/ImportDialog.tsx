@@ -59,7 +59,7 @@ export function ImportDialog({
           {
             line: 0,
             message:
-              "ファイルを読み込めませんでした。CSV か、この画面で書き出した JSON かを確かめてください。",
+              "ファイルを読み込めませんでした。CSV か、この画面で書き出した JSON かを確認してください。",
           },
         ],
         duplicates: [],
@@ -70,7 +70,7 @@ export function ImportDialog({
   const onFile = async (f: File | undefined) => {
     if (!f) return;
     if (f.size > 5_000_000) {
-      toast("5 MB までのファイルを選んでください", { kind: "warning" });
+      toast("5 MB までのファイルを選択してください", { kind: "warning" });
       return;
     }
     const text = await f.text();
@@ -124,7 +124,7 @@ export function ImportDialog({
     <M3eDialog open={open} onClosed={close} closeLabel="閉じる" className="dialog--full">
       <span slot="header">ルールを取り込む</span>
       <div className="dialog-body stack">
-        <p className="small muted">CSV か JSON を選んでください</p>
+        <p className="small muted">CSV か JSON を選択してください</p>
         <div className="row">
           <input
             ref={fileRef}
@@ -135,7 +135,7 @@ export function ImportDialog({
           />
           <M3eButton variant="outlined" onClick={() => fileRef.current?.click()}>
             <M3eIcon slot="icon" name="upload_file" />
-            ファイルを選ぶ
+            ファイルを選択
           </M3eButton>
           <span className="small">{fileName}</span>
           <span className="spacer" />

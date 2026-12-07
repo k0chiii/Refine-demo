@@ -478,7 +478,7 @@ export function WorkFormFields({
           <TeamSelect label="担当" value={form.ownerTeam} onChange={setIds("ownerTeam")} />
           <TeamSelect
             label="制作担当"
-            hint="1 つ（あとから変えられます）"
+            hint="1 つ（あとから変更できます）"
             value={form.productionTeamIds}
             onChange={setIds("productionTeamIds")}
           />

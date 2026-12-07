@@ -118,7 +118,7 @@ export async function syncRevisionToRoster(
       body: `${about(work.title, revisionLabel(revision), who ? `${who}から` : null)}。締切は ${formatDeadlineUntil(revision.deadlineAt, now)}。${
         revision.focusNotes?.trim()
           ? `見てほしい観点: ${excerpt(revision.focusNotes, 80)}`
-          : "校正画面で内容を確かめ、終わったら「校正を完了」を押してください。"
+          : "校正画面で内容を確認し、終わったら「校正を完了」を押してください。"
       }`,
       workId: work.id,
       revisionId: revision.id,

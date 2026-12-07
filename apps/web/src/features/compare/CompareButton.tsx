@@ -90,7 +90,7 @@ export function CompareButton({
     ]
       .filter(Boolean)
       .join("・");
-  const label = comparing ? "比べる（比較中）" : "比べる";
+  const label = comparing ? "比較（比較中）" : "比較";
 
   const button = (
     <M3eIconButton
@@ -122,19 +122,19 @@ export function CompareButton({
             modal
             hideable
             handle
-            handleLabel="比べる"
+            handleLabel="比較"
             className="action-sheet compare-sheet"
             onClosed={() => setSheet(false)}
           >
             <div slot="header" className="action-sheet__header">
-              <span className="title-small">何と比べますか</span>
+              <span className="title-small">何と比較しますか</span>
             </div>
             {comparing ? (
               <>
                 <M3eActionList className="list action-sheet__list" aria-label="比較中">
                   <M3eListAction className="list__item" onClick={() => pick(onStop)}>
                     <M3eIcon slot="leading" name="close" />
-                    <span className="list__headline">比べるのをやめる</span>
+                    <span className="list__headline">比較を終了</span>
                     {target ? <span slot="supporting-text">比較中: {target}</span> : null}
                   </M3eListAction>
                 </M3eActionList>
@@ -164,7 +164,7 @@ export function CompareButton({
             <M3eActionList className="list action-sheet__list" aria-label="ほかの制作物">
               <M3eListAction className="list__item" onClick={() => pick(onPickOther)}>
                 <M3eIcon slot="leading" name="search" />
-                <span className="list__headline">制作物を探して比べる</span>
+                <span className="list__headline">制作物を探して比較</span>
               </M3eListAction>
             </M3eActionList>
           </M3eBottomSheet>,
@@ -187,7 +187,7 @@ export function CompareButton({
           <>
             <M3eMenuItem onClick={onStop}>
               <M3eIcon slot="icon" name="close" />
-              比べるのをやめる
+              比較を終了
             </M3eMenuItem>
             <M3eDivider />
           </>
@@ -210,7 +210,7 @@ export function CompareButton({
         {heading("ほかの制作物")}
         <M3eMenuItem onClick={onPickOther}>
           <M3eIcon slot="icon" name="search" />
-          制作物を探して比べる…
+          制作物を探して比較…
         </M3eMenuItem>
       </M3eMenu>
     </>

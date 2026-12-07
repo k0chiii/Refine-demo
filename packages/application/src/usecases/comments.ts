@@ -913,7 +913,7 @@ export async function carryForwardThread(
   const who = await personName(ctx, principal.userId);
   await notify(ctx, [source.authorId], principal.userId, {
     kind: "comment_posted",
-    title: "コメントが次の版へ持ち越されました",
+    title: "コメントが次版へ持ち越されました",
     body: `${about(work.title, revisionLabel(target), who)}: ${excerpt(threadText(source))}`,
     preview: threadText(source),
     workId: work.id,

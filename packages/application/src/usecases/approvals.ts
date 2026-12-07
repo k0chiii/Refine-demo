@@ -152,7 +152,7 @@ export async function finalizeWork(
     const reviewers = (await ctx.assignments.listByRevision(outcome.revision.id)).map(
       (a) => a.reviewerId,
     );
-    const who = (await personName(ctx, principal.userId)) ?? "校了権限者";
+    const who = (await personName(ctx, principal.userId)) ?? "校了者";
     const exception = event.action === "exception_finalized";
     await notify(ctx, [...workStakeholders(work), ...reviewers], principal.userId, {
       kind: "work_finalized",
@@ -201,7 +201,7 @@ export async function reopenWork(
     after: { lifecycle: "active" },
     at: now,
   });
-  const who = (await personName(ctx, principal.userId)) ?? "校了権限者";
+  const who = (await personName(ctx, principal.userId)) ?? "校了者";
   await notify(ctx, workStakeholders(work), principal.userId, {
     kind: "work_reopened",
     title: "校了が解除されました",

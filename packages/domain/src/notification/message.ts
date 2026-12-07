@@ -105,7 +105,7 @@ export function composeNotificationMessage(input: {
       ...base,
       disclosure: "hidden",
       title: "新しい通知",
-      summary: "校正システムを開いて確かめてください",
+      summary: "校正システムを開いて確認してください",
       detail: null,
       path: "/",
       tag: n.id,
@@ -180,7 +180,7 @@ export function toEmail(m: NotificationMessage, origin: string): EmailContent {
 }
 
 const EMAIL_FOOTER =
-  "校正システムからの通知です。届け先と載せる内容は、アカウントメニューの「通知の設定」で変えられます。";
+  "校正システムからの通知です。届け先と載せる内容は、アカウントメニューの「通知の設定」で変更できます。";
 
 /**
  * `*title*` / summary / `>detail`（あれば 1000 字まで）/ `<${origin}${path}|校正システムで開く>`。

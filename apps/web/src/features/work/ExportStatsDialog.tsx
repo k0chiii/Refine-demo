@@ -40,7 +40,7 @@ export function ExportStatsDialog({ open, onClose }: { open: boolean; onClose: (
       <span slot="header">集計を CSV で書き出す</span>
       <div className="dialog-body">
         <p className="small muted">制作物ごとの集計を CSV で書き出します</p>
-        <TeamSelect label="担当で絞る（なしならすべて）" value={team} onChange={setTeam} />
+        <TeamSelect label="担当でフィルター" value={team} onChange={setTeam} />
       </div>
       <div slot="actions" className="row">
         <span className="spacer" />

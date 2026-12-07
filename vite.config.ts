@@ -32,6 +32,8 @@ export default defineConfig({
       // `npx convex dev` が再生成する。lint と同じく整形対象にしない
       "apps/convex/convex/_generated/**",
       "apps/api/worker-configuration.d.ts",
+      // `node scripts/ui-strings.mjs` が作り直す。整形すると --check が落ちる
+      "docs/UI_STRINGS.md",
       // Claude Code の作業用ワークツリー（リポジトリの複製）
       ".claude/**",
       "research/**",

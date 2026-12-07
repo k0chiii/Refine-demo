@@ -485,16 +485,12 @@ export function VideoViewer({
             >
               <M3eIcon name="repeat" className={loop ? "icon--filled" : ""} />
             </M3eIconButton>
-            <M3eButton
-              variant="text"
-              className="vplayer__rate"
-              aria-label={`再生の速さ ${rate} 倍（変える）`}
-            >
+            <M3eButton variant="text" className="vplayer__rate" aria-label={`再生速度 ${rate} 倍`}>
               {rate}×
               <M3eMenuTrigger htmlFor={`vrate-${artifactId}`} />
             </M3eButton>
             <M3eMenu id={`vrate-${artifactId}`} positionY="above">
-              <M3eMenuItemGroup aria-label="再生の速さ">
+              <M3eMenuItemGroup aria-label="再生速度">
                 {SPEEDS.map((s) => (
                   <M3eMenuItemRadio
                     key={s}
@@ -518,7 +514,7 @@ export function VideoViewer({
               <M3eIcon name={muted ? "volume_off" : "volume_up"} />
             </M3eIconButton>
             <M3eIconButton
-              aria-label={full ? "全画面をやめる（F）" : "全画面（F）"}
+              aria-label={full ? "全画面を終了（F）" : "全画面（F）"}
               onClick={toggleFull}
             >
               <M3eIcon name={full ? "fullscreen_exit" : "fullscreen"} />
