@@ -16,11 +16,10 @@ import {
   toViewportRect,
   type Anchor,
   type Viewport,
-  type WebAnchorState,
   POST_MANIFEST_NAME,
 } from "@mf100/domain";
 import { useNavigate } from "@tanstack/react-router";
-import { useMutation, useQuery } from "convex/react";
+import { useQuery } from "convex/react";
 import {
   Suspense,
   useCallback,
@@ -41,16 +40,13 @@ import { mayPersist } from "@/lib/fileCachePolicy";
 import { defaultArtifactId } from "./defaultArtifact";
 import { cannotCompare, viewerKindOf, viewers, type Draft } from "./viewers";
 import { useDraft } from "./useDraft";
+import { useThreadActions } from "./useThreadActions";
 import { authoringFor } from "@/features/writing/authoring";
 import { documentView } from "@/features/writing/documentView";
 import { CommentBody } from "@/features/review/CommentBody";
 import { StoredComposePopover } from "@/features/review/ComposePopover";
 import { preloadRichComment } from "@/features/review/RichCommentField";
-import {
-  activeMentions,
-  createMentionDirectory,
-  MentionProvider,
-} from "@/features/review/mentions";
+import { MentionProvider } from "@/features/review/mentions";
 import { ThreadCard, isClosed, type Thread } from "@/features/review/ThreadCard";
 import { ThreadPanel } from "@/features/review/ThreadPanel";
 import { SubmitDialog } from "@/features/upload/SubmitDialog";
@@ -76,7 +72,6 @@ import {
   resolutionLabel,
   reviewStateLabel,
 } from "@/lib/labels";
-import { newRequestId, useAction } from "@/lib/useAction";
 import { useMedia, useWindowClass } from "@/lib/useMedia";
 import {
   DEFAULT_ZOOM_LIMITS,
@@ -231,17 +226,6 @@ export function Editor({
   // 版を切り替えた直後に前の版の結果が残ることがあるので、表示中の版のものだけを使う
   const data = dataRaw && revisionId && dataRaw.revision.id === revisionId ? dataRaw : undefined;
 
-  const markViewed = useMutation(api.revisions.markViewed);
-  const post = useMutation(api.comments.post);
-  const decide = useMutation(api.comments.decide);
-  const reply = useMutation(api.comments.reply);
-  const complete = useMutation(api.reviews.complete);
-  const assignThread = useMutation(api.comments.assign);
-  const editThread = useMutation(api.comments.edit);
-  const removeThread = useMutation(api.comments.remove);
-  const removeReply = useMutation(api.comments.removeReply);
-  const carryForward = useMutation(api.comments.carryForward);
-
   // M3 の compact/medium（839 以下）: 補助ペインは置けないので、引き出しはツールバーから開くボトムシート（普段は閉じて紙面を全面に）
   const mobile = useMedia("(max-width: 839px)");
   /** 指で操作する端末（長押しで範囲選択。AnchorOverlay） */
@@ -253,11 +237,8 @@ export function Editor({
   const [drawer, setDrawer] = useState<Drawer | null>(
     search.tab ?? (readLayout() === "panel" ? "comments" : null),
   );
-  const [showResolved, setShowResolved] = useState(false);
   /** コメントの一覧がスクロールされているか（上の見出しの行の下に区切り線を出す） */
   const [listScrolled, setListScrolled] = useState(false);
-  /** コメントの絞り込み: 人のコメントだけ / 自動校正だけ */
-  const [who, setWho] = useState<"all" | "human" | "bot">("all");
   /** 利用者が選んだ添付（選んでいなければ既定の添付。下の artifactId） */
   const [pickedArtifactId, setArtifactId] = useState<string | null>(null);
   // 紙面に出す添付。選んでいなければ、提出の順番によらず PDF → 画像 → 文章 → 動画（動画の制作物は動画を先に。.ai などの原本は
@@ -281,12 +262,6 @@ export function Editor({
     ro.observe(bodyEl);
     return () => ro.disconnect();
   }, [bodyEl]);
-  const [activeThreadId, setActiveThreadId] = useState<string | null>(null);
-  /** スレッドのパネルで開いているコメント（一覧のカードは選ぶだけ。開くと一覧の隣・シートいっぱいにスレッドが開く） */
-  const [openThreadId, setOpenThreadId] = useState<string | null>(null);
-  /** コメントを選んだ要求（選ぶたびに n が増える）。一覧をそのカードまでスクロールする（features/review/revealThread） */
-  const [reveal, setReveal] = useState<{ id: string; n: number } | null>(null);
-  const requestReveal = (id: string) => setReveal((r) => ({ id, n: (r?.n ?? 0) + 1 }));
   /** コメントの印（ピン・範囲・文字の強調・動画の印）を一時的に隠している（コメントそのものは消さない・一覧も隠さない） */
   const [marksHidden, setMarksHidden] = useState(() => marksHiddenFor === workId);
   useEffect(() => {
@@ -309,17 +284,12 @@ export function Editor({
     anchor: Extract<Anchor, { type: "web_element" }>;
     key: number;
   } | null>(null);
-  /** ライブ表示での再アンカーの結果（カードに「位置が外れました」を出す） */
-  const [webStates, setWebStates] = useState<ReadonlyMap<string, WebAnchorState>>(new Map());
   const [proposeFrom, setProposeFrom] = useState<{
     quote: string;
     surrounding: string;
     artifactId: string;
     revisionId: string;
   } | null>(null);
-  // メンションの検索先（候補は「@」に続けて打った文字でサーバーに探させる。名簿は購読しない。§60）
-  const mentionDirectory = useMemo(() => createMentionDirectory(workId), [workId]);
-  const [requestId, setRequestId] = useState(newRequestId);
   const [page, setPage] = useState(1);
   const [pageCount, setPageCount] = useState(0);
   // 紙面の倍率は「幅に合わせた大きさ」に掛ける値（1 ＝ 左右の余白が同じ）。表示する数値は実寸比（zoom）
@@ -350,7 +320,6 @@ export function Editor({
   /** 「別の制作物と比べる」の相手を選ぶダイアログ */
   const [pickerOpen, setPickerOpen] = useState(false);
   const [submitOpen, setSubmitOpen] = useState(false);
-  const [externalNote, setExternalNote] = useState("");
   const [now, setNow] = useState(Date.now());
   const sheetRef = useRef<HTMLElement | null>(null);
   // 狭い画面の引き出し（ボトムシート）が開いているか。ツールバーのボタンの選択状態に使う
@@ -408,13 +377,6 @@ export function Editor({
     const t = setInterval(() => setNow(Date.now()), 30_000);
     return () => clearInterval(t);
   }, []);
-  // 校正者が版を開いたら「確認済み」にする。割当が未確認（pending）のときだけ呼ぶ
-  // （割当のない人や確認済みの人が版を開くたびに、何も変わらない mutation を打たない）
-  const needsViewMark = data?.myAssignment?.state === "pending";
-  useEffect(() => {
-    if (revisionId && needsViewMark)
-      void markViewed({ revisionId: revisionId as Id<"revisions"> }).catch(() => undefined);
-  }, [revisionId, needsViewMark]);
   useEffect(() => {
     setArtifactId(null);
     setPage(1);
@@ -492,6 +454,44 @@ export function Editor({
       cancelled = true;
     };
   }, [artifact?.id, artifact?.type, blob.blob]);
+  const {
+    showResolved,
+    setShowResolved,
+    who,
+    setWho,
+    activeThreadId,
+    setActiveThreadId,
+    openThreadId,
+    setOpenThreadId,
+    reveal,
+    requestReveal,
+    webStates,
+    setWebStates,
+    mentionDirectory,
+    externalNote,
+    setExternalNote,
+    doPost,
+    doComplete,
+    doCarry,
+    doRecordExternal,
+    allThreads,
+    threads,
+    busy,
+    jumpTo,
+    threadActions,
+  } = useThreadActions({
+    workId,
+    data,
+    revisionId,
+    artifact,
+    artifactId,
+    setArtifactId,
+    text,
+    draft,
+    dispatchDraft,
+    composeStore,
+    view: { setMarksHidden, setPostReveal, setPage, setVideoSeek, setWebFocus },
+  });
   const carryCandidates = useQuery(
     api.comments.carryCandidates,
     data?.can.carryForward && revisionId ? { revisionId: revisionId as Id<"revisions"> } : "skip",
@@ -536,109 +536,6 @@ export function Editor({
   const [mappingOpen, setMappingOpen] = useState(false);
   const [swipe, setSwipe] = useState(false);
 
-  const doPost = useAction(async (fileIds: string[] = []) => {
-    if (!data || !draft || !revisionId) return;
-    const { body, mentions } = composeStore.get();
-    let anchor: Anchor | undefined;
-    if (draft.anchor && !draft.free) anchor = draft.anchor;
-    else if (artifact && !draft.free)
-      anchor = viewers[viewerKindOf(artifact)].anchor?.(artifact.id, draft, text);
-    dispatchDraft({ type: "sendStarted" });
-    try {
-      // 投稿者は分類しない。内部では「修正提案・重要」で保存し、未解決が残れば理由なしの校了を拒否する（安全側）
-      await post({
-        revisionId: revisionId as Id<"revisions">,
-        body,
-        bodyFormat: "markdown",
-        kind: "correction",
-        severity: "major",
-        requestId,
-        ...(anchor ? { anchor } : {}),
-        mentions: activeMentions(body, mentions, mentionDirectory),
-        ...(fileIds.length ? { fileIds } : {}),
-      });
-    } catch (e) {
-      dispatchDraft({ type: "sendFailed" });
-      throw e;
-    }
-    dispatchDraft({ type: "sent" });
-    composeStore.reset();
-    setRequestId(newRequestId());
-  });
-  const doDecide = useAction(async (threadId: string, action: string, reason: string) => {
-    await decide({
-      threadId: threadId as Id<"commentThreads">,
-      action: action as "accepted",
-      ...(reason.trim() ? { reason: reason.trim() } : {}),
-    });
-  });
-  const doReply = useAction(
-    async (threadId: string, b: string, ids: string[], fileIds: string[] = []) => {
-      await reply({
-        threadId: threadId as Id<"commentThreads">,
-        body: b,
-        bodyFormat: "markdown",
-        mentions: activeMentions(b, ids, mentionDirectory),
-        ...(fileIds.length ? { fileIds } : {}),
-      });
-      return true;
-    },
-  );
-  const doAssignThread = useAction(async (threadId: string, ids: string[]) => {
-    await assignThread({ threadId: threadId as Id<"commentThreads">, assigneeId: ids[0] ?? null });
-  });
-  const doEditThread = useAction(async (threadId: string, b: string) => {
-    await editThread({
-      threadId: threadId as Id<"commentThreads">,
-      body: b,
-      bodyFormat: "markdown",
-    });
-  });
-  const doDeleteThread = useAction(async (threadId: string) => {
-    await removeThread({ threadId: threadId as Id<"commentThreads"> });
-    setActiveThreadId((cur) => (cur === threadId ? null : cur));
-    setOpenThreadId((cur) => (cur === threadId ? null : cur));
-  });
-  const doDeleteReply = useAction(async (threadId: string, replyEventId: string) => {
-    await removeReply({ threadId: threadId as Id<"commentThreads">, replyEventId });
-  });
-  const doComplete = useAction(async () => {
-    if (revisionId) await complete({ revisionId: revisionId as Id<"revisions"> });
-  });
-  const doCarry = useAction(async (threadId: string) => {
-    if (!revisionId) return;
-    await carryForward({
-      threadId: threadId as Id<"commentThreads">,
-      targetRevisionId: revisionId as Id<"revisions">,
-    });
-  });
-  const doRecordExternal = useAction(async () => {
-    if (!artifact || !externalNote.trim() || !revisionId) return;
-    await post({
-      revisionId: revisionId as Id<"revisions">,
-      body: externalNote.trim(),
-      kind: "decision",
-      severity: "info",
-      requestId,
-      anchor: { type: "external", artifactId: artifact.id, note: artifact.externalUrl ?? "" },
-    });
-    setExternalNote("");
-    setRequestId(newRequestId());
-  });
-
-  const allThreads = useMemo(
-    () => (data ? data.threads.map((t, i) => ({ ...t, index: i + 1 })) : []),
-    [data],
-  );
-  const threads = useMemo(
-    () =>
-      allThreads.filter(
-        (t) =>
-          (showResolved || !isClosed(t) || t.id === activeThreadId) &&
-          (who === "all" || (who === "bot") === Boolean(t.origin)),
-      ),
-    [allThreads, showResolved, activeThreadId, who],
-  );
   const auto = useAutoProofread(revisionId ?? null, data?.artifacts ?? []);
   // 開いているスレッドが版のデータから消えた（削除された・別の版を開いた）ら、パネルを閉じる
   useEffect(() => {
@@ -719,58 +616,9 @@ export function Editor({
   // 比較中も表示中の版（右＝新しい版）には範囲・ピン・位置なしでコメントできる。左の版は見るだけ
   // 紙面のクリック・タップはいつもふつうの操作で、なぞる（範囲）・長押し（ピン）だけがコメントになる（features/annotation/AnchorOverlay）。
   // 書き込みのモードはない。「コメントを追加」は、次の 1 回だけクリックでも印を付ける（armed。useDraft）
-  // 隠していても、コメントを選んだ（一覧のカード・URL・通知）ら印を出す（その印へ移れるように）
-  useEffect(() => {
-    if (activeThreadId) setMarksHidden(false);
-  }, [activeThreadId]);
-  const busy =
-    doPost.pending ||
-    doDecide.pending ||
-    doReply.pending ||
-    doAssignThread.pending ||
-    doEditThread.pending ||
-    doDeleteThread.pending ||
-    doDeleteReply.pending;
   const goVersion = (r: { kind: string; sequence: number }) =>
     void navigate({ to: "/works/$workId/v/$n", params: { workId, n: String(versionOf(r)) } });
 
-  /**
-   * SNS 投稿のプレビューを見ているとき、本文・画像の位置のコメントは添付を切り替えず、プレビューの上でその位置を開く
-   * （本文の添付の text_range・画像の添付の image_rect / image_pin）
-   */
-  const staysInPostPreview = (a: Anchor) =>
-    artifact?.fileName === POST_MANIFEST_NAME &&
-    (a.type === "text_range" || a.type === "image_rect" || a.type === "image_pin") &&
-    (data?.artifacts ?? []).some((x) => x.id === a.artifactId);
-  /**
-   * コメントを選ぶ。`reveal: false` は一覧のカードそのものを押したとき: 利用者が今そのカードを見て押しているので、一覧を
-   * 動かさない（動かすと押した先のカードが指の下から動き、続けて押す「⋮」などが外れる・開いたメニューが祖先のスクロールで閉じる）。
-   * 紙面のピン・範囲、URL、通知など、一覧の外から選ぶときだけカードまでスクロールする
-   */
-  const jumpTo = (t: Thread, opts?: { reveal?: boolean }) => {
-    setActiveThreadId(t.id);
-    setMarksHidden(false);
-    if (opts?.reveal !== false) requestReveal(t.id);
-    setPostReveal((n) => n + 1);
-    if (t.anchor) {
-      if (t.anchor.artifactId !== artifactId && !staysInPostPreview(t.anchor as Anchor))
-        setArtifactId(t.anchor.artifactId);
-      const p = anchorPage(t.anchor as Anchor);
-      if (p) setPage(p);
-      if (t.anchor.type === "video_time") setVideoSeek({ t: t.anchor.start, key: Date.now() });
-      if (t.anchor.type === "web_element") setWebFocus({ anchor: t.anchor, key: Date.now() });
-    }
-  };
-  /** カード・パネルに渡す、コメント 1 件への操作（どちらも同じ操作） */
-  const threadActions = (t: Thread) => ({
-    onResolve: () => doDecide.run(t.id, "resolved", ""),
-    onDecide: (a: "rejected" | "deferred", r: string) => doDecide.run(t.id, a, r),
-    onReply: (b: string, ids: string[], fileIds: string[]) => doReply.run(t.id, b, ids, fileIds),
-    onAssign: (ids: string[]) => doAssignThread.run(t.id, ids),
-    onEdit: (b: string) => doEditThread.run(t.id, b),
-    onDelete: () => doDeleteThread.run(t.id),
-    onDeleteReply: (replyEventId: string) => doDeleteReply.run(t.id, replyEventId),
-  });
   /**
    * スレッドのパネルを開く（コメントを選んで紙面のピンへ移り、パネルを開く）。広い画面は引き出しの「コメント」に、狭い画面は
    * シートをいっぱいに開いて。開いたら既読にする（パネルが行う）
