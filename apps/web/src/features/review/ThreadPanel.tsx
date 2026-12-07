@@ -76,6 +76,7 @@ export function ThreadPanel({
   onEdit,
   onDelete,
   onDeleteReply,
+  onReplaceAnchor,
 }: {
   thread: Thread;
   /** 紙面のピンと同じ番号 */
@@ -100,6 +101,8 @@ export function ThreadPanel({
   onEdit: (body: string) => Promise<void>;
   onDelete: () => Promise<void>;
   onDeleteReply: (replyEventId: string) => Promise<void>;
+  /** 持ち越したコメントの位置を選び直し始める（「位置を変更」。出せないときは無い） */
+  onReplaceAnchor?: (() => void) | undefined;
 }) {
   const [mode, setMode] = useState<Mode>(null);
   const [text, setText] = useState("");
@@ -142,7 +145,12 @@ export function ThreadPanel({
   const doSetNature = useAction(async (nature: (typeof natureMenu)[number]["nature"]) => {
     await setNature({ threadId: t.id as Id<"commentThreads">, nature });
   });
-  const hasMenu = canDecide || canEdit || t.can.delete || natureChoices.length > 0;
+  const hasMenu =
+    canDecide ||
+    canEdit ||
+    t.can.delete ||
+    natureChoices.length > 0 ||
+    onReplaceAnchor !== undefined;
   const [confirmDelete, setConfirmDelete] = useState(false);
   const doDelete = useAction(async () => {
     await onDelete();
@@ -171,6 +179,9 @@ export function ThreadPanel({
     })),
     ...(canEdit && t.authorId === meId
       ? [{ icon: "edit", label: "訂正", onSelect: () => openMode("edit", editInitial) }]
+      : []),
+    ...(onReplaceAnchor
+      ? [{ icon: "location_on", label: "位置を変更", onSelect: onReplaceAnchor }]
       : []),
     ...(t.can.delete
       ? [{ icon: "delete", label: "削除", onSelect: () => setConfirmDelete(true) }]
@@ -577,6 +588,12 @@ export function ThreadPanel({
               訂正
             </M3eMenuItem>
           ) : null}
+          {onReplaceAnchor ? (
+            <M3eMenuItem className="thread__replace-anchor" onClick={onReplaceAnchor}>
+              <M3eIcon slot="icon" name="location_on" />
+              位置を変更
+            </M3eMenuItem>
+          ) : null}
           {natureChoices.map((n) => (
             <M3eMenuItem key={n.nature} onClick={() => void doSetNature.run(n.nature)}>
               <M3eIcon slot="icon" name={n.icon} />
@@ -746,7 +763,9 @@ function TimelineRow({
               ? "次版へ持ち越し"
               : e.eventType === "nature_changed"
                 ? `${natureLabel[String(p.to ?? "")] ?? "性質"}に変更`
-                : e.eventType}
+                : e.eventType === "anchor_replaced"
+                  ? "位置を変更"
+                  : e.eventType}
       <span className="thread__time">{` ・ ${e.actor?.name ?? ""}・${formatJstShort(e.createdAt)}`}</span>
       {e.eventType === "edited" ? (
         <CommentBody

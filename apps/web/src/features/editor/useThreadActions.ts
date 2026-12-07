@@ -9,10 +9,13 @@ import { activeMentions, createMentionDirectory } from "@/features/review/mentio
 import type { ComposeStore } from "@/features/review/composeStore";
 import { isClosed, type Thread } from "@/features/review/ThreadCard";
 import { newRequestId, useAction } from "@/lib/useAction";
-import type { DraftEvent } from "./draft";
-import { viewerKindOf, viewers, type Draft, type MainEnv } from "./viewers";
+import type { DraftEvent, repositioningOf } from "./draft";
+import { viewerKindOf, viewers, type Draft, type MainEnv, type ViewerKind } from "./viewers";
 
 type RevisionData = NonNullable<FunctionReturnType<typeof api.revisions.get>>;
+
+/** 持ち越したコメントの位置を選び直せる紙面（domain の carryAnchor と同じ PDF・画像・動画） */
+const repositionKinds: ReadonlySet<ViewerKind> = new Set(["pdf", "image", "video"]);
 
 /** 紙面の位置へ移す要求（表示の持ち主の state を、コメントを選んだときに動かす） */
 export interface ThreadView {
@@ -36,6 +39,7 @@ export function useThreadActions({
   setArtifactId,
   text,
   draft,
+  repositioning,
   dispatchDraft,
   composeStore,
   view,
@@ -48,6 +52,8 @@ export function useThreadActions({
   setArtifactId: (id: string) => void;
   text: MainEnv["text"];
   draft: Draft | null;
+  /** 持ち越したコメントの位置を選び直しているとき、そのコメントと選んだ位置（useDraft） */
+  repositioning: ReturnType<typeof repositioningOf>;
   dispatchDraft: (event: DraftEvent) => void;
   composeStore: ComposeStore;
   view: ThreadView;
@@ -61,6 +67,7 @@ export function useThreadActions({
   const removeThread = useMutation(api.comments.remove);
   const removeReply = useMutation(api.comments.removeReply);
   const carryForward = useMutation(api.comments.carryForward);
+  const replaceAnchor = useMutation(api.comments.replaceAnchor);
 
   const [showResolved, setShowResolved] = useState(false);
   /** コメントの絞り込み: 人のコメントだけ / 自動校正だけ */
@@ -159,6 +166,23 @@ export function useThreadActions({
       targetRevisionId: revisionId as Id<"revisions">,
     });
   });
+  // 「位置を変更」: 紙面で選んだ位置を、そのコメントの新しい位置として送る。送れなかったら位置を選ぶ段に戻る
+  const doReplaceAnchor = useAction(async (threadId: string, anchor: Anchor) => {
+    try {
+      await replaceAnchor({ threadId: threadId as Id<"commentThreads">, anchor });
+    } catch (e) {
+      dispatchDraft({ type: "repositionFailed" });
+      throw e;
+    }
+    dispatchDraft({ type: "repositioned" });
+    setActiveThreadId(threadId);
+  });
+  useEffect(() => {
+    if (!repositioning?.sending || !repositioning.draft || !artifact) return;
+    const anchor = viewers[viewerKindOf(artifact)].anchor?.(artifact.id, repositioning.draft, text);
+    if (anchor) void doReplaceAnchor.run(repositioning.threadId, anchor);
+    else dispatchDraft({ type: "repositionFailed" });
+  }, [repositioning?.sending, repositioning?.draft]);
   const doRecordExternal = useAction(async () => {
     if (!artifact || !externalNote.trim() || !revisionId) return;
     await post({
@@ -235,6 +259,10 @@ export function useThreadActions({
     onEdit: (b: string) => doEditThread.run(t.id, b),
     onDelete: () => doDeleteThread.run(t.id),
     onDeleteReply: (replyEventId: string) => doDeleteReply.run(t.id, replyEventId),
+    // 位置を選び直せるのは、持ち越したコメントで、PDF・画像・動画を紙面に出しているときだけ
+    ...(t.can.replaceAnchor && artifact && repositionKinds.has(viewerKindOf(artifact))
+      ? { onReplaceAnchor: () => dispatchDraft({ type: "repositionStarted", threadId: t.id }) }
+      : {}),
   });
 
   return {

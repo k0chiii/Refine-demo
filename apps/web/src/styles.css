@@ -2735,6 +2735,32 @@ m3e-dialog {
 }
 
 /* 下部のフローティングツールバー（M3E toolbar） */
+/* 「位置を変更」の途中の案内（紙面の上に重ねる。紙面の大きさは変えない） */
+.ws__replacing {
+  position: absolute;
+  inset-block-start: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 21;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  padding: 4px 4px 4px 16px;
+  border-radius: 16px;
+  background: var(--mf-surface-container-high);
+  color: var(--mf-on-surface);
+  box-shadow: var(--mf-elevation-2);
+}
+/* 狭い画面で文が折り返しても、アイコンとボタンは縮めない */
+.ws__replacing > m3e-icon,
+.ws__replacing > m3e-button {
+  flex: none;
+}
+.ws__replacing-text {
+  font: var(--mf-type-body-medium);
+}
 .ws__toolbar {
   position: absolute;
   left: 50%;

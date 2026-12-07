@@ -689,6 +689,33 @@ export class App {
     await this.settle();
   }
 
+  /** 「位置を変更」の途中の案内（紙面の上。キャンセルのボタンがある） */
+  replacingNotice() {
+    return this.page.locator(".ws__replacing");
+  }
+
+  /** パネルの「⋮」から「位置を変更」を選び、案内が出るまで待つ（狭い画面は操作のシートから） */
+  async startReplacingAnchor(panel: Locator) {
+    await panel.locator("m3e-icon-button.thread__more").click();
+    await this.settle();
+    const sheetItem = this.page
+      .locator(".action-sheet m3e-list-action:visible")
+      .filter({ hasText: "位置を変更" });
+    const menuItem = this.page.locator("m3e-menu-item.thread__replace-anchor:visible");
+    await sheetItem.or(menuItem).first().click();
+    await this.replacingNotice().waitFor();
+  }
+
+  /** 紙面をなぞる（投稿欄は待たない）。座標は紙面に対する割合 */
+  async dragOnPage(x0: number, y0: number, x1: number, y1: number) {
+    const box = await this.page.locator(".viewer__overlay").first().boundingBox();
+    if (!box) throw new Error("紙面が表示されていない");
+    await this.page.mouse.move(box.x + box.width * x0, box.y + box.height * y0);
+    await this.page.mouse.down();
+    await this.page.mouse.move(box.x + box.width * x1, box.y + box.height * y1, { steps: 8 });
+    await this.page.mouse.up();
+  }
+
   /** 校正者がアプリバーの「校正を完了」から完了にする（一言は任意）。完了の印が出るまで待つ */
   async completeReview(note?: string) {
     await this.page.locator("m3e-button.ws__complete").click();
