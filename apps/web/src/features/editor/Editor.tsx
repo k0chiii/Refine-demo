@@ -1150,7 +1150,7 @@ export function Editor({
         <div className="empty editor__empty">
           <M3eIcon name="upload_file" />
           まだ版がありません
-          {workData.actions.submit ? (
+          {workData.actions.submit || workData.actions.proxySubmit ? (
             <div className="row">
               {/* SNS 投稿の版は投稿の編集（本文・画像・記録を 1 つの版にする）から出す。添付のダイアログは出さない */}
               {isSns ? (
@@ -1163,10 +1163,12 @@ export function Editor({
                   <M3eButton variant="filled" onClick={() => setSubmitOpen(true)}>
                     最初の版を提出
                   </M3eButton>
-                  <M3eButton variant="tonal" onClick={openAuthoring}>
-                    <M3eIcon slot="icon" name="edit_document" />
-                    文章を書く
-                  </M3eButton>
+                  {workData.actions.submit ? (
+                    <M3eButton variant="tonal" onClick={openAuthoring}>
+                      <M3eIcon slot="icon" name="edit_document" />
+                      文章を書く
+                    </M3eButton>
+                  ) : null}
                 </>
               )}
             </div>
