@@ -21,6 +21,7 @@ import { v } from "convex/values";
 import { internalMutation, mutation, query } from "./_generated/server";
 import { createAppContext } from "./lib/adapters.ts";
 import { runUseCase } from "./lib/errors.ts";
+import { submissionPolicy } from "./lib/policies.ts";
 import { requireUser } from "./lib/principal.ts";
 import {
   vArtifactOrigin,
@@ -70,7 +71,10 @@ export const prepare = mutation({
   handler: async (ctx, args) => {
     const { principal } = await requireUser(ctx);
     return runUseCase(async () => {
-      const { session, items } = await prepareSubmission(createAppContext(ctx), principal, args);
+      const { session, items } = await prepareSubmission(createAppContext(ctx), principal, {
+        ...args,
+        policy: submissionPolicy,
+      });
       return {
         sessionId: session.id,
         expiresAt: session.expiresAt,
@@ -97,7 +101,9 @@ export const beginUpload = internalMutation({
   args: { itemId: v.string() },
   handler: async (ctx, args) => {
     const { principal } = await requireUser(ctx);
-    return runUseCase(() => beginItemUpload(createAppContext(ctx), principal, args));
+    return runUseCase(() =>
+      beginItemUpload(createAppContext(ctx), principal, { ...args, policy: submissionPolicy }),
+    );
   },
 });
 
@@ -105,7 +111,9 @@ export const resumeUpload = internalMutation({
   args: { attemptId: v.string() },
   handler: async (ctx, args) => {
     const { principal } = await requireUser(ctx);
-    return runUseCase(() => resumeItemUpload(createAppContext(ctx), principal, args));
+    return runUseCase(() =>
+      resumeItemUpload(createAppContext(ctx), principal, { ...args, policy: submissionPolicy }),
+    );
   },
 });
 
@@ -124,7 +132,10 @@ export const completeUpload = internalMutation({
   handler: async (ctx, args) => {
     const { principal } = await requireUser(ctx);
     return runUseCase(async () => {
-      const item = await completeItemUpload(createAppContext(ctx), principal, args);
+      const item = await completeItemUpload(createAppContext(ctx), principal, {
+        ...args,
+        policy: submissionPolicy,
+      });
       return { status: item.status, failureMessage: item.failureMessage ?? null };
     });
   },
@@ -159,6 +170,8 @@ export const confirm = mutation({
     sessionId: v.id("uploadSessions"),
     requestId: v.optional(v.string()),
     expectedWorkVersion: v.optional(v.number()),
+    /** 主管が制作者の代わりに出すとき（代理提出）の理由 */
+    proxyReason: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     const { principal } = await requireUser(ctx);
@@ -166,7 +179,7 @@ export const confirm = mutation({
       const { revision, supersededRevisionId } = await confirmSubmission(
         createAppContext(ctx),
         principal,
-        args,
+        { ...args, policy: submissionPolicy },
       );
       return {
         revisionId: revision.id,
@@ -202,7 +215,10 @@ export const voidRevision = mutation({
   handler: async (ctx, args) => {
     const { principal } = await requireUser(ctx);
     return runUseCase(async () => {
-      const r = await voidRevisionUseCase(createAppContext(ctx), principal, args);
+      const r = await voidRevisionUseCase(createAppContext(ctx), principal, {
+        ...args,
+        policy: submissionPolicy,
+      });
       return { reviewState: r.reviewState };
     });
   },

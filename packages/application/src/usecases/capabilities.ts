@@ -5,6 +5,7 @@ import {
   isAllowed,
   isBeforeDeadline,
   isDeadlineReached,
+  isProxySubmitter,
   isUnresponded,
   orgPermissions,
   type ApprovalProgress,
@@ -128,9 +129,13 @@ export interface WorkCapabilityInput extends AuthorizationContext {
 /** 制作物の詳細（works.get）の操作可否。can は状態を問わない権限、actions はいまの状態で出す操作 */
 export function workCapabilities(input: WorkCapabilityInput) {
   const allowed = (action: WorkAction) => isAllowed(action, input);
+  const proxySubmit = isProxySubmitter(input);
   const can = {
     edit: allowed("work.edit"),
-    submit: allowed("revision.submit"),
+    /** 本人として版を出せるか（制作者・edit 以上の ACL）。文章を書く・投稿を作るの入口もこれで出す */
+    submit: allowed("revision.submit") && !proxySubmit,
+    /** 主管が制作者の代わりに版を出せるか（代理提出。提出のポリシーが manager のときだけ） */
+    proxySubmit,
     decide: allowed("comment.decide"),
     comment: allowed("comment.post"),
     assign: allowed("review.assign"),

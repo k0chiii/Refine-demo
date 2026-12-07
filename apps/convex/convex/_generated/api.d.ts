@@ -35,6 +35,7 @@ import type * as lib_ai_workersAi from "../lib/ai/workersAi.js";
 import type * as lib_errors from "../lib/errors.js";
 import type * as lib_nogikuAccess from "../lib/nogikuAccess.js";
 import type * as lib_notationSamples from "../lib/notationSamples.js";
+import type * as lib_policies from "../lib/policies.js";
 import type * as lib_principal from "../lib/principal.js";
 import type * as lib_processingValidators from "../lib/processingValidators.js";
 import type * as lib_pushPool from "../lib/pushPool.js";
@@ -106,6 +107,7 @@ declare const fullApi: ApiFromModules<{
   "lib/errors": typeof lib_errors;
   "lib/nogikuAccess": typeof lib_nogikuAccess;
   "lib/notationSamples": typeof lib_notationSamples;
+  "lib/policies": typeof lib_policies;
   "lib/principal": typeof lib_principal;
   "lib/processingValidators": typeof lib_processingValidators;
   "lib/pushPool": typeof lib_pushPool;

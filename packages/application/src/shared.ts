@@ -12,6 +12,7 @@ import {
   validateMentions,
   workTeamIdsOf,
   type Principal,
+  type SubmissionPolicy,
   type Team,
   type Work,
   type WorkAction,
@@ -27,21 +28,24 @@ export interface LoadedWork {
 /**
  * 作品の読み出しと認可を 1 箇所に集約する。
  * 権限が無い場合、作品の存在自体を漏らさないよう「見つからない」と同じ扱い（forbidden）で返す（§5.2-10 / A-01）。
+ * submissionPolicy は版の提出の判定（代理提出）にだけ効く。省略すると既定。
  */
 export async function loadAuthorizedWork(
   ctx: AppContext,
   principal: Principal,
   workId: string,
   action: WorkAction,
+  submissionPolicy?: SubmissionPolicy,
 ): Promise<LoadedWork> {
   const work = await ctx.works.findById(workId);
   if (!work) throw new DomainError("forbidden", { workId, action });
   const grants = await ctx.acl.listByWork(workId);
-  if (!isAllowed(action, { work, grants, principal })) {
+  const policies = submissionPolicy ? { submissionPolicy } : {};
+  if (!isAllowed(action, { work, grants, principal, ...policies })) {
     // 閲覧だけは担当の所属でも通る。所属は主体に添えていないので、ここで初めて（非公開の制作物のときだけ）読む
     const member =
       action === "work.view" ? await withTeamMembership(ctx, principal, work) : principal;
-    requireAllowed(action, { work, grants, principal: member });
+    requireAllowed(action, { work, grants, principal: member, ...policies });
   }
   return { work, grants };
 }

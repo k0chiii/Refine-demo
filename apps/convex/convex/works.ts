@@ -6,6 +6,7 @@ import {
   filterWorkList,
   importWorks,
   loadAuthorizedWork,
+  proxySubmissionReasons,
   updateWork,
   workCapabilities,
 } from "@mf100/application";
@@ -33,6 +34,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type DatabaseReader, type QueryCtx } from "./_generated/server";
 import { createAppContext, createReadContext, workFromDoc } from "./lib/adapters.ts";
 import { runUseCase } from "./lib/errors.ts";
+import { submissionPolicy } from "./lib/policies.ts";
 import { requireUser, teamIdsOf } from "./lib/principal.ts";
 import { resolveUsers, userDisplayName } from "./lib/users.ts";
 import {
@@ -226,7 +228,14 @@ export const get = query({
       const approvals = await app.approvals.listByWork(work.id);
       // 校了者の全員と、宣言の進み具合（n 人中 m 人）。古い行（approverId だけ）も同じに読める
       const approvers = approvalProgressOf(work, approvals, revisions);
-      const caps = workCapabilities({ work, grants, principal, approval: approvers });
+      const caps = workCapabilities({
+        work,
+        grants,
+        principal,
+        submissionPolicy,
+        approval: approvers,
+      });
+      const proxyReasons = await proxySubmissionReasons(app, work, revisions);
       const users = await resolveUsers(ctx.db, [
         ...work.creatorIds,
         ...work.managerIds,
@@ -320,6 +329,8 @@ export const get = query({
           ...r,
           label: revisionLabel(r),
           submitter: users.get(r.submittedBy),
+          /** 代理提出の理由（主管が制作者の代わりに出した版だけ。それ以外は null） */
+          proxyReason: proxyReasons.get(r.id) ?? null,
           unresolvedCount: openCounts.get(r.id) ?? 0,
           openBotCount: openBotCounts.get(r.id) ?? 0,
           pendingChecks: pendingChecks.get(r.id) ?? [],
@@ -329,6 +340,8 @@ export const get = query({
           .map((a) => ({ ...a, actor: users.get(a.actorId) }))
           .sort((a, b) => a.createdAt - b.createdAt),
         activeGrantCount: grants.filter(isGrantActive).length,
+        /** 版の提出の条件（提出の画面が同じドメインの関数で、足りないものを出す） */
+        submissionPolicy,
         can: caps.can,
         /** いまの制作物の状態で「情報」に出す操作（校了の宣言・再開・割当・編集・保留／再開／中止） */
         actions: caps.actions,

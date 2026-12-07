@@ -5,6 +5,7 @@ import { syncWorkSummary } from "./workSummary";
 import type {
   AlignmentOverride,
   AppContext,
+  AuditEntry,
   Notification,
   NotificationPrefsRecord,
   PushSubscriptionRecord,
@@ -966,6 +967,13 @@ export function createAppContext(
     audit: {
       async record(entry) {
         await db.insert("auditEvents", compact(entry));
+      },
+      async listByEntity(entityType, entityId) {
+        const docs = await db
+          .query("auditEvents")
+          .withIndex("by_entity", (q) => q.eq("entityType", entityType).eq("entityId", entityId))
+          .take(100);
+        return docs.map((d) => fromDoc(d) as AuditEntry);
       },
     },
     feedback: {
