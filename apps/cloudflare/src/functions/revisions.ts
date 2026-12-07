@@ -6,6 +6,7 @@ import {
   markRevisionViewed,
   presentThreadActivity,
   revisionCapabilities,
+  toggleRevisionReactionUseCase,
 } from "@mf100/application";
 import { DomainError, isAllowed, presentThread, revisionLabel } from "@mf100/domain";
 import { submissionPolicy } from "../policies.ts";
@@ -70,6 +71,7 @@ export const revisions = {
           a.latestReplies.flatMap((r) => [r.authorId, ...r.mentionIds]),
         ),
         ...assignments.map((a) => a.reviewerId),
+        ...reactorIds(revision.reactions),
         ...checks.flatMap((c) => [
           ...(c.assigneeId ? [c.assigneeId] : []),
           ...(c.doneBy ? [c.doneBy] : []),
@@ -95,6 +97,7 @@ export const revisions = {
           ...revision,
           label: revisionLabel(revision),
           submitter: users.get(revision.submittedBy),
+          reactions: reactionViews(revision.reactions, principal.userId, users),
         },
         work: {
           id: work.id,
@@ -133,6 +136,13 @@ export const revisions = {
         commentBlockedReason,
       };
     },
+  }),
+
+  /** 版へのリアクションを付け外しする（見られる人なら校了後も。無効化した版は不可。通知しない） */
+  "revisions:toggleReaction": mutation({
+    auth: "user",
+    args: object({ revisionId: vId, emoji: z.string() }),
+    handler: async (ctx, args) => toggleRevisionReactionUseCase(ctx.db, ctx.principal!, args),
   }),
 
   /** 校正者が版を開いた（pending → viewed） */

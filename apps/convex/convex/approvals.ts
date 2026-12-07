@@ -24,6 +24,8 @@ export const finalize = mutation({
     expectedVersion: v.optional(v.number()),
     requestId: v.optional(v.string()),
     autoProofreadNote: v.optional(v.string()),
+    /** 宣言・校了に添える一言（任意。例外校了の理由の代わりにはならない） */
+    note: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     const { principal } = await requireUser(ctx);
