@@ -1,6 +1,10 @@
 import type { Work, WorkPermissionGrant } from "@mf100/domain";
 import { describe, expect, it } from "vite-plus/test";
-import { checkCapabilities, revisionCapabilities } from "../usecases/capabilities.ts";
+import {
+  checkCapabilities,
+  revisionCapabilities,
+  threadCapabilities,
+} from "../usecases/capabilities.ts";
 import { principals } from "../testing/principals.ts";
 
 const NOW = 1_000_000;
@@ -130,5 +134,22 @@ describe("専門確認の操作可否（checkCapabilities）", () => {
         check: { state: "done" },
       }),
     ).toEqual({ canComplete: false, canWaive: false });
+  });
+});
+
+describe("コメントの操作可否（threadCapabilities）", () => {
+  const at = (principal: (typeof principals)[keyof typeof principals], over = {}) =>
+    threadCapabilities({ work: work(), grants: [], principal, thread: {}, ...over });
+
+  it("採否は制作者と edit 委任だけ。削除されたコメントと校了後の制作物には付けない", () => {
+    expect(at(principals.creator).canDecide).toBe(true);
+    expect(at(principals.manager).canDecide).toBe(false);
+    expect(
+      at(principals.reviewer, { grants: [grant(principals.reviewer.userId, "edit")] }).canDecide,
+    ).toBe(true);
+    expect(at(principals.creator, { thread: { deletedAt: 1 } }).canDecide).toBe(false);
+    expect(at(principals.creator, { work: work({ lifecycle: "finalized" }) }).canDecide).toBe(
+      false,
+    );
   });
 });

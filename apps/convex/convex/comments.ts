@@ -14,15 +14,10 @@ import {
   searchMentionGroups as searchMentionGroupsUseCase,
   postComment,
   replyToThread,
+  threadCapabilities,
   toggleCommentReaction,
 } from "@mf100/application";
-import {
-  DomainError,
-  groupMentionToken,
-  isAllowed,
-  projectThreadEvents,
-  revisionLabel,
-} from "@mf100/domain";
+import { DomainError, groupMentionToken, projectThreadEvents, revisionLabel } from "@mf100/domain";
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import { mutation, query } from "./_generated/server";
@@ -180,10 +175,7 @@ export const events = query({
       return {
         /** 自分がこのスレッドを最後に読んだ時刻（「ここから未読」の線の位置。読んだことが無ければ null） */
         readAt: await app.threads.readAt(principal.userId, threadId),
-        canDecide:
-          thread.deletedAt === undefined &&
-          isAllowed("comment.decide", { work, grants, principal }) &&
-          work.lifecycle !== "finalized",
+        ...threadCapabilities({ work, grants, principal, thread }),
         events: (
           await Promise.all(
             events.map(async (e) => ({

@@ -4,6 +4,7 @@ import {
   isDeadlineReached,
   isUnresponded,
   type AuthorizationContext,
+  type CommentThread,
   type Instant,
   type RequiredCheck,
   type ReviewAssignment,
@@ -84,5 +85,17 @@ export function checkCapabilities(
   return {
     canComplete: pending && (input.check.assigneeId === input.principal.userId || actForAnyone),
     canWaive: pending && actForAnyone,
+  };
+}
+
+/** コメントの履歴（comments.events）の操作可否。削除されたコメントには採否を付けない */
+export function threadCapabilities(
+  input: AuthorizationContext & { thread: Pick<CommentThread, "deletedAt"> },
+) {
+  return {
+    canDecide:
+      input.thread.deletedAt === undefined &&
+      isAllowed("comment.decide", input) &&
+      input.work.lifecycle !== "finalized",
   };
 }
