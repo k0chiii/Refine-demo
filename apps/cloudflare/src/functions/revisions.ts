@@ -8,6 +8,7 @@ import {
   revisionCapabilities,
 } from "@mf100/application";
 import { DomainError, presentThread, revisionLabel } from "@mf100/domain";
+import { submissionPolicy } from "../policies.ts";
 import { mutation, query, type FnDef } from "./define.ts";
 import {
   activityOf,
@@ -77,6 +78,7 @@ export const revisions = {
       const myAssignment = assignments.find((a) => a.reviewerId === principal.userId) ?? null;
       const { can, commentBlockedReason } = revisionCapabilities({
         ...authz,
+        submissionPolicy,
         revision,
         acceptingRevisionId: acceptingId,
         myAssignment,

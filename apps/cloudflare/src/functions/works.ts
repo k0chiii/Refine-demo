@@ -3,6 +3,7 @@ import {
   createWork,
   importWorks,
   loadAuthorizedWork,
+  proxySubmissionReasons,
   updateWork,
   workCapabilities,
 } from "@mf100/application";
@@ -18,6 +19,7 @@ import {
   type DirectoryUser,
 } from "@mf100/domain";
 import { z } from "zod";
+import { submissionPolicy } from "../policies.ts";
 import { mutation, query, type FnDef } from "./define.ts";
 import { matchDirectoryUsers, resolveUsers } from "./users.ts";
 import { listMinePageOf, listMyWorks, summarizeWorkList } from "./workList.ts";
@@ -222,7 +224,14 @@ export const works = {
       const approvals = await ctx.db.approvals.listByWork(work.id);
       // 校了者の全員と、宣言の進み具合（n 人中 m 人）。古い行（approverId だけ）も同じに読める
       const approvers = approvalProgressOf(work, approvals, revisions);
-      const caps = workCapabilities({ work, grants, principal, approval: approvers });
+      const caps = workCapabilities({
+        work,
+        grants,
+        principal,
+        submissionPolicy,
+        approval: approvers,
+      });
+      const proxyReasons = await proxySubmissionReasons(ctx.db, work, revisions);
       const users = resolveUsers(ctx.sql, [
         ...work.creatorIds,
         ...work.managerIds,
@@ -300,6 +309,7 @@ export const works = {
           ...r,
           label: revisionLabel(r),
           submitter: users.get(r.submittedBy),
+          proxyReason: proxyReasons.get(r.id) ?? null,
           unresolvedCount: openCounts.get(r.id) ?? 0,
           openBotCount: openBotCounts.get(r.id) ?? 0,
           pendingChecks: pendingChecks.get(r.id) ?? [],
@@ -309,6 +319,7 @@ export const works = {
           .map((a) => ({ ...a, actor: users.get(a.actorId) }))
           .sort((a, b) => a.createdAt - b.createdAt),
         activeGrantCount: grants.filter(isGrantActive).length,
+        submissionPolicy,
         can: caps.can,
         actions: caps.actions,
       };
