@@ -43,7 +43,7 @@ export function useEditorLayout({
   setWho: (who: "all" | "human" | "bot") => void;
 }) {
   // M3 の compact/medium（839 以下）: 補助ペインは置けないので、引き出しはツールバーから開くボトムシート（普段は閉じて紙面を全面に）
-  const mobile = useMedia("(max-width: 839px)");
+  const mobile = useMedia("(width < 840px)");
   /** 指で操作する端末（長押しで範囲選択。AnchorOverlay） */
   const touch = useMedia("(pointer: coarse)");
   // compact（<600）: 添付の切り替えはボトムシート、ツールバーの文字（ページ・倍率の −／＋）を省く
@@ -56,7 +56,7 @@ export function useEditorLayout({
   // 固定ペイン（引き出し）の幅。supporting pane は temporary resizing: 閉じたら既定（expanded 360 / large 412）に戻す
   const [paneW, setPaneW] = useState<number | null>(null);
   const [lastDrawer, setLastDrawer] = useState<Drawer>("comments");
-  const defaultPane = useMedia("(min-width: 1200px)") ? 412 : 360;
+  const defaultPane = useMedia("(width >= 1200px)") ? 412 : 360;
   const [bodyEl, setBodyEl] = useState<HTMLDivElement | null>(null); // 本体は読み込み後に現れるので callback ref
   const [bodyW, setBodyW] = useState(0);
   useEffect(() => {

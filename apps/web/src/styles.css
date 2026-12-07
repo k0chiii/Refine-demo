@@ -201,7 +201,7 @@ body {
  * 制作物登録の納期・入稿日の欄でフォーカスしたときに拡大される。利用者指摘 2026-10-17）。
  * compact（スマホ）では、入力欄の文字を 16px 以上にする（viewport の拡大禁止は使わない）。
  */
-@media (max-width: 599px) {
+@media (width < 600px) {
   :root {
     --m3e-form-field-font-size: max(16px, 1rem);
   }
@@ -249,7 +249,7 @@ body {
     background-color: var(--mf-surface-container);
   }
 }
-@media (max-width: 599px) {
+@media (width < 600px) {
   .shell__appbar {
     padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
   }
@@ -461,7 +461,7 @@ m3e-search-bar {
   display: none;
 }
 /* compact（<600）: レールを隠し、下部ナビゲーションバー（ダッシュボード・制作物・エディタ・表記ルール、管理者は管理も） */
-@media (max-width: 599px) {
+@media (width < 600px) {
   .shell {
     grid-template-columns: 1fr;
   }
@@ -541,7 +541,7 @@ m3e-dialog [slot="actions"] {
   --m3e-outlined-card-outline-color: var(--mf-outline-variant);
   display: block;
 }
-@media (min-width: 600px) {
+@media (width >= 600px) {
   .card,
   .proposal {
     --m3e-card-padding: 24px;
@@ -906,7 +906,7 @@ m3e-dialog {
 .dialog--narrow .dialog-body {
   min-width: min(480px, 90vw);
 }
-@media (max-width: 599px) {
+@media (width < 600px) {
   .dialog--full {
     --m3e-dialog-max-width: 100vw;
     /* iOS の 100vh はツールバーの分だけ大きいので、見えている高さ（dvh）に合わせる */
@@ -1308,7 +1308,7 @@ m3e-dialog {
   column-gap: 24px;
   align-items: start;
 }
-@media (min-width: 1200px) {
+@media (width >= 1200px) {
   .dash--columns {
     grid-template-columns: minmax(0, 1fr) 412px;
   }
@@ -1403,7 +1403,7 @@ m3e-dialog {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
 }
-@media (max-width: 839px) {
+@media (width < 840px) {
   .kpis {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
@@ -1412,13 +1412,13 @@ m3e-dialog {
 .kpis--three {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
-@media (max-width: 839px) {
+@media (width < 840px) {
   /* 2 列に 3 枚: 最後の 1 枚は全幅 */
   .kpis--three > :last-child {
     grid-column: 1 / -1;
   }
 }
-@media (max-width: 599px) {
+@media (width < 600px) {
   .kpis--three {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 8px;
@@ -1468,7 +1468,7 @@ m3e-dialog {
   color: var(--mf-on-surface-variant);
   align-self: end;
 }
-@media (max-width: 599px) {
+@media (width < 600px) {
   /* compact: 3 枚を 1 行に（数だけ。補足は出さない。監査 W-02） */
   .kpi {
     --m3e-card-padding: 12px;
@@ -1898,17 +1898,17 @@ m3e-dialog {
 .ov__stage-inline {
   display: none;
 }
-@container (max-width: 639px) {
+@container (width < 640px) {
   .ov__col--bureau {
     display: none;
   }
 }
-@container (max-width: 539px) {
+@container (width < 540px) {
   .ov__col--review {
     display: none;
   }
 }
-@container (max-width: 459px) {
+@container (width < 460px) {
   .ov__col--stage {
     display: none;
   }
@@ -2059,7 +2059,7 @@ m3e-dialog {
   border: none;
   border-radius: 50%;
 }
-@media (max-width: 599px) {
+@media (width < 600px) {
   .avatar-picker .dialog-body {
     min-width: 0;
   }
@@ -2169,7 +2169,7 @@ m3e-dialog {
   bottom: calc(var(--mf-navbar-h) + 16px + env(safe-area-inset-bottom, 0px));
   z-index: 20;
 }
-@media (max-width: 599px) {
+@media (width < 600px) {
   .shell--fab .shell__content {
     padding-bottom: calc(
       var(--mf-navbar-h) + 16px + 56px + 16px + env(safe-area-inset-bottom, 0px)
@@ -2200,7 +2200,7 @@ m3e-dialog {
   max-height: min(50vh, 480px);
   overflow: auto;
 }
-@media (max-width: 599px) {
+@media (width < 600px) {
   /* 全画面は端から端まで（行の形は .list__item の compact の規則で角無し） */
   .cross-picker__list {
     margin: 0 -24px;
@@ -2234,7 +2234,7 @@ m3e-dialog {
   margin-inline-start: auto;
 }
 /* スマホ: チップを 1 行に。収まらない幅では折り返さず横にスクロールする（M3 Chips） */
-@media (max-width: 599px) {
+@media (width < 600px) {
   .works__controls {
     flex-wrap: nowrap;
     overflow-x: auto;
@@ -2316,7 +2316,7 @@ m3e-dialog {
   /* 項目の途中で切れない高さ（監査 H-01）。縦に長い通知は 3 行で省略する */
   --m3e-menu-container-max-height: min(560px, 80dvh);
 }
-@media (min-width: 600px) {
+@media (width >= 600px) {
   #notif-menu,
   #account-menu {
     margin-inline-start: -8px; /* 窓の端に密着させない（錨の端 = 窓端 − 4 のため） */
@@ -2553,7 +2553,7 @@ m3e-dialog {
 #appbar-leading:empty + .appbar-slot--title {
   padding-inline-start: 8px;
 }
-@media (min-width: 600px) {
+@media (width >= 600px) {
   #appbar-leading:empty + .appbar-slot--title {
     padding-inline-start: 16px;
   }
@@ -2608,7 +2608,7 @@ m3e-dialog {
   min-height: 0;
   --ws-pane: 360px; /* M3 supporting pane: expanded の固定ペイン 360（Breakpoints › Expanded、Compose DefaultPreferredWidth） */
 }
-@media (min-width: 1200px) {
+@media (width >= 1200px) {
   .ws__body {
     --ws-pane: 412px; /* large 以上の固定ペインは 412（Breakpoints › Large & extra-large、Compose DefaultPreferredWidthXL） */
   }
@@ -2741,7 +2741,7 @@ m3e-dialog {
   height: 100%;
 }
 /* 840 以上: 縦の浮遊ツールバー（窓端から 24、幅 64）に紙面が重ならず、左右の余白が同じになるよう両側を 96 空ける */
-@media (min-width: 840px) {
+@media (width >= 840px) {
   .ws:not(.ws--compare) .viewer__stage {
     padding-inline: 96px;
   }
@@ -2928,7 +2928,7 @@ m3e-dialog {
   margin: 0 4px;
 }
 /* compact: ボタン（48 の当たり判定）の間と両端を詰め、文章の版（倍率・目・文字の選択・引き出し 3 つ）を 360 の画面に収める（§106） */
-@media (max-width: 599px) {
+@media (width < 600px) {
   .ws__toolbar {
     --m3e-toolbar-spacing: 0px;
     --m3e-toolbar-rounded-leading-space: 4px;
@@ -3275,7 +3275,7 @@ m3e-dialog {
   width: 360px; /* 補助ペインと同じ幅 */
   flex: none;
 }
-@media (min-width: 1200px) {
+@media (width >= 1200px) {
   .gutter {
     width: 412px;
   }
@@ -3357,7 +3357,7 @@ m3e-dialog {
   color: var(--mf-primary);
 }
 /* 縦の浮遊ツールバー（窓端から 24）が新しい版の紙面に重ならないよう、比較の末尾側を空ける（840 以上だけ出る） */
-@media (min-width: 840px) {
+@media (width >= 840px) {
   /* 縦のツールバーが出ているとき（右の引き出しを畳んだとき）だけ、その分を空ける */
   .ws__body--handle .compare {
     padding-inline-end: var(--ws-side-toolbar-space, 88px);
@@ -3469,7 +3469,7 @@ m3e-dialog {
 
 /* compact / medium（839 以下）: 補助ペインは置けない。引き出しはツールバーから開くボトムシート（§30）。
    普段はシートを閉じて紙面をアプリバーの下いっぱいに使い、浮遊ツールバーは下端から 16（M3 Toolbars。§35 L-01・L-02） */
-@media (max-width: 839px) {
+@media (width < 840px) {
   .ws {
     height: calc(100dvh - var(--mf-appbar-h));
     padding: 0;
@@ -3499,7 +3499,7 @@ m3e-dialog {
   }
 }
 /* compact のリストは端から端まで（行の角を取る。hover・focus の形も同じ 0 にする: M3E は既定で hover = medium・focus = large に変える） */
-@media (max-width: 599px) {
+@media (width < 600px) {
   .list__item {
     --m3e-list-item-container-shape: 0;
     --m3e-list-item-hover-container-shape: 0;
@@ -3527,7 +3527,7 @@ m3e-dialog {
   min-height: 0;
   --ws-pane: 360px;
 }
-@media (min-width: 1200px) {
+@media (width >= 1200px) {
   .write__body {
     --ws-pane: 412px;
   }
@@ -3618,7 +3618,7 @@ m3e-icon.icon--on {
   box-shadow: var(--mf-elevation-2);
   padding: 72px 80px;
 }
-@media (max-width: 839px) {
+@media (width < 840px) {
   .write {
     height: calc(100dvh - var(--mf-appbar-h));
   }
@@ -4207,7 +4207,7 @@ m3e-icon.icon--on {
   width: 100%;
   margin-inline: auto;
 }
-@media (max-width: 599px) {
+@media (width < 600px) {
   .mapping__row {
     grid-template-columns: 1fr;
   }
@@ -4243,7 +4243,7 @@ m3e-icon.icon--on {
   --md-sys-density-scale: -4;
 }
 /* compact: 検索は 1 行目いっぱい、追加は 2 行目（操作の more_vert はアプリバーへ。監査 N-02） */
-@media (max-width: 599px) {
+@media (width < 600px) {
   .notation__toolbar {
     flex-wrap: wrap;
   }
@@ -4262,7 +4262,7 @@ m3e-icon.icon--on {
   gap: 24px;
   align-items: start;
 }
-@media (min-width: 1200px) {
+@media (width >= 1200px) {
   .notation__ld--two {
     grid-template-columns: minmax(0, 1fr) 412px;
   }
@@ -4327,17 +4327,17 @@ m3e-icon.icon--on {
 }
 /* 表が狭いとき（詳細を開いた expanded など）は、ルール名 → 年度 → カテゴリ の順に列を隠す（内容は詳細のペインにある）。
  * 境目は「統一表記・誤表記に 150 ずつ残る幅」（固定の列 ID 96・厳格さ 84・カテゴリ 160・年度 88 と、ルール名も等分の 150） */
-@container (max-width: 899px) {
+@container (width < 900px) {
   .rule-table__col--title {
     display: none;
   }
 }
-@container (max-width: 759px) {
+@container (width < 760px) {
   .rule-table__col--years {
     display: none;
   }
 }
-@container (max-width: 659px) {
+@container (width < 660px) {
   .rule-table__col--cat {
     display: none;
   }
@@ -4381,7 +4381,7 @@ m3e-icon.icon--on {
   gap: 8px;
   align-items: center;
 }
-@media (max-width: 599px) {
+@media (width < 600px) {
   .rule-editor__exception {
     grid-template-columns: 1fr auto;
   }
@@ -4520,7 +4520,7 @@ m3e-icon.icon--on {
 
 /* SNS 投稿の編集（compact）: エディタは全画面（共通の余白なし）なので、自分で左右と下の余白を持つ。
    下はホームインジケーターの帯（セーフエリア）の分も空け、最後のカードが帯の下に潜らないようにする */
-@media (max-width: 599px) {
+@media (width < 600px) {
   .post {
     padding: 0 16px calc(24px + env(safe-area-inset-bottom, 0px));
   }
@@ -4920,7 +4920,7 @@ m3e-icon.icon--on {
     font-size: max(16px, 1rem);
   }
 }
-@media (max-width: 599px) {
+@media (width < 600px) {
   .rt--composer .rt__content {
     font-size: max(16px, 1rem);
   }
@@ -5075,12 +5075,12 @@ m3e-snackbar {
 .works-table {
   --mf-table-max-h: none;
 }
-@media (min-width: 600px) {
+@media (width >= 600px) {
   .works-table {
     --mf-table-max-h: max(360px, calc(100dvh - var(--mf-appbar-h, 64px) - 172px));
   }
 }
-@media (max-width: 599px) {
+@media (width < 600px) {
   /* スマホの一覧は端から端まで。表の外枠・角・面は付けない（行の線だけ。監査 W-07） */
   .works-table {
     --mf-table-pad: 16px;
@@ -5186,29 +5186,29 @@ m3e-snackbar {
 .works-table__in {
   display: none;
 }
-@container (max-width: 1239px) {
+@container (width < 1240px) {
   .works-table__col--creators,
   .works-table__col--reviewers {
     display: none;
   }
 }
 /* 1440px（表の幅 1294 前後）で校了する人まで入るように、制作担当を先に隠す（担当は残る） */
-@container (max-width: 1339px) {
+@container (width < 1340px) {
   .works-table__col--production {
     display: none;
   }
 }
-@container (max-width: 839px) {
+@container (width < 840px) {
   .works-table__col--approvers {
     display: none;
   }
 }
-@container (max-width: 944px) {
+@container (width <= 944px) {
   .works-table__col--owner {
     display: none;
   }
 }
-@container (max-width: 769px) {
+@container (width < 770px) {
   .works-table__col--version {
     display: none;
   }
@@ -5216,13 +5216,13 @@ m3e-snackbar {
     display: inline;
   }
 }
-@container (max-width: 689px) {
+@container (width < 690px) {
   .works-table__col--delivery {
     display: none;
   }
 }
 
-@container (max-width: 469px) {
+@container (width < 470px) {
   .works-table__col--stage {
     display: none;
   }
@@ -5233,7 +5233,7 @@ m3e-snackbar {
 
 /* 「通知の設定」（アカウントのメニュー。§61）: compact は全画面。M3E のダイアログは中身の高さで決まるので、
    本文に最小の高さを与えて画面いっぱいにする（見出し・操作の分と、上下のセーフエリアを除く） */
-@media (max-width: 599px) {
+@media (width < 600px) {
   .push-dialog .dialog-body {
     align-content: start;
     min-height: calc(
@@ -5483,7 +5483,7 @@ m3e-snackbar {
   font-variant-numeric: tabular-nums;
 }
 /* スマホ: 操作は折り返して並べる（間を空ける余白は使わない） */
-@media (max-width: 599px) {
+@media (width < 600px) {
   .vplayer__bar .spacer,
   .vplayer__skip {
     display: none;
@@ -5973,7 +5973,7 @@ m3e-snackbar {
   font-size: 16px;
 }
 /* スマホ: バナーと説明は短く詰める */
-@media (max-width: 599px) {
+@media (width < 600px) {
   .wlive__banner,
   .wlive__caption {
     font-size: 11px;
@@ -6206,7 +6206,7 @@ m3e-snackbar {
   gap: 8px;
 }
 
-@container (min-width: 1240px) and (max-width: 1439px) {
+@container (1240px <= width < 1440px) {
   .works-table tr {
     --mf-table-pad: 12px;
   }
@@ -6235,7 +6235,6 @@ m3e-snackbar {
     var(--mf-surface-container-lowest)
   );
 }
-
 
 .detail-shell {
   background: linear-gradient(
@@ -6282,7 +6281,7 @@ m3e-snackbar {
   padding: 0 16px 24px;
   align-items: start;
 }
-@media (max-width: 839px) {
+@media (width < 840px) {
   .detail-shell__main {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -6335,7 +6334,7 @@ m3e-snackbar {
 .kpis--mock-row {
   margin-block-end: 4px;
 }
-@media (min-width: 840px) {
+@media (width >= 840px) {
   .kpis--mock-row {
     grid-template-columns: 2fr 1fr 1fr;
   }
@@ -6363,7 +6362,7 @@ m3e-snackbar {
   border-bottom: 1px solid var(--mf-outline-variant);
 }
 
-@media (min-width: 600px) and (max-width: 839px) {
+@media (600px <= width < 840px) {
   .dash--columns {
     grid-template-columns: 1fr;
   }

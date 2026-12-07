@@ -188,8 +188,8 @@ function WriteSurface({
   const cls = useWindowClass();
   const compact = cls === "compact";
   const kb = useKeyboardInset(compact);
-  const mobile = useMedia("(max-width: 839px)");
-  const defaultPane = useMedia("(min-width: 1200px)") ? 412 : 360;
+  const mobile = useMedia("(width < 840px)");
+  const defaultPane = useMedia("(width >= 1200px)") ? 412 : 360;
   const canEdit = doc.canEdit;
 
   // 開いたときの内容（以後の同期は自動保存と「最新を読み込む」で行う）
