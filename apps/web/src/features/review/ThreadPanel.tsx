@@ -37,9 +37,8 @@ const decisionAction = { rejected: "反映しない", deferred: "次の版で対
 const decisionLabel = { rejected: "反映しない", deferred: "次の版で対応する" } as const;
 /** 性質の変更の操作（今の性質のものは出さない） */
 const natureMenu = [
-  { nature: "finding", icon: "rate_review", label: "指摘に変更" },
-  { nature: "discussion", icon: "forum", label: "相談に変更" },
-  { nature: "note", icon: "chat", label: "メッセージに変更" },
+  { nature: "finding", icon: "rate_review", label: "校正コメントに変更" },
+  { nature: "note", icon: "chat", label: "お疲れ様コメントに変更" },
 ] as const;
 
 type ThreadEvent = NonNullable<FunctionReturnType<typeof api.comments.events>>["events"][number];
@@ -183,7 +182,7 @@ export function ThreadPanel({
     setText("");
   };
   const menuId = `tm-${t.id}`;
-  // 採否の操作はサーバーが返すスレッドごとの可否に従う（メッセージは採否の対象外）
+  // 採否の操作はサーバーが返すスレッドごとの可否に従う（お疲れ様は採否の対象外）
   const decidable = canDecide && t.can.decide;
   const natureChoices = t.can.changeNature ? natureMenu.filter((n) => n.nature !== t.nature) : [];
   const setNature = useMutation(api.commentNature.setNature);

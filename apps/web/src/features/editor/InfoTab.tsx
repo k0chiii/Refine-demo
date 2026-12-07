@@ -94,7 +94,7 @@ export function InfoTab({
     (a) => a.state === "responded" || a.state === "excused",
   ).length;
   const pendingChecks = checks.filter((c) => c.state === "pending").length;
-  // 校了を止める未対応の指摘（サーバーの校了の判定と同じ数え方。相談・メッセージ・自動校正は入らない）
+  // 校了を止める未対応の指摘（サーバーの校了の判定と同じ数え方。お疲れ様・自動校正は入らない）
   const blocking = candidate?.openFindingCount ?? 0;
 
   // SNS 投稿の制作物: どのアカウント（本体の設定）で投稿するか
@@ -548,10 +548,10 @@ export function InfoTab({
               <span>未対応の指摘 {blocking} 件</span>
             </div>
           ) : null}
-          {/* 規則が指摘から外したもの（校了を止めない）。誤りが無いか校了者が見られるように件数を出す */}
+          {/* 規則・AI がお疲れ様にしたもの（校了を止めない）。誤りが無いか校了者が見られるように件数を出す */}
           {candidate && candidate.autoExcludedCount > 0 ? (
             <div className="alert--info alert" data-testid="finalize-auto-excluded">
-              <span>自動判定で指摘から除外 {candidate.autoExcludedCount} 件</span>
+              <span>自動判定のお疲れ様コメント {candidate.autoExcludedCount} 件</span>
             </div>
           ) : null}
           {candidate && candidate.openBotCount > 0 ? (
