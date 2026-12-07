@@ -14,6 +14,7 @@ import { M3eSwitch } from "@m3e/react/switch";
 const CATEGORY: Record<NotificationCategory, { label: string; icon: string }> = {
   mention: { label: "メンション", icon: "alternate_email" },
   reply: { label: "返信・コメント", icon: "chat" },
+  decision: { label: "コメントの採否", icon: "rule" },
   assignment: { label: "割り当て・確認依頼", icon: "assignment_ind" },
   deadline: { label: "期限・リマインド", icon: "alarm" },
   rule: { label: "表記ルールの提案", icon: "spellcheck" },

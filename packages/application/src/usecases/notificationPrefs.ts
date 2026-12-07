@@ -11,13 +11,14 @@ import {
   type Principal,
   slackAddressOf,
   type SlackMembership,
+  storedNotificationPrefs,
   validateNotificationPrefsPatch,
 } from "@mf100/domain";
 import type { AppContext } from "../ports.ts";
 
 /*
  * 通知の受け取り方（利用者ごと。外への通知に効く）。利用者指示 2026-10-18・2026-10-28。
- * 自分の設定だけを読み書きする。行が無ければ既定（内容を表示・止めている分類なし・メールと Slack はオフ）。
+ * 自分の設定だけを読み書きする。行が無ければ既定（内容を表示・止めているのは既定でオフの分類だけ・メールと Slack はオフ）。
  */
 
 /** 設定画面の届け先 1 つ */
@@ -117,14 +118,14 @@ export async function updateNotificationPrefs(
     !(await ctx.slackWorkspaces.findById(valid.slackWorkspaceId))
   )
     throw new DomainError("notification_prefs_invalid", { field: "slackWorkspaceId" });
-  const merged = normalizeNotificationPrefs({
-    ...(await getNotificationPrefs(ctx, principal)),
-    ...valid,
-  });
+  // 保存する形を通してそろえる（そのままそろえ直すと、オンにした既定でオフの分類がまた止まる）
+  const merged = normalizeNotificationPrefs(
+    storedNotificationPrefs({ ...(await getNotificationPrefs(ctx, principal)), ...valid }),
+  );
   const next = merged.channels.includes("slack") ? await selectOnlyWorkspace(ctx, merged) : merged;
   await ctx.notificationPrefs.save({
     userId: principal.userId,
-    ...next,
+    ...storedNotificationPrefs(next),
     updatedAt: ctx.clock.now(),
   });
   return next;

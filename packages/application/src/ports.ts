@@ -230,6 +230,8 @@ export interface NotificationRepository {
 
 /** 通知の受け取り方（利用者ごと。外への通知に効く）。行が無ければ既定（domain DEFAULT_NOTIFICATION_PREFS） */
 export interface NotificationPrefsRecord extends NotificationPrefs {
+  /** 既定でオフの分類のうちオンにしたもの（domain storedNotificationPrefs）。前からある行には無い */
+  enabledCategories?: string[];
   userId: UserId;
   updatedAt: Instant;
 }

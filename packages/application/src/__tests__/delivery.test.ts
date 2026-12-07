@@ -478,7 +478,11 @@ describe("通知の設定の届け先", () => {
     const { ctx, workspace } = await setup({ push: false });
     await updateNotificationPrefs(ctx, me, { channels: ["slack"] });
     const s = await getNotificationSettings(ctx, me, new Set<DeliveryChannel>(["push", "email"]));
-    expect(s).toMatchObject({ showPreview: true, mutedCategories: [], channels: ["slack"] });
+    expect(s).toMatchObject({
+      showPreview: true,
+      mutedCategories: ["decision"],
+      channels: ["slack"],
+    });
     expect(s.destinations).toEqual({
       email: { available: true, on: false, address: EMAIL, status: "ready" },
       slack: {
@@ -537,7 +541,7 @@ describe("通知の設定の届け先", () => {
     await updateNotificationPrefs(ctx, me, { showPreview: false });
     expect(await getNotificationPrefs(ctx, me)).toEqual({
       showPreview: false,
-      mutedCategories: [],
+      mutedCategories: ["decision"],
       channels: ["email", "slack"],
     });
     await expect(
