@@ -4,7 +4,6 @@ import type { Id } from "@mf100/convex/dataModel";
 import {
   compareTargetLabel,
   comparisonScope,
-  figmaDeepLink,
   formatFigmaPlace,
   formatWebPlace,
   isBeforeDeadline,
@@ -19,7 +18,6 @@ import {
   toViewportRect,
   webElementAnchor,
   type Anchor,
-  type NormalizedRect,
   type Viewport,
   type WebAnchorState,
   POST_MANIFEST_NAME,
@@ -42,20 +40,17 @@ import { anchorPage } from "@/features/annotation/anchorPage";
 import { ImageViewer } from "@/features/annotation/ImageViewer";
 // 大きなビューア（PDF.js・TipTap・動画・ライブ表示・Figma）はその添付を開くまで読み込まない
 import {
-  FigmaEmbedViewer,
   PdfViewer,
   preloadViewers,
   RichTextViewer,
   VideoViewer,
   ViewerLoading,
-  WebLiveViewer,
 } from "@/features/annotation/lazyViewers";
 import { TextViewer } from "@/features/annotation/TextViewer";
-import type { WebDraft } from "@/features/annotation/WebLiveViewer";
-import type { FigmaDraft } from "@/features/annotation/FigmaEmbedViewer";
 import { useArtifactBlob } from "@/features/annotation/useArtifactBlob";
 import { mayPersist } from "@/lib/fileCachePolicy";
 import { defaultArtifactId } from "./defaultArtifact";
+import { viewerKindOf, viewers, type Draft } from "./viewers";
 import { authoringFor } from "@/features/writing/authoring";
 import { documentView } from "@/features/writing/documentView";
 import { CommentBody } from "@/features/review/CommentBody";
@@ -75,7 +70,6 @@ import { PinButton } from "@/features/home/PinButton";
 import { PaneHandle } from "@/features/editor/PaneHandle";
 import { Loading } from "@/ui/Loading";
 import { PaneTabs } from "@/ui/PaneTabs";
-import { PostReview } from "@/features/social/PostReview";
 import { ProposeDialog } from "@/features/notation/ProposeDialog";
 import { AutoProofreadStatus } from "@/features/proofread/AutoProofreadStatus";
 import { useAutoProofread } from "@/features/proofread/useAutoProofread";
@@ -108,8 +102,6 @@ import { prepareBottomSheet } from "@/ui/bottomSheet";
 import { useRevealThread } from "@/features/review/revealThread";
 import type { Drawer, EditorSearch } from "./search";
 import { AppBarSlot } from "@/ui/AppBarSlot";
-import { Field, TextArea } from "@/ui/Field";
-import { StatusText } from "@/ui/Chip";
 import { M3eBottomSheet } from "@m3e/react/bottom-sheet";
 import { M3eButton } from "@m3e/react/button";
 import { M3eButtonGroup } from "@m3e/react/button-group";
@@ -145,30 +137,6 @@ function readLayout(): Layout {
   } catch {}
   return "panel";
 }
-
-type Draft = {
-  page?: number;
-  rect?: NormalizedRect;
-  point?: { x: number; y: number };
-  range?: { start: number; end: number };
-  box?: { x: number; y: number; w: number; h: number };
-  /** 投稿欄に文字カーソルを移す（キーボード・ボタンで選んだ文字。マウスで選んだときは移さず、コピーできるまま） */
-  focus?: boolean;
-  /** 動画の時点（end があれば範囲）。rect・point と一緒なら、その時点の画面の位置 */
-  time?: { start: number; end?: number };
-  /** 動画で範囲を選んでいる途中（投稿欄はまだ出さない） */
-  marking?: boolean;
-  /** Web のライブ表示で押した要素（ブリッジが返した位置と、付けたときの端末） */
-  web?: WebDraft;
-  /** Figma の埋め込みのフレーム（「このフレームについて」） */
-  figma?: FigmaDraft;
-  /** 位置なしのコメント（ツールバーから） */
-  free?: boolean;
-  /** SNS 投稿のプレビューで選んだ位置（本文の添付の text_range・画像の添付の image_rect / image_pin）。そのままコメントの位置にする */
-  anchor?: Anchor;
-  /** 上の位置の呼び名（投稿欄に出す。「本文」「2 枚目の画像」）と、本文の引用文 */
-  postPlace?: { label: string; quote?: string };
-};
 
 /**
  * コメントの印を隠している制作物（このタブのあいだ・メモリだけ）。版・ページを替えても保ち、制作物を離れたら戻す。
@@ -1121,295 +1089,53 @@ export function Editor({
       );
     if (!data) return compareWith ? <Loading label="版を読み込んでいます" /> : null;
     if (!artifact) return <div className="empty">添付がありません</div>;
-    if (artifact.fileName === POST_MANIFEST_NAME && data.revision)
-      return (
-        <div className="post-review-wrap">
-          <PostReview
-            manifestArtifactId={artifact.id}
-            artifacts={data.artifacts}
-            isFinal={workData.work.finalRevisionId === data.revision.id}
-            workTitle={workData.work.title}
-            socialProfileId={workData.work.socialProfileId}
-            revisionLabel={data.revision.label}
-            annotate={{
-              threads: overlayThreads,
-              activeThreadId,
-              revealKey: postReveal,
-              canComment,
-              draftAnchor: draft?.anchor ?? null,
-              onSelectThread: (id) => {
-                viewerProps.onSelectThread(id);
-                setPostReveal((n) => n + 1);
-                // 「ピンの高さに並べる」「ピンだけ」のレイアウトでも、開いたコメントのカードが見えるように
-                if (!mobile && drawer !== "comments") openDrawer("comments");
-              },
-              onDraft: (d) => {
-                if (!d) {
-                  resetCompose();
-                  return;
-                }
-                setDraft({
-                  anchor: d.anchor,
-                  postPlace: { label: d.label, ...(d.quote ? { quote: d.quote } : {}) },
-                });
-                setActiveThreadId(null);
-              },
-              renderCompose: composePost,
-            }}
-          />
-        </div>
-      );
-    if (artifact.role === "external") {
-      // 外部での議論の結果の記録（F-10 / CM-04）。ライブ表示・Figma の埋め込みでも下に残す
-      const record = canComment ? (
-        <div className="external external--record">
-          <Field
-            label="外部での議論の結果"
-            hint="外部で話した結論は合意事項としてコメントに残ります"
-          >
-            <TextArea value={externalNote} onChange={(e) => setExternalNote(e.target.value)} />
-          </Field>
-          <div className="row">
-            <span className="spacer" />
-            <M3eButton
-              variant="tonal"
-              disabled={doRecordExternal.pending || !externalNote.trim()}
-              onClick={() => void doRecordExternal.run()}
-            >
-              合意事項として記録
-            </M3eButton>
-          </div>
-        </div>
-      ) : null;
-      const url = artifact.externalUrl ?? "";
-      if (isFigmaUrl(url)) {
-        const frames = data.artifacts.flatMap((a) =>
-          a.role === "external" && a.externalUrl && isFigmaUrl(a.externalUrl)
-            ? [{ id: a.id, externalUrl: a.externalUrl }]
-            : [],
-        );
-        return (
-          <FigmaEmbedViewer
-            frames={frames}
-            currentId={artifact.id}
-            onSwitch={(id) => {
-              setArtifactId(id);
-              resetCompose();
-            }}
-            threads={overlayThreads}
-            canComment={canComment}
-            onCommentFrame={(d) => {
-              setDraft({ figma: d });
-              setActiveThreadId(null);
-            }}
-            renderInPage={(vp) => compose(vp, null)}
-            footer={record}
-            onReady={() => setPaintedFor(artifact.id)}
-          />
-        );
-      }
-      if (isWebLiveArtifact(artifact))
-        return (
-          <WebLiveViewer
-            url={url}
-            artifactId={artifact.id}
-            label={`${data.revision?.label ?? "この版"}の外部リンク「${url}」`}
-            {...viewerProps}
-            draft={draft?.web ?? null}
-            onDraft={(d) => {
-              setDraft(d ? { web: d } : null);
-              setActiveThreadId(null);
-            }}
-            focusRequest={webFocus}
-            onStates={setWebStates}
-            renderInPage={(vp, box) => compose(vp, box)}
-            footer={record}
-            onReady={() => setPaintedFor(artifact.id)}
-          />
-        );
-      return (
-        <div className="external">
-          <a href={url || "#"} target="_blank" rel="noreferrer noopener">
-            <M3eIcon name="open_in_new" style={{ fontSize: 16, verticalAlign: "middle" }} /> {url}
-          </a>
-          <p className="muted small">
-            外部ツール上のコメントは同期されません。結論はここに記録してください。
-          </p>
-          {record}
-        </div>
-      );
+    const viewer = viewers[viewerKindOf(artifact)];
+    if (viewer.file) {
+      if (blob.error) return <div className="alert">{blob.error}</div>;
+      // ファイルは丸ごと取得してから出す（動画などは長くなり得るので、比較中の枠には文字も見せる）。PDF だけは受け取りながら開く
+      if (!(viewer.streams ? blob.download : blob.blob))
+        return compareWith ? <Loading label="ファイルを取得しています" caption /> : null;
     }
-    if (blob.error) return <div className="alert">{blob.error}</div>;
-    // ファイルは丸ごと取得してから出す（動画などは長くなり得るので、比較中の枠には文字も見せる）。PDF だけは受け取りながら開く
-    if (!(artifact.type === "pdf" ? blob.download : blob.blob))
-      return compareWith ? <Loading label="ファイルを取得しています" caption /> : null;
-    if (artifact.type === "pdf")
-      return (
-        <PdfViewer
-          download={blob.download}
-          artifactId={artifact.id}
-          onReady={() => setPaintedFor(artifact.id)}
-          {...viewerProps}
-          draft={draft?.page ? (draft as Draft & { page: number }) : null}
-          onDraft={(d) => {
-            setDraft(d);
-            setActiveThreadId(null);
-          }}
-          page={page}
-          onPageChange={setPage}
-          scale={scale}
-          besideWidth={besideWidth}
-          onZoom={(z, l) => {
-            pdfLimits.current = l ?? null;
-            setZoom(z);
-          }}
-          rotation={rotation}
-          onPageCount={setPageCount}
-          renderInPage={
-            compareWith
-              ? (vp, n) => (
-                  <>
-                    {cmp.pageOverlay("right", vp, n)}
-                    {inPage(vp, n)}
-                  </>
-                )
-              : inPage
-          }
-          renderGutter={gutter}
-          {...(compareWith ? cmp.pdfProps("right") : {})}
-        />
-      );
-    // 文章は復号が済むまで出さない（済む前に下の「この形式は…」へ落ちて一瞬見えていた）
-    if (artifact.type === "document" && text?.artifactId !== artifact.id)
-      return compareWith ? <Loading label="文章を読み込んでいます" /> : null;
-    if (artifact.type === "document" && text?.artifactId === artifact.id)
-      return text.html !== undefined ? (
-        <RichTextViewer
-          html={text.html}
-          scale={scale}
-          artifactId={artifact.id}
-          {...viewerProps}
-          draft={draft?.range ? { ...draft.range, ...(draft.box ? { box: draft.box } : {}) } : null}
-          onDraft={(r) => {
-            setDraft(
-              r
-                ? {
-                    range: { start: r.start, end: r.end },
-                    ...(r.box ? { box: r.box } : {}),
-                    ...(r.focus ? { focus: true } : {}),
-                  }
-                : null,
-            );
-            setActiveThreadId(null);
-          }}
-          inPage={compose(null, draft?.box ?? null)}
-          renderGutter={textGutter}
-          {...(compareWith ? cmp.textProps("right") : {})}
-        />
-      ) : (
-        <TextViewer
-          text={text.body}
-          scale={scale}
-          artifactId={artifact.id}
-          {...viewerProps}
-          draft={draft?.range ? { ...draft.range, ...(draft.box ? { box: draft.box } : {}) } : null}
-          onDraft={(r) => {
-            setDraft(
-              r
-                ? {
-                    range: { start: r.start, end: r.end },
-                    ...(r.box ? { box: r.box } : {}),
-                    ...(r.focus ? { focus: true } : {}),
-                  }
-                : null,
-            );
-            setActiveThreadId(null);
-          }}
-          inPage={compose(null, draft?.box ?? null)}
-          renderGutter={textGutter}
-          {...(compareWith ? cmp.textProps("right") : {})}
-        />
-      );
-    if (artifact.type === "image" && blob.url) {
-      const image = (
-        <ImageViewer
-          url={blob.url}
-          artifactId={artifact.id}
-          onReady={() => setPaintedFor(artifact.id)}
-          alt={`${data.revision?.label ?? "この版"}の添付「${artifact.fileName}」`}
-          {...viewerProps}
-          draft={draft?.rect || draft?.point ? draft : null}
-          onDraft={(d) => {
-            setDraft(d);
-            setActiveThreadId(null);
-          }}
-          scale={scale}
-          besideWidth={besideWidth}
-          onZoom={(z) => {
-            pdfLimits.current = null;
-            setZoom(z);
-          }}
-          {...(compareWith ? cmp.imageProps("right") : {})}
-          renderInPage={inPage}
-          renderGutter={gutter}
-        />
-      );
-      const origin = artifact.origin;
-      if (origin?.kind !== "figma" || compareWith) return image;
-      // Figma から取り込んだフレーム（FG-02〜04）: 由来と、そのノードへのリンク。座標は画像基準のまま
-      const link = figmaDeepLink({
-        kind: "design",
-        fileKey: origin.fileKey,
-        nodeId: origin.nodeId,
-      });
-      return (
-        <div className="origin-wrap">
-          <div className="origin-bar" role="note">
-            <StatusText icon="design_services">
-              Figma: {origin.nodeName ?? origin.nodeId}
-              {origin.lastModified
-                ? `（${new Date(origin.lastModified).toLocaleString("ja-JP", { dateStyle: "short", timeStyle: "short" })} 取得）`
-                : ""}
-            </StatusText>
-            <span className="spacer" />
-            <a className="link-button" href={link} target="_blank" rel="noreferrer noopener">
-              <M3eIcon name="open_in_new" />
-              Figma で開く
-            </a>
-          </div>
-          {image}
-        </div>
-      );
-    }
-    if (artifact.type === "video" && blob.url)
-      return (
-        <VideoViewer
-          url={blob.url}
-          artifactId={artifact.id}
-          onReady={() => setPaintedFor(artifact.id)}
-          label={`${data.revision?.label ?? "この版"}の添付「${artifact.fileName}」`}
-          {...viewerProps}
-          draft={draft?.time ? draft : null}
-          onDraft={(d) => {
-            setDraft(d);
-            setActiveThreadId(null);
-          }}
-          seekRequest={videoSeek}
-          besideWidth={besideWidth}
-          renderInPage={inPage}
-          renderGutter={gutter}
-        />
-      );
-    return (
-      <div className="empty">
-        この形式はブラウザ内でプレビューできません
-        {blob.url ? (
-          <a href={blob.url} download={artifact.fileName}>
-            ダウンロード
-          </a>
-        ) : null}
-      </div>
-    );
+    return viewer.main({
+      artifact,
+      data,
+      workData,
+      blob,
+      text,
+      draft,
+      setDraft,
+      setActiveThreadId,
+      resetCompose,
+      setArtifactId,
+      setPaintedFor,
+      viewerProps,
+      compareWith,
+      cmp,
+      page,
+      setPage,
+      setPageCount,
+      scale,
+      rotation,
+      besideWidth,
+      pdfLimits,
+      setZoom,
+      videoSeek,
+      webFocus,
+      setWebStates,
+      postReveal,
+      setPostReveal,
+      mobile,
+      drawer,
+      openDrawer,
+      inPage,
+      gutter,
+      textGutter,
+      compose,
+      composePost,
+      externalNote,
+      setExternalNote,
+      doRecordExternal,
+    });
   };
   const renderOther = (): ReactNode => {
     if (!compareWith) return null;
@@ -1506,7 +1232,7 @@ export function Editor({
   }, [pending, artifact?.id, blob.blob]);
 
   const isPdf = artifact?.type === "pdf";
-  const isImage = artifact?.type === "image";
+  const zooms = artifact ? viewers[viewerKindOf(artifact)].zooms : false;
   /** Figma の埋め込み（位置を取れず、コメントはフレーム単位。印を置く・隠すものがない） */
   const isFigmaEmbed =
     artifact?.role === "external" && !!artifact.externalUrl && isFigmaUrl(artifact.externalUrl);
@@ -1898,7 +1624,7 @@ export function Editor({
                       )}
                     </>
                   ) : null}
-                  {isPdf || isImage || artifact.type === "document" ? (
+                  {zooms ? (
                     <>
                       {/* 狭い画面はピンチで拡大縮小するので − ＋ は省き、引き出しのボタンに場所を譲る（数値を押すと幅に合わせる）。
                           広い画面は − 数値 ＋ を 1 つの connected のボタングループにする（M3 Button groups。監査 E-03） */}
@@ -2021,9 +1747,7 @@ export function Editor({
                   {mobile ? (
                     <>
                       {/* 前に拡大縮小があるときだけ区切る（動画は拡大縮小しない） */}
-                      {isPdf || isImage || artifact.type === "document" ? (
-                        <span className="ws__toolbar-sep" />
-                      ) : null}
+                      {zooms ? <span className="ws__toolbar-sep" /> : null}
                       {sheetButtons}
                     </>
                   ) : null}
