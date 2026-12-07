@@ -3,12 +3,13 @@ import type { Id } from "@mf100/convex/dataModel";
 import { notificationPath, pushTagOf } from "@mf100/domain";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { useConvexAuth, useMutation, useQuery } from "convex/react";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { formatJstShort } from "@/lib/format";
 import { showDeviceNotification } from "@/lib/push";
 import { useDevicePush } from "./useDevicePush";
 import { useSystemNotificationSync } from "./useSystemNotificationSync";
 import { useAction } from "@/lib/useAction";
+import { useStableQuery } from "@/lib/useStableQuery";
 import { M3eBottomSheet } from "@m3e/react/bottom-sheet";
 import { M3eButton } from "@m3e/react/button";
 import { M3eIcon } from "@m3e/react/icon";
@@ -40,10 +41,16 @@ function useUnread() {
   return useQuery(api.notifications.unreadCount, {}) ?? 0;
 }
 
+/** 一覧に一度に足す数と、続きを読める深さ（サーバーの notifications.list の上限と同じ） */
+const PAGE = 20;
+const MAX = 1000;
+
 /** 通知の一覧と操作（パネルとシートで共用） */
 function useNotifications() {
   const navigate = useNavigate();
-  const list = useQuery(api.notifications.list, { limit: 20 });
+  const [limit, setLimit] = useState(PAGE);
+  // 続きを読むあいだも、届くまで今の一覧を出しておく
+  const list = useStableQuery(api.notifications.list, { limit });
   const markRead = useMutation(api.notifications.markRead);
   const markAllRead = useMutation(api.notifications.markAllRead);
   const doMarkAll = useAction(async () => {
@@ -62,8 +69,11 @@ function useNotifications() {
     else if (n.kind === "rule_proposed" || n.kind === "rule_proposal_decided")
       void navigate({ to: "/notation", search: { view: "proposals" } });
   });
-  const unread = (list ?? []).filter((n) => n.readAt === undefined).length;
-  return { list, unread, doMarkAll, openOne };
+  // 「すべて既読」は、出している分ではなくサーバーの未読数で出す（古い未読が残っていても消えないように）
+  const unread = useUnread();
+  // 頼んだ数だけ返ってきたなら、まだ古い通知がある
+  const more = list && list.length >= limit && limit < MAX ? () => setLimit((l) => l + PAGE) : null;
+  return { list, unread, doMarkAll, openOne, more };
 }
 
 /**
@@ -116,7 +126,7 @@ function Bell({ menuId, onOpen }: { menuId?: string; onOpen?: () => void }) {
  * 押した通知は既読にして、対象（その版のエディタ）へ飛ぶ。
  */
 function Menu({ id }: { id: string }) {
-  const { list, unread, doMarkAll, openOne } = useNotifications();
+  const { list, unread, doMarkAll, openOne, more } = useNotifications();
   return (
     <M3eMenu id={id} positionX="before" className="notif-menu">
       <div className="notif-menu__header">
@@ -149,6 +159,13 @@ function Menu({ id }: { id: string }) {
           </M3eMenuItem>
         ))
       )}
+      {more ? (
+        <div className="notif__more">
+          <M3eButton variant="text" onClick={more}>
+            続きを表示
+          </M3eButton>
+        </div>
+      ) : null}
     </M3eMenu>
   );
 }
@@ -158,7 +175,7 @@ function Menu({ id }: { id: string }) {
  * 下部バーの「通知」から開き、外側を押す・下へ払う・通知を押すと閉じる。
  */
 function Sheet({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { list, unread, doMarkAll, openOne } = useNotifications();
+  const { list, unread, doMarkAll, openOne, more } = useNotifications();
   const ref = useRef<HTMLElement>(null);
   useEffect(() => {
     const el = ref.current as
@@ -222,6 +239,13 @@ function Sheet({ open, onClose }: { open: boolean; onClose: () => void }) {
           ))}
         </M3eActionList>
       )}
+      {more ? (
+        <div className="notif__more">
+          <M3eButton variant="text" onClick={more}>
+            続きを表示
+          </M3eButton>
+        </div>
+      ) : null}
     </M3eBottomSheet>
   );
 }

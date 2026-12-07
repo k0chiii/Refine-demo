@@ -2289,6 +2289,11 @@ m3e-dialog {
 .notif-menu__empty {
   padding: 8px 16px 12px;
 }
+.notif__more {
+  display: flex;
+  justify-content: center;
+  padding: 4px 8px 8px;
+}
 .notif__body {
   display: grid;
   gap: 4px;
