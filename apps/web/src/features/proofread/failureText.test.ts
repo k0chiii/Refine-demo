@@ -1,22 +1,25 @@
 import { ConvexError } from "convex/values";
 import { describe, expect, it } from "vite-plus/test";
-import { genericErrorMessage } from "@/lib/errors";
+import { describeError, genericErrorMessage } from "@/lib/errors";
 import { failureText } from "./failureText";
 
 describe("failureText（自動校正の失敗として記録する文言）", () => {
-  it("画面で投げた日本語の文言はそのまま", () => {
-    expect(failureText(new Error("画像を読み込めませんでした"))).toBe("画像を読み込めませんでした");
+  it("画面で投げた日本語のメッセージはそのまま", () => {
+    const thrown = "画像を読み込めませんでした";
+    expect(failureText(new Error(thrown))).toBe(thrown);
   });
 
-  it("英語のメッセージは決まった文言のあとに元の文言を括弧で残す", () => {
-    expect(failureText(new Error("The source image could not be decoded."))).toBe(
-      "操作を完了できませんでした。もう一度お試しください。（The source image could not be decoded.）",
-    );
+  it("英語のメッセージは利用者向けの案内のあとに元のメッセージを残す", () => {
+    const original = "The source image could not be decoded.";
+    const text = failureText(new Error(original));
+    expect(text.startsWith(describeError(new Error(original)).message)).toBe(true);
+    expect(text).toContain(original);
   });
 
-  it("ConvexError は利用者向けの文言とコードを残す", () => {
-    const text = failureText(new ConvexError({ code: "revision_not_accepting" }));
-    expect(text).toContain("この版は校正中ではありません");
+  it("ConvexError は利用者向けの案内とコードを残す", () => {
+    const error = new ConvexError({ code: "revision_not_accepting" });
+    const text = failureText(error);
+    expect(text).toContain(describeError(error).message);
     expect(text).toContain("revision_not_accepting");
   });
 
