@@ -65,7 +65,8 @@ async function precache() {
   await Promise.all([
     ...PRECACHE.map(async (p) => {
       if (p.startsWith("/assets/") && (await copyFromOld(p))) return;
-      await cache.add(new Request(p, { cache: "reload" }));
+      // /assets/* はハッシュ付きで中身が変わらない（immutable）。初回でも画面がすでに取ったものはブラウザのキャッシュから写し、取り直さない
+      await cache.add(new Request(p, { cache: p.startsWith("/assets/") ? "default" : "reload" }));
     }),
     ...PRELOAD.map((p) => preload(p).catch(() => {})),
     ...CARRY.map((p) => copyFromOld(p).catch(() => false)),
