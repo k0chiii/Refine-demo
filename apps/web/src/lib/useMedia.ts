@@ -1,10 +1,8 @@
 import { useEffect, useState } from "react";
 
-/** CSS メディアクエリに一致するかを追う（SSR では false）。 */
+/** CSS メディアクエリに一致するかを追う。 */
 export function useMedia(query: string) {
-  const [m, setM] = useState(() =>
-    typeof window === "undefined" ? false : matchMedia(query).matches,
-  );
+  const [m, setM] = useState(() => matchMedia(query).matches);
   useEffect(() => {
     const mq = matchMedia(query);
     const on = () => setM(mq.matches);

@@ -116,8 +116,7 @@ export function ComposePopover({
   // 指で本文を押した時刻。指で押してフォーカスが入ったときだけ上げる（開いたときの自動のフォーカスでは上げない）
   const touchedAt = useRef(0);
   // 指の画面では、浮かぶ欄を開いたときに自動でフォーカスしない（iOS はキーボードを出さず、次に押してもフォーカスの出入りが無い）
-  const coarse =
-    typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)").matches === true;
+  const coarse = matchMedia("(pointer: coarse)").matches;
   const kbOpen = useRef(vb.open);
   kbOpen.current = vb.open;
   useEffect(() => {

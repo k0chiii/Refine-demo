@@ -99,7 +99,7 @@ function menuOpen(): boolean {
 }
 
 function cardIn(id: string): HTMLElement | null {
-  const css = typeof CSS !== "undefined" && CSS.escape ? CSS.escape(id) : id;
+  const css = CSS.escape(id);
   for (const el of document.querySelectorAll<HTMLElement>(`.comments__list ${CARD}`))
     if (el.dataset.threadId === id || el.matches(`[data-thread-id="${css}"]`)) {
       // 表示されていない複製（隠れた引き出しなど）は選ばない
