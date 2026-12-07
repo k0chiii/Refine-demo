@@ -38,13 +38,13 @@ import { setSelectionMode, useSelectionMode } from "@/features/annotation/select
 import { useArtifactBlob } from "@/features/annotation/useArtifactBlob";
 import { mayPersist } from "@/lib/fileCachePolicy";
 import { defaultArtifactId } from "./defaultArtifact";
+import { useDraft } from "./useDraft";
 import { cannotCompare, viewerOf, type Draft } from "./viewers";
 import { authoringFor } from "@/features/writing/authoring";
 import { documentView } from "@/features/writing/documentView";
 import { CommentBody } from "@/features/review/CommentBody";
 import { StoredComposePopover, type ComposePlacement } from "@/features/review/ComposePopover";
 import { preloadRichComment } from "@/features/review/RichCommentField";
-import { createComposeStore } from "@/features/review/composeStore";
 import {
   activeMentions,
   createMentionDirectory,
@@ -336,7 +336,10 @@ export function Editor({
       marksHiddenFor = null;
     };
   }, [marksHidden, workId]);
-  const [draft, setDraft] = useState<Draft | null>(null);
+  const { draft, dispatchDraft, setDraft, resetCompose, composeStore } = useDraft({
+    artifactId,
+    setMarksHidden,
+  });
   /** SNS のプレビューでコメントの位置へ移して強調する合図（カード・印を押すたびに増える） */
   const [postReveal, setPostReveal] = useState(0);
   /** 動画の再生位置を移す（コメントのカードを押したとき）。key が変わるたびに移す */
@@ -354,8 +357,6 @@ export function Editor({
     artifactId: string;
     revisionId: string;
   } | null>(null);
-  // 投稿欄の書きかけ（本文・メンション）。Editor の state に置かず、投稿欄だけが購読する（1 文字ごとに全体を描き直さない）
-  const [composeStore] = useState(createComposeStore);
   // メンションの検索先（候補は「@」に続けて打った文字でサーバーに探させる。名簿は購読しない。§60）
   const mentionDirectory = useMemo(() => createMentionDirectory(workId), [workId]);
   const [requestId, setRequestId] = useState(newRequestId);
@@ -381,8 +382,6 @@ export function Editor({
   useEffect(() => {
     setScale(1);
     pdfLimits.current = null;
-    // SNS のプレビューで選んだ位置は、他の添付に切り替えたら破棄する（その添付の紙面には投稿欄が出ないため）
-    setDraft((d) => (d?.anchor ? null : d));
   }, [artifactId]);
 
   // 回転ボタンは利用者判断で外した（2026-10-14）。原稿は正位置で校正する。ビューアの回転機能自体は残す
@@ -461,7 +460,7 @@ export function Editor({
     setArtifactId(null);
     setPage(1);
     setCompareWith(revisionId ? (search.compare ?? null) : null);
-    setDraft(null);
+    dispatchDraft({ type: "revisionChanged" });
     setActiveThreadId(revisionId ? (search.thread ?? null) : null);
     setOpenThreadId(revisionId ? (search.thread ?? null) : null);
     if (revisionId && search.thread) {
@@ -506,18 +505,6 @@ export function Editor({
       sheetRef.current = null;
     };
   }, []);
-  // 紙面で範囲を選んだだけ（まだ書いていない）なら Esc で選択をやめる。書きかけのコメントは消さない（§35 I-07）。
-  // メニュー・ダイアログを閉じる Esc（defaultPrevented）と IME の変換中は何もしない
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || e.isComposing || e.defaultPrevented) return;
-      if (composeStore.get().body.trim()) return;
-      setDraft(null);
-      composeStore.reset();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [composeStore]);
 
   const artifact = data?.artifacts.find((a) => a.id === artifactId) ?? null;
   // 文章は倍率をそのまま表示（PDF・画像はビューアが実寸比を返す）
@@ -595,10 +582,6 @@ export function Editor({
   const [mappingOpen, setMappingOpen] = useState(false);
   const [swipe, setSwipe] = useState(false);
 
-  const resetCompose = () => {
-    setDraft(null);
-    composeStore.reset();
-  };
   const doPost = useAction(async (fileIds: string[] = []) => {
     if (!data || !draft || !revisionId) return;
     const { body, mentions } = composeStore.get();
@@ -618,7 +601,8 @@ export function Editor({
       mentions: activeMentions(body, mentions, mentionDirectory),
       ...(fileIds.length ? { fileIds } : {}),
     });
-    resetCompose();
+    dispatchDraft({ type: "sent" });
+    composeStore.reset();
     setRequestId(newRequestId());
   });
   const doDecide = useAction(async (threadId: string, action: string, reason: string) => {
@@ -763,9 +747,6 @@ export function Editor({
   }, [draft, mobile]);
   // 比較中も表示中の版（右＝新しい版）には範囲・ピン・全体へのコメントできる。左の版は見るだけ
   // 紙面の位置はなぞる（範囲）・長押し（ピン）だけ（features/annotation/AnchorOverlay）。全体へのコメントはツールバー・C
-  useEffect(() => {
-    if (draft && !draft.free) setMarksHidden(false);
-  }, [draft]);
   const openFreeComment = () => {
     setDraft({ free: true });
     setActiveThreadId(null);
