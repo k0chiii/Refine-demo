@@ -593,8 +593,8 @@ export class App {
     await this.settle();
   }
 
-  /** スレッドのパネルの「⋮」から性質を変える（「指摘に変更」など） */
-  async changeNature(panel: Locator, label: "指摘に変更" | "相談に変更" | "メッセージに変更") {
+  /** スレッドのパネルの「⋮」から性質を変える */
+  async changeNature(panel: Locator, label: "校正コメントに変更" | "お疲れ様コメントに変更") {
     await panel.locator('.thread-panel__bar m3e-icon-button[aria-label="その他の操作"]').click();
     await this.settle();
     await this.page.locator("m3e-menu-item:visible", { hasText: label }).click();

@@ -15,6 +15,7 @@ import {
   type NatureSource,
   natureOf,
   natureRules,
+  type StoredCommentNature,
 } from "./nature.ts";
 
 /** スレッド種別（§9.1 設計案） */
@@ -47,8 +48,8 @@ export interface CommentThread {
   bodyFormat?: CommentBodyFormat;
   kind: ThreadKind;
   severity: Severity;
-  /** 性質（comment/nature.ts）。無い行は種別から読む（natureOf。移行しない） */
-  nature?: CommentNature;
+  /** 性質（comment/nature.ts）。無い行・前の相談は校正として読む（natureOf。移行しない） */
+  nature?: StoredCommentNature;
   /** 性質を決めたもの */
   natureSource?: NatureSource;
   anchor?: Anchor;
@@ -139,6 +140,8 @@ export function isBlockingForApproval(
   blockingSeverities: readonly Severity[],
 ): boolean {
   if (!natureRules[natureOf(thread)].canBlockFinalization) return false;
+  // 性質を保存していない種別 discussion の古い行は、性質を入れる前から校了を止めない（そのまま）
+  if (thread.nature === undefined && thread.kind === "discussion") return false;
   if (!blockingSeverities.includes(thread.severity)) return false;
   return (
     thread.resolution === "open" ||

@@ -6,7 +6,11 @@ import {
   completeCommentFileUpload,
   prepareCommentFiles,
 } from "../usecases/commentFiles.ts";
-import { setThreadNature } from "../usecases/commentNature.ts";
+import {
+  aiNatureRequestOf,
+  applyAiThreadNature,
+  setThreadNature,
+} from "../usecases/commentNature.ts";
 import {
   carryForwardThread,
   decideThread,
@@ -36,10 +40,10 @@ async function setup() {
   return { ctx, work, rev, post };
 }
 
-describe("あいさつのコメント（規則でメッセージ）", () => {
-  it("メッセージとして保存され、採否の対象外で、校了を止めず、件数に入らない", async () => {
+describe("お疲れ様コメント（規則）", () => {
+  it("お疲れ様として保存され、採否の対象外で、校了を止めず、件数に入らない", async () => {
     const { ctx, work, rev, post } = await setup();
-    const t = await post("おつかれさまです！");
+    const t = await post("お疲れ様です！");
     expect(t).toMatchObject({ nature: "note", natureSource: "rule" });
     await expect(
       decideThread(ctx, principals.creator, { threadId: t.id, action: "resolved" }),
@@ -58,7 +62,7 @@ describe("あいさつのコメント（規則でメッセージ）", () => {
 
   it("次の版へ持ち越す候補に出ない", async () => {
     const { ctx, work, post } = await setup();
-    await post("ありがとうございます");
+    await post("ありがとうございます！");
     ctx.clock.advance(HOUR);
     const r2 = await submitRevision(ctx, work.id);
     expect(await listCarryCandidates(ctx, principals.creator, r2.id)).toEqual([]);
@@ -94,12 +98,7 @@ async function uploadImage(ctx: InMemoryContext, revisionId: string) {
 }
 
 describe("規則が決めないもの（本当の指摘を隠さない）", () => {
-  it("お礼に Markdown のコードが付いていれば、平文で消える行があっても指摘のまま", async () => {
-    const { post } = await setup();
-    const t = await post("ありがとう\n```日付を直して\n```");
-    expect(t).toMatchObject({ nature: "finding", natureSource: "default" });
-  });
-  it("お礼に添付（書き込んだ画像など）が付いていれば指摘のまま", async () => {
+  it("お礼に添付（書き込んだ画像など）が付いていれば校正のまま", async () => {
     const { ctx, rev } = await setup();
     const fileId = await uploadImage(ctx, rev.id);
     const t = await postComment(ctx, principals.reviewer, {
@@ -149,9 +148,9 @@ describe("種別（kind）は性質を決めない（API から渡されても�
 });
 
 describe("本文の訂正で性質を決め直す", () => {
-  it("お礼を依頼に直すと指摘に戻り、件数・持ち越し・校了の判定に入る", async () => {
+  it("お礼を依頼に直すと校正に戻り、件数・持ち越し・校了の判定に入る", async () => {
     const { ctx, work, rev, post } = await setup();
-    const t = await post("ありがとう");
+    const t = await post("ありがとう！");
     const edited = await editThread(ctx, principals.reviewer, {
       threadId: t.id,
       body: "日付を直してください",
@@ -196,69 +195,66 @@ describe("性質を保存していない古い行の訂正", () => {
   });
 });
 
-describe("返信で自動の性質を見直す", () => {
-  const reply = (ctx: InMemoryContext, threadId: string, body: string) =>
-    replyToThread(ctx, principals.creator, { threadId, body, bodyFormat: "markdown" });
-
-  it("あいさつのスレッドに依頼の返信が付くと指摘に戻り、校了を止め、持ち越し・件数に入る", async () => {
-    const { ctx, work, rev, post } = await setup();
-    const t = await post("ありがとうございます");
-    expect(t).toMatchObject({ nature: "note", natureSource: "rule" });
-    await reply(ctx, t.id, "日付を直してください");
-    expect(await ctx.threads.findById(t.id)).toMatchObject({
-      nature: "finding",
-      natureSource: "default",
+describe("返信では性質を変えない", () => {
+  it("お疲れ様のスレッドに依頼の返信が付いてもお疲れ様のまま（直すのは分類できる人）", async () => {
+    const { ctx, post } = await setup();
+    const t = await post("ありがとうございます！");
+    await replyToThread(ctx, principals.creator, {
+      threadId: t.id,
+      body: "日付を直してください",
+      bodyFormat: "markdown",
     });
-    expect(revisionThreadStatsOf(await ctx.threads.listByRevision(rev.id)).openFinding).toBe(1);
-    await expect(
-      finalizeWork(ctx, principals.approver, { workId: work.id, revisionId: rev.id }),
-    ).rejects.toThrow(code("approval_blocking_threads_remain"));
-    ctx.clock.advance(HOUR);
-    const r2 = await submitRevision(ctx, work.id);
-    expect((await listCarryCandidates(ctx, principals.creator, r2.id)).map((c) => c.id)).toEqual([
-      t.id,
-    ]);
-  });
-
-  it("返信もお礼だけならメッセージのまま", async () => {
-    const { ctx, rev, post } = await setup();
-    const t = await post("おつかれさまです");
-    await reply(ctx, t.id, "ありがとうございます！");
     expect(await ctx.threads.findById(t.id)).toMatchObject({
       nature: "note",
       natureSource: "rule",
     });
-    expect(revisionThreadStatsOf(await ctx.threads.listByRevision(rev.id)).openFinding).toBe(0);
   });
+});
 
-  it("人がメッセージにしたものは、依頼の返信が付いてもそのまま", async () => {
-    const { ctx, post } = await setup();
-    const t = await post("誤字があります");
-    await setThreadNature(ctx, principals.reviewer, { threadId: t.id, nature: "note" });
-    await reply(ctx, t.id, "日付を直してください");
-    expect(await ctx.threads.findById(t.id)).toMatchObject({
-      nature: "note",
-      natureSource: "user",
+describe("AI の答えの反映（applyAiThreadNature）", () => {
+  it("規則で決まらなかった校正だけを聞き、答えをお疲れ様として反映する。件数も変わる", async () => {
+    const { ctx, work, rev, post } = await setup();
+    const t = await post("見てきた、楽しみ");
+    expect(await aiNatureRequestOf(ctx, t.id)).toEqual({ body: "見てきた、楽しみ" });
+    expect(revisionThreadStatsOf(await ctx.threads.listByRevision(rev.id)).openFinding).toBe(1);
+    await applyAiThreadNature(ctx, { threadId: t.id, body: t.body, nature: "note" });
+    expect(await ctx.threads.findById(t.id)).toMatchObject({ nature: "note", natureSource: "ai" });
+    expect(revisionThreadStatsOf(await ctx.threads.listByRevision(rev.id))).toMatchObject({
+      openFinding: 0,
+      autoExcluded: 1,
     });
+    const { event } = await finalizeWork(ctx, principals.approver, {
+      workId: work.id,
+      revisionId: rev.id,
+    });
+    expect(event.action).toBe("finalized");
   });
-
-  it("依頼の返信で指摘に戻った後、元の本文をお礼に訂正しても指摘のまま（返信の依頼を隠さない）", async () => {
+  it("規則でお疲れ様と決まったものは聞かない", async () => {
     const { ctx, post } = await setup();
-    const t = await post("ありがとう");
-    await reply(ctx, t.id, "日付を直してください");
-    const edited = await editThread(ctx, principals.reviewer, {
-      threadId: t.id,
-      body: "ありがとうございます",
+    const t = await post("お疲れ様です！");
+    expect(await aiNatureRequestOf(ctx, t.id)).toBeNull();
+  });
+  it("聞いている間に人が直したもの・訂正したものには反映しない", async () => {
+    const { ctx, post } = await setup();
+    const a = await post("見てきた");
+    await setThreadNature(ctx, principals.creator, { threadId: a.id, nature: "finding" });
+    await applyAiThreadNature(ctx, { threadId: a.id, body: a.body, nature: "note" });
+    expect(await ctx.threads.findById(a.id)).toMatchObject({ natureSource: "user" });
+    const b = await post("見てきた");
+    await editThread(ctx, principals.reviewer, {
+      threadId: b.id,
+      body: "直して",
       bodyFormat: "markdown",
     });
-    expect(edited).toMatchObject({ nature: "finding", natureSource: "default" });
+    await applyAiThreadNature(ctx, { threadId: b.id, body: "見てきた", nature: "note" });
+    expect(await ctx.threads.findById(b.id)).toMatchObject({ nature: "finding" });
   });
 });
 
 describe("持ち越しの実行も候補の規則に従う", () => {
-  it("一覧に出ないメッセージは、ID を指定しても持ち越せない", async () => {
+  it("一覧に出ないお疲れ様は、ID を指定しても持ち越せない", async () => {
     const { ctx, work, post } = await setup();
-    const t = await post("ありがとう");
+    const t = await post("ありがとう！");
     ctx.clock.advance(HOUR);
     const r2 = await submitRevision(ctx, work.id);
     await expect(
@@ -294,26 +290,32 @@ describe("本当の指摘は今までどおり", () => {
 });
 
 describe("人が性質を直す（setThreadNature）", () => {
-  it("投稿者本人と採否判断者は直せて、履歴に残る。ほかの人は直せない", async () => {
+  it("制作者・統括・校了者・管理者は両方向に直せて、履歴に残る。投稿者だけの人は直せない", async () => {
     const { ctx, post } = await setup();
-    const t = await post("おつかれさまです");
-    await expect(
-      setThreadNature(ctx, principals.stranger, { threadId: t.id, nature: "finding" }),
-    ).rejects.toThrow(code("forbidden"));
-    expect(
-      await setThreadNature(ctx, principals.reviewer, { threadId: t.id, nature: "discussion" }),
-    ).toMatchObject({ nature: "discussion", natureSource: "user" });
-    const back = await setThreadNature(ctx, principals.creator, {
-      threadId: t.id,
-      nature: "finding",
-    });
-    expect(back).toMatchObject({ nature: "finding", natureSource: "user" });
+    const t = await post("お疲れ様です！");
+    for (const who of [principals.reviewer, principals.stranger])
+      await expect(
+        setThreadNature(ctx, who, { threadId: t.id, nature: "finding" }),
+      ).rejects.toThrow(code("forbidden"));
+    const steps = [
+      [principals.creator, "finding"],
+      [principals.manager, "note"],
+      [principals.approver, "finding"],
+      [principals.sysadmin, "note"],
+    ] as const;
+    for (const [who, nature] of steps)
+      expect(await setThreadNature(ctx, who, { threadId: t.id, nature })).toMatchObject({
+        nature,
+        natureSource: "user",
+      });
     const changes = (await ctx.threads.listEvents(t.id)).filter(
       (e) => e.eventType === "nature_changed",
     );
     expect(changes.map((e) => [e.actorId, e.payload])).toEqual([
-      [principals.reviewer.userId, { from: "note", to: "discussion", fromSource: "rule" }],
-      [principals.creator.userId, { from: "discussion", to: "finding", fromSource: "user" }],
+      [principals.creator.userId, { from: "note", to: "finding", fromSource: "rule" }],
+      [principals.manager.userId, { from: "finding", to: "note", fromSource: "user" }],
+      [principals.approver.userId, { from: "note", to: "finding", fromSource: "user" }],
+      [principals.sysadmin.userId, { from: "finding", to: "note", fromSource: "user" }],
     ]);
   });
 
@@ -332,7 +334,7 @@ describe("人が性質を直す（setThreadNature）", () => {
 
   it("校了後は直せない", async () => {
     const { ctx, work, rev, post } = await setup();
-    const t = await post("おつかれさまです");
+    const t = await post("お疲れ様です！");
     await finalizeWork(ctx, principals.approver, { workId: work.id, revisionId: rev.id });
     await expect(
       setThreadNature(ctx, principals.creator, { threadId: t.id, nature: "finding" }),

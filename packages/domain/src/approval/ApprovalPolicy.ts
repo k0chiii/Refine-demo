@@ -236,7 +236,7 @@ export function isSelfApprover(
 ): boolean {
   return (
     work.creatorIds.includes(userId) ||
-    (submissionPolicy.proxySubmission !== "off" && revision?.submittedBy === userId)
+    (submissionPolicy.proxySubmission.length > 0 && revision?.submittedBy === userId)
   );
 }
 

@@ -12,7 +12,7 @@ import {
   vRuleFields,
   vRuleSetSnapshot,
   vBotOrigin,
-  vCommentNature,
+  vStoredCommentNature,
   vNatureSource,
   vProofreadingRunFields,
   vFeedbackTemplateId,
@@ -561,8 +561,8 @@ export default defineSchema({
     bodyFormat: v.optional(v.literal("markdown")),
     kind: threadKind,
     severity,
-    /** 性質（指摘・相談・メッセージ）と、それを決めたもの。無い行は種別から読む（domain の natureOf。移行しない） */
-    nature: v.optional(vCommentNature),
+    /** 性質（校正・お疲れ様）と、それを決めたもの。無い行・前の相談は校正として読む（domain の natureOf。移行しない） */
+    nature: v.optional(vStoredCommentNature),
     natureSource: v.optional(vNatureSource),
     anchor: v.optional(anchorValidator),
     /** 位置を前版から引き継いだ印（持ち越しで付け、「位置を確認」で外す） */

@@ -1,4 +1,4 @@
-import type { AiCandidate, AiPolicy, EffectiveRule } from "@mf100/domain";
+import type { AiCandidate, AiPolicy, CommentNature, EffectiveRule } from "@mf100/domain";
 
 /**
  * AI 校正の提供元の抽象。提供元を替えても、呼び出し側（権限・機密区分・候補の確認）は変わらない。
@@ -16,6 +16,8 @@ export interface AiProofreadProvider {
   readonly name: string;
   readonly model: string;
   proofread(input: AiProofreadInput): Promise<AiCandidate[]>;
+  /** コメントの性質（お疲れ様・校正）。答えの形が違えば null（校正のまま）。利用者決定 2026-12-07 */
+  classifyNature(text: string): Promise<CommentNature | null>;
 }
 
 export interface AiConfig {
@@ -43,14 +45,17 @@ export function aiConfig(): AiConfig {
 }
 
 /** 提供元を作る（SDK は使うときだけ読み込む） */
-export async function createProvider(config: AiConfig): Promise<AiProofreadProvider> {
+export async function createProvider(
+  config: AiConfig,
+  fetcher: typeof fetch = fetch,
+): Promise<AiProofreadProvider> {
   if (config.provider === "anthropic") {
     const { AnthropicProofreader } = await import("./anthropic.ts");
-    return new AnthropicProofreader(config.model);
+    return new AnthropicProofreader(config.model, fetcher);
   }
   if (config.provider === "workers-ai") {
     const { WorkersAiProofreader } = await import("./workersAi");
-    return new WorkersAiProofreader(config.model);
+    return new WorkersAiProofreader(config.model, fetcher);
   }
   throw new Error(`unknown AI provider: ${config.provider}`);
 }

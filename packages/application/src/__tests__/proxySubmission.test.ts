@@ -23,7 +23,8 @@ import {
 
 const code = (c: string, details?: unknown) =>
   expect.objectContaining(details === undefined ? { code: c } : { code: c, details });
-const proxyOn: SubmissionPolicy = { ...defaultSubmissionPolicy, proxySubmission: "manager" };
+const proxyOn: SubmissionPolicy = { ...defaultSubmissionPolicy, proxySubmission: ["manager"] };
+const proxyOff: SubmissionPolicy = { ...defaultSubmissionPolicy, proxySubmission: [] };
 const REASON = "制作者が締切に間に合わないため引き取った";
 
 /** 準備 → 転送 → 確定の手前まで（確定の入力は呼び出し側で変える） */
@@ -52,22 +53,38 @@ async function prepareUploaded(
 }
 
 describe("代理提出（SubmissionPolicy.proxySubmission）", () => {
-  it("既定では主管は版を出せない（準備の時点で断る）", async () => {
+  it("代理提出を切ると統括は版を出せない（準備の時点で断る）", async () => {
     const ctx = createInMemoryContext();
     const work = await seedWork(ctx);
-    await expect(
-      submitRevision(ctx, work.id, { principal: principals.manager, proxyReason: REASON }),
-    ).rejects.toThrowError(code("forbidden"));
     await expect(
       submitRevision(ctx, work.id, {
         principal: principals.manager,
         proxyReason: REASON,
-        policy: defaultSubmissionPolicy,
+        policy: proxyOff,
       }),
     ).rejects.toThrowError(code("forbidden"));
   });
 
-  it("manager なら主管が理由を付けて出せる。出した人は主管で、理由は版の確定の監査に残る", async () => {
+  it("既定では統括と校了者が理由を付けて出せる（利用者決定 2026-12-07）", async () => {
+    const ctx = createInMemoryContext();
+    const work = await seedWork(ctx);
+    for (const principal of [principals.manager, principals.approver]) {
+      const revision = await submitRevision(ctx, work.id, { principal, proxyReason: REASON });
+      expect(revision.submittedBy).toBe(principal.userId);
+      expect((await proxySubmissionReasons(ctx, work, [revision])).get(revision.id)).toBe(REASON);
+    }
+    const sessionId = await prepareUploaded(
+      ctx,
+      work.id,
+      principals.approver,
+      defaultSubmissionPolicy,
+    );
+    await expect(confirmSubmission(ctx, principals.approver, { sessionId })).rejects.toThrowError(
+      code("revision_requirements_unmet", { unmet: ["proxy_reason"] }),
+    );
+  });
+
+  it("manager だけなら統括が理由を付けて出せる。出した人は主管で、理由は版の確定の監査に残る", async () => {
     const ctx = createInMemoryContext();
     const work = await seedWork(ctx);
     const revision = await submitRevision(ctx, work.id, {
@@ -85,7 +102,7 @@ describe("代理提出（SubmissionPolicy.proxySubmission）", () => {
     );
   });
 
-  it("主管の代理提出は理由が無いと確定しない（版は作らない）", async () => {
+  it("統括の代理提出は理由が無いと確定しない（版は作らない）", async () => {
     const ctx = createInMemoryContext();
     const work = await seedWork(ctx);
     for (const proxyReason of [undefined, "   "]) {
@@ -116,12 +133,16 @@ describe("代理提出（SubmissionPolicy.proxySubmission）", () => {
       ).rejects.toThrowError(code("forbidden"));
   });
 
-  it("取り下げ（無効化）も提出と同じ: manager なら主管もでき、既定ではできない", async () => {
+  it("取り下げ（無効化）も提出と同じ: manager なら統括もでき、代理提出を切るとできない", async () => {
     const ctx = createInMemoryContext();
     const work = await seedWork(ctx);
     const revision = await submitRevision(ctx, work.id);
     await expect(
-      voidRevisionUseCase(ctx, principals.manager, { revisionId: revision.id, reason: "誤提出" }),
+      voidRevisionUseCase(ctx, principals.manager, {
+        revisionId: revision.id,
+        reason: "誤提出",
+        policy: proxyOff,
+      }),
     ).rejects.toThrowError(code("forbidden"));
     const voided = await voidRevisionUseCase(ctx, principals.manager, {
       revisionId: revision.id,
@@ -183,7 +204,7 @@ describe("提出の条件（SubmissionPolicy）を確定のときに確かめる
 });
 
 describe("代理提出した版の校了（D2）", () => {
-  /** 主管 manager は校了者でもある。校了者は manager と approver で、どちらか 1 人の宣言で校了 */
+  /** 統括 manager は校了者でもある。校了者は manager と approver で、どちらか 1 人の宣言で校了 */
   async function proxySubmittedWork() {
     const ctx = createInMemoryContext();
     const work = await seedWork(ctx, {
@@ -229,7 +250,7 @@ describe("代理提出した版の校了（D2）", () => {
 });
 
 describe("代理提出の操作可否（capabilities）", () => {
-  it("manager なら主管には代理提出の入口と取り下げを出す。本人として出す入口は出さない", async () => {
+  it("代理提出できる人には代理提出の入口と取り下げを出す。本人として出す入口は出さない", async () => {
     const ctx = createInMemoryContext();
     const work = await seedWork(ctx);
     const approval = { approverIds: [principals.approver.userId], declaredIds: [], quorum: 1 };
@@ -241,7 +262,10 @@ describe("代理提出の操作可否（capabilities）", () => {
         approval,
         ...(submissionPolicy ? { submissionPolicy } : {}),
       }).actions;
-    expect(at(principals.manager)).toMatchObject({ submit: false, proxySubmit: false });
+    expect(at(principals.manager, proxyOff)).toMatchObject({ submit: false, proxySubmit: false });
+    expect(at(principals.manager)).toMatchObject({ submit: false, proxySubmit: true });
+    expect(at(principals.approver)).toMatchObject({ submit: false, proxySubmit: true });
+    expect(at(principals.approver, proxyOn)).toMatchObject({ submit: false, proxySubmit: false });
     expect(at(principals.manager, proxyOn)).toMatchObject({ submit: false, proxySubmit: true });
     expect(at(principals.creator, proxyOn)).toMatchObject({ submit: true, proxySubmit: false });
     expect(at(principals.stranger, proxyOn)).toMatchObject({ submit: false, proxySubmit: false });
@@ -258,7 +282,7 @@ describe("代理提出の操作可否（capabilities）", () => {
         now: ctx.clock.now(),
         ...(submissionPolicy ? { submissionPolicy } : {}),
       }).can.void;
-    expect(canVoid()).toBe(false);
+    expect(canVoid(proxyOff)).toBe(false);
     expect(canVoid(proxyOn)).toBe(true);
   });
 });

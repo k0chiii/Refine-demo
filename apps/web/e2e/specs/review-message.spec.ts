@@ -23,7 +23,9 @@ test.describe("校正完了・校了のメッセージ", { tag: "@core" }, () =>
     await expect(app.pins()).toHaveCount(0);
   });
 
-  test("校了の一言は校了履歴に残る。未解決が残るとき、一言だけでは校了できない", async ({ app }) => {
+  test("校了の一言は校了履歴に残る。未解決が残るとき、一言だけでは校了できない", async ({
+    app,
+  }) => {
     const { workPath, revisionPath } = await submitFirstRevision(app);
     await reviewerComments(app, revisionPath, "表紙の団体名を確認してください。");
 

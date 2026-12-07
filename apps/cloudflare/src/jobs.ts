@@ -5,6 +5,7 @@ import {
 } from "@mf100/application";
 import {
   ACCOUNT_CHANNELS,
+  aiBlockReason,
   type ChannelAvailability,
   DomainError,
   normalizeNotificationPrefs,
@@ -17,7 +18,9 @@ import {
   nextRetryDelayMs,
   resolveSlackForUser,
 } from "./delivery/deliver.ts";
+import { aiConfig } from "./ai/provider.ts";
 import { executeAiJob } from "./functions/aiWorkflow.ts";
+import { classifyCommentNature } from "./functions/commentNature.ts";
 import { loadUser, principalOf } from "./functions/principal.ts";
 import { indexRule } from "./functions/semanticRules.ts";
 import { type Host, tracked } from "./run.ts";
@@ -39,7 +42,8 @@ export type Job =
   | { kind: "planInfoSync"; workId: string; userId: string }
   | { kind: "continueMarkAllRead"; recipientId: string; asOf: number }
   | { kind: "indexRule"; ruleId: string }
-  | { kind: "aiProofread"; jobId: string };
+  | { kind: "aiProofread"; jobId: string }
+  | { kind: "commentNature"; threadId: string };
 
 /** jobs 表の doc。payload は kind を除いた引数 */
 interface JobDoc {
@@ -106,6 +110,8 @@ export function schedulerOf(host: Pick<Host, "sql" | "env" | "now">): (job: Job)
     }
     if (job.kind === "resolveSlack" && !config.slack) return;
     if (job.kind === "indexRule" && host.env.RULE_EMBEDDINGS_ENABLED !== "true") return;
+    // AI の設定が無ければ規則だけで決める（本文を外へ送らない）
+    if (job.kind === "commentNature" && aiBlockReason(aiConfig(host.env).policy) !== null) return;
     enqueueJob(host.sql, job, host.now());
   };
 }
@@ -310,6 +316,13 @@ async function runJob(
           fetch: io.fetch,
         },
         job.jobId,
+      );
+      return DONE;
+    case "commentNature":
+      await classifyCommentNature(
+        { db: ctx(), env: host.env, fetch: io.fetch },
+        job.threadId,
+        (fn) => host.transaction(fn),
       );
       return DONE;
   }

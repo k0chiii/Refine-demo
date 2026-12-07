@@ -1,3 +1,4 @@
+import { scheduleAiNature } from "./commentNature";
 import {
   assignThread,
   carryForwardThread,
@@ -53,6 +54,7 @@ export const post = mutation({
     const { principal } = await requireUser(ctx);
     return runUseCase(async () => {
       const thread = await postComment(createAppContext(ctx), principal, args);
+      await scheduleAiNature(ctx, thread);
       return thread.id;
     });
   },
@@ -253,7 +255,7 @@ export const edit = mutation({
   handler: async (ctx, args) => {
     const { principal } = await requireUser(ctx);
     return runUseCase(async () => {
-      await editThread(createAppContext(ctx), principal, args);
+      await scheduleAiNature(ctx, await editThread(createAppContext(ctx), principal, args));
       return null;
     });
   },

@@ -232,7 +232,7 @@ export type ThreadView<T extends CommentThread = CommentThread> = T & {
   reasonRequired: boolean;
   /**
    * 閲覧者ができる操作。画面は権限を推測せず、これに従う。削除すると返信もまとめて消える。
-   * decide=採否（メッセージは対象外）、changeNature=性質の変更、confirmAnchor=持ち越した位置の確認、
+   * decide=採否（お疲れ様は対象外）、changeNature=性質の変更、confirmAnchor=持ち越した位置の確認、
    * replaceAnchor=持ち越した位置の変更（画面は PDF・画像・動画の紙面を出しているときだけ出す）
    */
   can: {
@@ -248,20 +248,28 @@ export type ThreadView<T extends CommentThread = CommentThread> = T & {
 /**
  * 画面に渡すスレッド（削除されていないもの）。削除できるのは投稿者本人とシステム管理者、訂正できるのは投稿者本人だけ。
  * 削除済みは一覧に出さないので、呼び出し側が渡す前に除く（listByRevision の既定）。
- * rights は閲覧者の制作物での許可（comment.post・comment.decide。呼び出し側が isAllowed で決める）。
+ * rights は閲覧者の制作物での許可（comment.post・comment.decide・comment.classify。呼び出し側が isAllowed で決める）。
  */
 export function presentThread<T extends CommentThread>(
   thread: T,
   viewerId: UserId,
   lifecycle: WorkLifecycle,
   viewer: DeleteActor = {},
-  rights: { mayPost: boolean; mayDecide: boolean } = { mayPost: false, mayDecide: false },
+  rights: { mayPost: boolean; mayDecide: boolean; mayClassify: boolean } = {
+    mayPost: false,
+    mayDecide: false,
+    mayClassify: false,
+  },
 ): ThreadView<T> {
   const who = {
     isAuthor: thread.authorId === viewerId && rights.mayPost,
     canDecide: rights.mayDecide,
   };
-  const n = presentNature(thread, who, lifecycle);
+  const n = presentNature(
+    thread,
+    { canClassify: rights.mayClassify, canDecide: rights.mayDecide },
+    lifecycle,
+  );
   return {
     ...thread,
     nature: n.nature,

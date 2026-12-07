@@ -52,8 +52,12 @@ function pushService(statuses: number[], headers: Record<string, string> = {}) {
  * 制作者（u_creator）が端末を登録している制作物に、校正者（u_reviewer）がコメントを書く。
  * 制作者への通知が 1 件でき、端末に送る仕事が 1 件積まれる
  */
-async function world(wrap?: (sql: Sql) => Sql) {
-  const db = fakeDb(wrap, { MF100_SYSTEM_ADMIN_SUBJECTS: "u_admin", ...(await vapidEnv()) });
+async function world(wrap?: (sql: Sql) => Sql, env: Record<string, string> = {}) {
+  const db = fakeDb(wrap, {
+    MF100_SYSTEM_ADMIN_SUBJECTS: "u_admin",
+    ...(await vapidEnv()),
+    ...env,
+  });
   const a = app(db);
   const call = async (name: string, args: unknown, subject: string) => {
     const res = await post(a, name, args, subject);
@@ -365,5 +369,75 @@ describe("GET /ws?token=", () => {
     );
     expect((await a.request("/ws?token=secret-token")).status).toBe(426);
     expect(db.upgrades).toEqual([]);
+  });
+});
+
+describe("コメントの性質を AI に聞く仕事（commentNature）", () => {
+  type World = Awaited<ReturnType<typeof world>>;
+  const href = (u: unknown): string => (u instanceof URL ? u.href : (u as string));
+  const say = (w: World, body: string) =>
+    w.ok(
+      "comments:post",
+      { revisionId: w.revisionId, body, kind: "correction", severity: "major" },
+      "u_reviewer",
+    ) as Promise<string>;
+  const natureJobs = (w: World) => w.db.jobs().filter((j) => j.kind === "commentNature");
+  const threadOf = async (w: World, id: string) =>
+    (
+      (await w.ok("revisions:get", { revisionId: w.revisionId }, "u_creator")) as {
+        threads: { id: string; nature: string; natureSource: string }[];
+      }
+    ).threads.find((t) => t.id === id)!;
+  /** 提供元（Anthropic）と端末の代わり。Anthropic には answer を返す */
+  const outside = (answer: () => Response) =>
+    vi.fn<typeof globalThis.fetch>(async (input) =>
+      href(input).includes("anthropic") ? answer() : new Response(null, { status: 201 }),
+    );
+  const claude = (nature: string) =>
+    new Response(
+      JSON.stringify({
+        stop_reason: "end_turn",
+        content: [{ type: "text", text: JSON.stringify({ nature }) }],
+      }),
+    );
+
+  it("AI の設定が無ければ積まない（規則だけで決める）", async () => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    const w = await world();
+    await say(w, "見てきた、楽しみ");
+    expect(natureJobs(w)).toEqual([]);
+  });
+
+  it("規則で決まらなかったものだけ積み、動かすと答えを反映して版の件数を数え直す", async () => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    const w = await world(undefined, { ANTHROPIC_API_KEY: "test-no-network" });
+    await say(w, "お疲れ様です！");
+    expect(natureJobs(w)).toEqual([]);
+    const id = await say(w, "見てきた、楽しみ");
+    expect(natureJobs(w).map((j) => j.payload)).toEqual([{ threadId: id }]);
+    const fetch = outside(() => claude("otsukare"));
+    await w.db.runDue({ fetch });
+    const sent = fetch.mock.calls.filter(([u]) => href(u).includes("anthropic"));
+    expect(sent).toHaveLength(1);
+    expect(JSON.parse(sent[0]![1]!.body as string).messages[0].content).toContain(
+      "見てきた、楽しみ",
+    );
+    expect(natureJobs(w)).toEqual([]);
+    expect(await threadOf(w, id)).toMatchObject({ nature: "note", natureSource: "ai" });
+    const [rev] = w.db.sql.exec("SELECT doc FROM revisions WHERE id = ?", w.revisionId);
+    expect(JSON.parse(rev!.doc as string)).toMatchObject({
+      openFindingCount: 0,
+      autoExcludedCount: 2,
+    });
+  });
+
+  it("提供元が落ちたら校正のまま、仕事は消える（やり直さない）", async () => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const w = await world(undefined, { ANTHROPIC_API_KEY: "test-no-network" });
+    const id = await say(w, "見てきた");
+    await w.db.runDue({ fetch: outside(() => new Response(null, { status: 529 })) });
+    expect(natureJobs(w)).toEqual([]);
+    expect(await threadOf(w, id)).toMatchObject({ nature: "finding", natureSource: "default" });
   });
 });

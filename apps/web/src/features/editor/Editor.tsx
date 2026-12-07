@@ -368,7 +368,7 @@ export function Editor({
   const can = data?.can ?? null;
   const resolvedCount = allThreads.filter(isClosed).length;
   const botCount = allThreads.filter((t) => t.origin && !isClosed(t)).length;
-  // メッセージは採否の対象外なので未解決に数えない（サーバーの件数と同じ）
+  // お疲れ様は採否の対象外なので未解決に数えない（サーバーの件数と同じ）
   const openCount = allThreads.filter((t) => !isClosed(t) && t.nature !== "note").length;
   const overlayThreads: OverlayThread[] = marksHidden
     ? []
@@ -666,12 +666,10 @@ export function Editor({
                   <M3eButton variant="filled" onClick={() => setSubmitOpen(true)}>
                     最初の版を提出
                   </M3eButton>
-                  {workData.actions.submit ? (
-                    <M3eButton variant="tonal" onClick={openAuthoring}>
-                      <M3eIcon slot="icon" name={authoring.icon} />
-                      {authoring.label}
-                    </M3eButton>
-                  ) : null}
+                  <M3eButton variant="tonal" onClick={openAuthoring}>
+                    <M3eIcon slot="icon" name={authoring.icon} />
+                    {authoring.label}
+                  </M3eButton>
                 </>
               )}
             </div>

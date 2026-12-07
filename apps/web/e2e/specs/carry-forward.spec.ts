@@ -9,7 +9,7 @@ test.describe("次の版への持ち越し", { tag: "@core" }, () => {
   }) => {
     const { revisionPath } = await submitFirstRevision(app);
     await reviewerComments(app, revisionPath, "凡例の文字が小さく、印刷時に読めません。");
-    // あいさつだけのコメント（メッセージ）は持ち越しの候補に出ない
+    // お疲れ様コメントは持ち越しの候補に出ない
     await app.freeComment("おつかれさまです！");
 
     await app.signInAs("mock-nogiku-creator");

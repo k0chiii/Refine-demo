@@ -1,5 +1,11 @@
 import { gatewayOptions } from "./gateway.ts";
-import type { AiCandidate } from "@mf100/domain";
+import {
+  type AiCandidate,
+  aiNaturePrompt,
+  aiNatureSchema,
+  type CommentNature,
+  natureFromAiAnswer,
+} from "@mf100/domain";
 import type { AiProofreadInput, AiProofreadProvider } from "./provider.ts";
 
 const SYSTEM = `あなたは大学祭（五月祭）の制作物の校正を手伝います。
@@ -41,9 +47,6 @@ export class AnthropicProofreader implements AiProofreadProvider {
   ) {}
 
   async proofread(input: AiProofreadInput): Promise<AiCandidate[]> {
-    const key = process.env.ANTHROPIC_API_KEY;
-    if (!key) throw new Error("anthropic_not_configured");
-    const gateway = gatewayOptions(process.env.AI_GATEWAY_URL);
     const rules = input.rules
       .slice(0, 300)
       .map(
@@ -51,12 +54,47 @@ export class AnthropicProofreader implements AiProofreadProvider {
           `- ${r.ruleId}: ${r.correct.join(" / ")} ← ${r.incorrect.join(" / ")}${r.description ? `（${r.description}）` : ""}`,
       )
       .join("\n");
-    // SDK なしの素の fetch（apps/cloudflare/src/ai/provider.ts と同じ本体）。再試行はしない
+    const parsed = (await this.message({
+      maxTokens: 16000,
+      effort: "medium",
+      timeoutMs: 600_000,
+      schema: SCHEMA,
+      system: SYSTEM,
+      content: `表記ルール:\n${rules || "（なし）"}\n\n<本文>\n${input.text}\n</本文>`,
+    })) as { candidates?: AiCandidate[] };
+    return Array.isArray(parsed.candidates) ? parsed.candidates : [];
+  }
+
+  async classifyNature(text: string): Promise<CommentNature | null> {
+    return natureFromAiAnswer(
+      await this.message({
+        maxTokens: 64,
+        effort: "low",
+        timeoutMs: 30_000,
+        schema: aiNatureSchema,
+        system: aiNaturePrompt,
+        content: `<コメント>\n${text}\n</コメント>`,
+      }),
+    );
+  }
+
+  /** messages API を 1 回呼び、JSON の答えを返す（SDK なしの素の fetch。apps/cloudflare/src/ai/provider.ts と同じ本体）。再試行はしない */
+  private async message(req: {
+    maxTokens: number;
+    effort: "low" | "medium";
+    timeoutMs: number;
+    schema: object;
+    system: string;
+    content: string;
+  }): Promise<unknown> {
+    const key = process.env.ANTHROPIC_API_KEY;
+    if (!key) throw new Error("anthropic_not_configured");
+    const gateway = gatewayOptions(process.env.AI_GATEWAY_URL);
     const response = await this.fetcher(
       `${gateway.baseURL ?? "https://api.anthropic.com"}/v1/messages`,
       {
         method: "POST",
-        signal: AbortSignal.timeout(600_000),
+        signal: AbortSignal.timeout(req.timeoutMs),
         headers: {
           "content-type": "application/json",
           "x-api-key": key,
@@ -66,16 +104,14 @@ export class AnthropicProofreader implements AiProofreadProvider {
         },
         body: JSON.stringify({
           model: this.model,
-          max_tokens: 16000,
+          max_tokens: req.maxTokens,
           fallbacks: "default",
-          output_config: { effort: "medium", format: { type: "json_schema", schema: SCHEMA } },
-          system: SYSTEM,
-          messages: [
-            {
-              role: "user",
-              content: `表記ルール:\n${rules || "（なし）"}\n\n<本文>\n${input.text}\n</本文>`,
-            },
-          ],
+          output_config: {
+            effort: req.effort,
+            format: { type: "json_schema", schema: req.schema },
+          },
+          system: req.system,
+          messages: [{ role: "user", content: req.content }],
         }),
       },
     );
@@ -89,7 +125,6 @@ export class AnthropicProofreader implements AiProofreadProvider {
     const text = (body.content ?? [])
       .flatMap((b) => (b.type === "text" ? [b.text ?? ""] : []))
       .join("");
-    const parsed = JSON.parse(text) as { candidates?: AiCandidate[] };
-    return Array.isArray(parsed.candidates) ? parsed.candidates : [];
+    return JSON.parse(text);
   }
 }

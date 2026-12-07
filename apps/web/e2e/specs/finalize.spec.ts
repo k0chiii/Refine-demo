@@ -27,9 +27,7 @@ test.describe("校了", { tag: "@smoke" }, () => {
     await expectFinalizedForCreator(app);
   });
 
-  test("あいさつだけのコメント（メッセージ）は校了を止めず、理由なしで校了できる", async ({
-    app,
-  }) => {
+  test("お疲れ様コメントは校了を止めず、理由なしで校了できる", async ({ app }) => {
     const { workPath, revisionPath } = await submitFirstRevision(app);
     await reviewerComments(app, revisionPath, "おつかれさまです！ありがとうございます✨");
 
@@ -40,7 +38,7 @@ test.describe("校了", { tag: "@smoke" }, () => {
     await app.btn("校了を宣言").click();
     const dialog = app.dialog();
     await expect(dialog.locator(".alert--warn")).toHaveCount(0);
-    // 自動判定で指摘から外れたものの件数は、校了の前に見える
+    // 自動判定のお疲れ様コメントの件数は、校了の前に見える
     await expect(dialog.getByTestId("finalize-auto-excluded")).toBeVisible();
     await dialog.locator("m3e-button", { hasText: "校了を確定する" }).click();
     await expect(dialog).toHaveCount(0, { timeout: 15_000 });
@@ -65,7 +63,7 @@ test.describe("校了", { tag: "@smoke" }, () => {
     await app.drawer("情報");
     await app.btn("校了を宣言").click();
     const dialog = app.dialog();
-    // 第1版のメッセージ（自動判定で指摘から除外）が数えられている = 第1版を見せている
+    // 第1版のお疲れ様コメント（自動判定）が数えられている = 第1版を見せている
     await expect(dialog.getByTestId("finalize-auto-excluded")).toBeVisible();
     await dialog.locator("m3e-button", { hasText: "校了を確定する" }).click();
     await expect(dialog).toHaveCount(0, { timeout: 15_000 });
