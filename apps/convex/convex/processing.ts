@@ -1,11 +1,11 @@
 import { RateLimiter, DAY } from "@convex-dev/rate-limiter";
-import { isAllowed } from "@mf100/domain";
 import { components } from "./_generated/api";
 import {
   beginItemUpload,
   completeItemUpload,
   failItemUpload,
   loadAuthorizedWork,
+  processingCapabilities,
   resumeItemUpload,
 } from "@mf100/application";
 import { v } from "convex/values";
@@ -41,11 +41,15 @@ export const status = query({
       workId,
       "work.view",
     );
-    const enabled =
-      process.env.PROCESSING_ENABLED === "true" &&
-      isAllowed("revision.submit", { principal, work, grants }) &&
-      work.lifecycle === "active" &&
-      (work.confidentiality !== "restricted" || process.env.PROCESSING_ALLOW_RESTRICTED === "true");
+    const { enabled } = processingCapabilities({
+      principal,
+      work,
+      grants,
+      settings: {
+        enabled: process.env.PROCESSING_ENABLED === "true",
+        allowRestricted: process.env.PROCESSING_ALLOW_RESTRICTED === "true",
+      },
+    });
     return { enabled, kinds: enabled ? enabledKinds() : [] };
   },
 });

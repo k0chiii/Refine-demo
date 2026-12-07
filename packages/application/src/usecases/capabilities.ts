@@ -176,3 +176,19 @@ export function accountCapabilities(principal: Principal) {
     canAssignApprovers: hasOrgPermission(principal, orgPermissions.approversAssign),
   };
 }
+
+/**
+ * 派生処理（画像の変換など）を画面に出すか（processing.status）。版を出せる人が、進行中の制作物で使える。
+ * 非公開・取扱注意の制作物は、サーバーの設定で許したときだけ
+ */
+export function processingCapabilities(
+  input: AuthorizationContext & { settings: { enabled: boolean; allowRestricted: boolean } },
+) {
+  return {
+    enabled:
+      input.settings.enabled &&
+      isAllowed("revision.submit", input) &&
+      input.work.lifecycle === "active" &&
+      (input.work.confidentiality !== "restricted" || input.settings.allowRestricted),
+  };
+}

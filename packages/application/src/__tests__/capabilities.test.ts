@@ -4,6 +4,7 @@ import {
   accountCapabilities,
   canEditApprovers,
   checkCapabilities,
+  processingCapabilities,
   revisionCapabilities,
   threadCapabilities,
   workCapabilities,
@@ -231,5 +232,28 @@ describe("組織権限からの旗", () => {
       canCreateWorks: true,
       canAssignApprovers: true,
     });
+  });
+});
+
+describe("派生処理を出すか（processingCapabilities）", () => {
+  const on = { enabled: true, allowRestricted: false };
+  const at = (
+    principal: (typeof principals)[keyof typeof principals],
+    over: Partial<Work> = {},
+    settings = on,
+  ) => processingCapabilities({ work: work(over), grants: [], principal, settings }).enabled;
+
+  it("設定が有効なとき、版を出せる人が進行中の制作物で使える", () => {
+    expect(at(principals.creator)).toBe(true);
+    expect(at(principals.manager)).toBe(false);
+    expect(at(principals.creator, { lifecycle: "on_hold" })).toBe(false);
+    expect(at(principals.creator, {}, { enabled: false, allowRestricted: true })).toBe(false);
+  });
+
+  it("非公開・取扱注意は設定で許したときだけ", () => {
+    expect(at(principals.creator, { confidentiality: "restricted" })).toBe(false);
+    expect(
+      at(principals.creator, { confidentiality: "restricted" }, { ...on, allowRestricted: true }),
+    ).toBe(true);
   });
 });
