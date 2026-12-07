@@ -58,6 +58,7 @@ import {
   assertThreadNotDeleted,
   assertCanDeleteReply,
   confirmCarriedAnchor,
+  replaceCarriedAnchor,
   isAllowed,
   planReplyEdit,
   planThreadDeletion,
@@ -921,6 +922,44 @@ export async function confirmThreadAnchor(
     work.lifecycle,
   );
   if (thread.anchorCarried) await ctx.threads.update(next);
+  return next;
+}
+
+/**
+ * 持ち越したコメントの位置を置き直す（「位置を変更」。計画 R1 2026-12-05）。人と状態は「位置を確認」と同じ。
+ * 位置はコメントの版の添付に合う PDF・画像・動画のものだけ（replaceCarriedAnchor）。前の位置は履歴（anchor_replaced）に残す。
+ * 本文・返信・性質・採否は変えず、通知もしない
+ */
+export async function replaceThreadAnchor(
+  ctx: AppContext,
+  principal: Principal,
+  input: { threadId: string; anchor: Anchor },
+): Promise<CommentThread> {
+  const thread = await ctx.threads.findById(input.threadId);
+  if (!thread) throw new DomainError("forbidden", { threadId: input.threadId });
+  const revision = await ctx.revisions.findById(thread.revisionId);
+  if (!revision) throw new DomainError("forbidden", { threadId: input.threadId });
+  const { work, grants } = await loadAuthorizedWork(ctx, principal, revision.workId, "work.view");
+  const authz = { work, grants, principal };
+  const artifact = await ctx.artifacts.findById(input.anchor.artifactId);
+  const next = replaceCarriedAnchor(
+    thread,
+    input.anchor,
+    artifact,
+    {
+      isAuthor: thread.authorId === principal.userId && isAllowed("comment.post", authz),
+      canDecide: isAllowed("comment.decide", authz),
+    },
+    work.lifecycle,
+  );
+  await ctx.threads.update(next);
+  await ctx.threads.appendEvent({
+    threadId: thread.id,
+    eventType: "anchor_replaced",
+    actorId: principal.userId,
+    payload: { ...(thread.anchor ? { from: thread.anchor } : {}), to: input.anchor },
+    createdAt: ctx.clock.now(),
+  });
   return next;
 }
 

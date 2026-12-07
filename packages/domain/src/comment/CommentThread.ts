@@ -162,7 +162,9 @@ export type CommentEventType =
   /** 返信の削除（payload.replyEventId が削除した返信。返信の本文は元のイベントに残す） */
   | "reply_deleted"
   /** 返信の訂正（payload.replyEventId・訂正後の body・bodyFormat。返信の元の本文はそのイベントに残す） */
-  | "reply_edited";
+  | "reply_edited"
+  /** 持ち越したコメントの位置の置き直し（payload.from が前の位置。位置が無かったときは無い。payload.to が新しい位置。carryAnchor.ts） */
+  | "anchor_replaced";
 
 /**
  * 投稿者本人のみ、未判断（open/acknowledged）の間だけ訂正できる。訂正前の本文は呼び出し側がイベントに残す。

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   accountCapabilities,
   canEditApprovers,
+  carriedAnchorCapabilities,
   checkCapabilities,
   processingCapabilities,
   revisionCapabilities,
@@ -138,6 +139,37 @@ describe("校正画面の操作可否（revisionCapabilities）", () => {
     for (const lifecycle of ["draft", "on_hold", "cancelled", "finalized"] as const)
       expect(revisionCapabilities({ ...base, work: work({ lifecycle }) }).can.void).toBe(false);
     expect(revisionCapabilities(base).can.void).toBe(true);
+  });
+});
+
+describe("持ち越したコメントの位置の操作可否（carriedAnchorCapabilities）", () => {
+  const point = { x: 0.5, y: 0.5 };
+  const marked = {
+    carriedFromThreadId: "t0",
+    anchor: { type: "pdf_pin" as const, artifactId: "a2", page: 1, point },
+    anchorCarried: true,
+  };
+  const author = { isAuthor: true, canDecide: false };
+  const other = { isAuthor: false, canDecide: false };
+
+  it("前版の位置の印があれば確認も変更もでき、位置が無いまま持ち越したものは変更だけ", () => {
+    expect(carriedAnchorCapabilities(marked, author, "active")).toEqual({
+      confirmAnchor: true,
+      replaceAnchor: true,
+    });
+    expect(carriedAnchorCapabilities({ carriedFromThreadId: "t0" }, author, "active")).toEqual({
+      confirmAnchor: false,
+      replaceAnchor: true,
+    });
+  });
+
+  it("投稿者でも採否判断者でもない人・校了後・確かめた後は出さない", () => {
+    const none = { confirmAnchor: false, replaceAnchor: false };
+    expect(carriedAnchorCapabilities(marked, other, "active")).toEqual(none);
+    expect(carriedAnchorCapabilities(marked, author, "finalized")).toEqual(none);
+    const { anchorCarried: _, ...confirmed } = marked;
+    void _;
+    expect(carriedAnchorCapabilities(confirmed, author, "active")).toEqual(none);
   });
 });
 

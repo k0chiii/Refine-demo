@@ -1,4 +1,5 @@
 import {
+  carriedAnchorCapabilities,
   checkCapabilities,
   closeExpiredReviews,
   listCommentFileViews,
@@ -10,7 +11,6 @@ import {
   toggleRevisionReactionUseCase,
 } from "@mf100/application";
 import {
-  canConfirmCarriedAnchor,
   DomainError,
   isAccepting,
   isAllowed,
@@ -70,7 +70,8 @@ export const get = query({
             ...view.can,
             decide: n.canDecide,
             changeNature: n.canChangeNature,
-            confirmAnchor: canConfirmCarriedAnchor(t, who, work.lifecycle),
+            // 「位置を確認」「位置を変更」（持ち越したコメントだけ）
+            ...carriedAnchorCapabilities(t, who, work.lifecycle),
           },
         };
       });

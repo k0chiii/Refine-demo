@@ -2228,16 +2228,16 @@
 | `${who}から` | packages/application/src/usecases/checks.ts:55 |
 | `専門確認が完了しました` | packages/application/src/usecases/checks.ts:110 |
 | `${…}が「${check.label}」を完了しました` | packages/application/src/usecases/checks.ts:111 |
-| `新しいコメント` | packages/application/src/usecases/comments.ts:209 |
-| `コメントに返信がありました` | packages/application/src/usecases/comments.ts:321 |
-| `メンションされました` | packages/application/src/usecases/comments.ts:495 |
-| `コメントの採否が決まりました` | packages/application/src/usecases/comments.ts:545 |
-| `${…}が「${label}」にしました${…}: ${…}` | packages/application/src/usecases/comments.ts:546 |
-| `（理由: ${…}）` | packages/application/src/usecases/comments.ts:547 |
-| `「${label}」にしました` | packages/application/src/usecases/comments.ts:549 |
-| `コメントの対応担当になりました` | packages/application/src/usecases/comments.ts:588 |
-| `${who}から` | packages/application/src/usecases/comments.ts:589 |
-| `コメントが次版へ持ち越されました` | packages/application/src/usecases/comments.ts:890 |
+| `新しいコメント` | packages/application/src/usecases/comments.ts:210 |
+| `コメントに返信がありました` | packages/application/src/usecases/comments.ts:322 |
+| `メンションされました` | packages/application/src/usecases/comments.ts:496 |
+| `コメントの採否が決まりました` | packages/application/src/usecases/comments.ts:546 |
+| `${…}が「${label}」にしました${…}: ${…}` | packages/application/src/usecases/comments.ts:547 |
+| `（理由: ${…}）` | packages/application/src/usecases/comments.ts:548 |
+| `「${label}」にしました` | packages/application/src/usecases/comments.ts:550 |
+| `コメントの対応担当になりました` | packages/application/src/usecases/comments.ts:589 |
+| `${who}から` | packages/application/src/usecases/comments.ts:590 |
+| `コメントが次版へ持ち越されました` | packages/application/src/usecases/comments.ts:891 |
 | `表記ルールの提案が届きました` | packages/application/src/usecases/notation.ts:645 |
 | `${…}カテゴリ ${input.categoryCode}「${…}」: ${…}` | packages/application/src/usecases/notation.ts:647 |
 | `${who}から・` | packages/application/src/usecases/notation.ts:647 |
@@ -2518,12 +2518,12 @@
 | `（不明なユーザー）` | apps/convex/convex/works.ts:512,517 |
 | `自動校正の未確認のコメント ${openBot} 件を残して校了${…}` | packages/application/src/usecases/approvals.ts:151 |
 | `校了者` | packages/application/src/usecases/approvals.ts:166,217 |
-| `確認済み` | packages/application/src/usecases/comments.ts:80 |
-| `採用` | packages/application/src/usecases/comments.ts:81 |
-| `不採用` | packages/application/src/usecases/comments.ts:82 |
-| `次版へ持ち越し` | packages/application/src/usecases/comments.ts:83 |
-| `反映済み` | packages/application/src/usecases/comments.ts:84 |
-| `（添付ファイル ${count} 件）` | packages/application/src/usecases/comments.ts:109 |
+| `確認済み` | packages/application/src/usecases/comments.ts:81 |
+| `採用` | packages/application/src/usecases/comments.ts:82 |
+| `不採用` | packages/application/src/usecases/comments.ts:83 |
+| `次版へ持ち越し` | packages/application/src/usecases/comments.ts:84 |
+| `反映済み` | packages/application/src/usecases/comments.ts:85 |
+| `（添付ファイル ${count} 件）` | packages/application/src/usecases/comments.ts:110 |
 | `${t.acceptingLabel}が受付中` | packages/application/src/usecases/dashboard.ts:422 |
 | `カテゴリ ${draft.categoryCode} を編集する権限がありません` | packages/application/src/usecases/notation.ts:414 |
 | `移動元のカテゴリを編集する権限がありません` | packages/application/src/usecases/notation.ts:430 |

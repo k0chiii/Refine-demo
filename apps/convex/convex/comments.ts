@@ -2,6 +2,7 @@ import {
   assignThread,
   carryForwardThread,
   confirmThreadAnchor,
+  replaceThreadAnchor,
   decideThread,
   deleteReply,
   deleteThread,
@@ -322,6 +323,18 @@ export const confirmAnchor = mutation({
     const { principal } = await requireUser(ctx);
     return runUseCase(async () => {
       await confirmThreadAnchor(createAppContext(ctx), principal, args);
+      return null;
+    });
+  },
+});
+
+/** 持ち越したコメントの位置を置き直す（「位置を変更」）。投稿者本人と採否判断者だけ。PDF・画像・動画の位置だけ。通知しない */
+export const replaceAnchor = mutation({
+  args: { threadId: v.id("commentThreads"), anchor: anchorValidator },
+  handler: async (ctx, args) => {
+    const { principal } = await requireUser(ctx);
+    return runUseCase(async () => {
+      await replaceThreadAnchor(createAppContext(ctx), principal, args);
       return null;
     });
   },

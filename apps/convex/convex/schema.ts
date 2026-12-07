@@ -580,6 +580,7 @@ export default defineSchema({
       v.literal("deleted"),
       v.literal("reply_deleted"),
       v.literal("reply_edited"),
+      v.literal("anchor_replaced"),
     ),
     actorId: v.string(),
     reason: v.optional(v.string()),

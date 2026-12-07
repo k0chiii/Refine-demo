@@ -2,9 +2,12 @@ import { describe, expect, it } from "vite-plus/test";
 import type { Anchor } from "../comment/Anchor.ts";
 import {
   canConfirmCarriedAnchor,
+  canReplaceCarriedAnchor,
   type CarryArtifact,
   carryAnchor,
   confirmCarriedAnchor,
+  replaceCarriedAnchor,
+  type ReplaceArtifact,
 } from "../comment/carryAnchor.ts";
 import { planCarryForward } from "../comment/CommentThread.ts";
 import { makeThread, T0 } from "./fixtures.ts";
@@ -229,5 +232,117 @@ describe("位置を確認（前版の位置の印を外す）", () => {
     expect(canConfirmCarriedAnchor(carried, author, "finalized")).toBe(false);
     expect(canConfirmCarriedAnchor({ ...carried, deletedAt: T0 }, author, "active")).toBe(false);
     expect(canConfirmCarriedAnchor(makeThread(), author, "active")).toBe(false);
+  });
+});
+
+describe("持ち越したコメントの位置を置き直す", () => {
+  const marked = makeThread({
+    revisionId: "rev2",
+    carriedFromThreadId: "t0",
+    anchor: { type: "pdf_pin", artifactId: "b1", page: 1, point },
+    artifactId: "b1",
+    anchorCarried: true,
+  });
+  const unplaced = makeThread({ revisionId: "rev2", carriedFromThreadId: "t0" });
+  const author = { isAuthor: true, canDecide: false };
+  const decider = { isAuthor: false, canDecide: true };
+  const other = { isAuthor: false, canDecide: false };
+  const pdf: ReplaceArtifact = {
+    id: "b1",
+    revisionId: "rev2",
+    type: "pdf",
+    role: "source",
+    fileName: "poster.pdf",
+  };
+  const image: ReplaceArtifact = {
+    id: "b2",
+    revisionId: "rev2",
+    type: "image",
+    role: "source",
+    fileName: "a.png",
+  };
+  const newRect: Anchor = { type: "pdf_rect", artifactId: "b1", page: 2, rect };
+
+  it("前版の位置の印があるコメントは、新しい位置に置き換わり印が外れる。本文・採否ほかは変えない", () => {
+    for (const who of [author, decider]) {
+      const next = replaceCarriedAnchor(marked, newRect, pdf, who, "active");
+      const { anchorCarried: _, anchor: _a, ...rest } = marked;
+      void _;
+      void _a;
+      expect(next).toEqual({ ...rest, anchor: newRect, artifactId: "b1" });
+    }
+  });
+
+  it("位置が無いまま持ち越したコメントにも位置を置ける（画像・動画も）", () => {
+    const pin: Anchor = { type: "image_pin", artifactId: "b2", point };
+    expect(replaceCarriedAnchor(unplaced, pin, image, author, "active")).toMatchObject({
+      anchor: pin,
+      artifactId: "b2",
+    });
+    const video: ReplaceArtifact = { ...pdf, id: "b3", type: "video", fileName: "a.mp4" };
+    const at: Anchor = { type: "video_time", artifactId: "b3", start: 3 };
+    expect(replaceCarriedAnchor(unplaced, at, video, decider, "active").anchor).toEqual(at);
+  });
+
+  it("ほかの人・校了後・削除済みは置き直せない", () => {
+    expect(() => replaceCarriedAnchor(marked, newRect, pdf, other, "active")).toThrowError(
+      code("forbidden"),
+    );
+    expect(() => replaceCarriedAnchor(marked, newRect, pdf, author, "finalized")).toThrowError(
+      code("work_already_finalized"),
+    );
+    expect(() =>
+      replaceCarriedAnchor({ ...marked, deletedAt: T0 }, newRect, pdf, author, "active"),
+    ).toThrowError(code("comment_thread_deleted"));
+  });
+
+  it("持ち越していないコメントと、位置を確かめた持ち越しのコメントは置き直せない", () => {
+    const own = makeThread({ revisionId: "rev2" });
+    expect(() => replaceCarriedAnchor(own, newRect, pdf, author, "active")).toThrowError(
+      code("forbidden"),
+    );
+    const { anchorCarried: _, ...confirmed } = marked;
+    void _;
+    expect(() => replaceCarriedAnchor(confirmed, newRect, pdf, author, "active")).toThrowError(
+      code("forbidden"),
+    );
+  });
+
+  it("位置は PDF・画像・動画のものだけ。範囲が不正なもの、ほかの版・種類の合わない添付は拒否", () => {
+    const text: Anchor = { type: "text_range", artifactId: "b1", start: 0, end: 3, quote: "abc" };
+    expect(() => replaceCarriedAnchor(marked, text, pdf, author, "active")).toThrowError(
+      code("anchor_invalid"),
+    );
+    const bad: Anchor = { type: "pdf_rect", artifactId: "b1", page: 0, rect };
+    expect(() => replaceCarriedAnchor(marked, bad, pdf, author, "active")).toThrowError(
+      code("anchor_invalid"),
+    );
+    const otherRevision = { ...pdf, revisionId: "rev1" };
+    expect(() =>
+      replaceCarriedAnchor(marked, newRect, otherRevision, author, "active"),
+    ).toThrowError(code("anchor_artifact_mismatch"));
+    const imagePin: Anchor = { type: "image_pin", artifactId: "b1", point };
+    expect(() => replaceCarriedAnchor(marked, imagePin, pdf, author, "active")).toThrowError(
+      code("anchor_artifact_mismatch"),
+    );
+    expect(() => replaceCarriedAnchor(marked, newRect, null, author, "active")).toThrowError(
+      code("anchor_artifact_mismatch"),
+    );
+    const elsewhere: Anchor = { ...newRect, artifactId: "b9" };
+    expect(() => replaceCarriedAnchor(marked, elsewhere, pdf, author, "active")).toThrowError(
+      code("anchor_artifact_mismatch"),
+    );
+  });
+
+  it("canReplaceCarriedAnchor: 持ち越しで印があるか位置が無く、置き直せる人で、校了前・削除前のときだけ真", () => {
+    expect(canReplaceCarriedAnchor(marked, author, "active")).toBe(true);
+    expect(canReplaceCarriedAnchor(unplaced, decider, "active")).toBe(true);
+    expect(canReplaceCarriedAnchor(marked, other, "active")).toBe(false);
+    expect(canReplaceCarriedAnchor(marked, author, "finalized")).toBe(false);
+    expect(canReplaceCarriedAnchor({ ...marked, deletedAt: T0 }, author, "active")).toBe(false);
+    expect(canReplaceCarriedAnchor(makeThread(), author, "active")).toBe(false);
+    const { anchorCarried: _, ...confirmed } = marked;
+    void _;
+    expect(canReplaceCarriedAnchor(confirmed, author, "active")).toBe(false);
   });
 });

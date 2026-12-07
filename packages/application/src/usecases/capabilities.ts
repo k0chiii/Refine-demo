@@ -1,5 +1,7 @@
 import {
+  canConfirmCarriedAnchor,
   canReactToRevision,
+  canReplaceCarriedAnchor,
   canTransition,
   declarationReachesQuorum,
   hasOrgPermission,
@@ -11,6 +13,7 @@ import {
   orgPermissions,
   type ApprovalProgress,
   type AuthorizationContext,
+  type CarriedAnchorConfirmer,
   type CommentThread,
   type Instant,
   type Principal,
@@ -117,6 +120,21 @@ export function threadCapabilities(
       input.thread.deletedAt === undefined &&
       isAllowed("comment.decide", input) &&
       input.work.lifecycle !== "finalized",
+  };
+}
+
+/**
+ * 持ち越したコメントの位置の操作（「位置を確認」と「位置を変更」）。人は投稿者本人か採否判断者（presentNature と同じ who）。
+ * 「位置を変更」は、画面が PDF・画像・動画の添付を出しているときだけ出す（ほかの種類では位置を選び直せない）
+ */
+export function carriedAnchorCapabilities(
+  thread: Pick<CommentThread, "carriedFromThreadId" | "anchorCarried" | "anchor" | "deletedAt">,
+  who: CarriedAnchorConfirmer,
+  lifecycle: WorkLifecycle,
+) {
+  return {
+    confirmAnchor: canConfirmCarriedAnchor(thread, who, lifecycle),
+    replaceAnchor: canReplaceCarriedAnchor(thread, who, lifecycle),
   };
 }
 
