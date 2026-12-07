@@ -1,4 +1,12 @@
-import { isWorkspace, type Workspace } from "@mf100/domain";
+import {
+  defaultWorkListFilter,
+  isEmptyWorkListFilter,
+  isWorkspace,
+  parseWorkListFilter,
+  serializeWorkListFilter,
+  type WorkListFilter,
+  type Workspace,
+} from "@mf100/domain";
 
 /**
  * 最後に使った入口（制作・校正）。端末ごとの覚え書きで、開く入口の選び方は domain の landingWorkspace。
@@ -27,3 +35,28 @@ export const workspacePath = { make: "/make", check: "/check" } as const satisfi
   Workspace,
   string
 >;
+
+/**
+ * 制作物一覧で最後に使ったフィルター（人ごと・端末ごと）。ナビゲーションと「制作物一覧へ戻る」は、これで一覧を開く。
+ * 失敗の扱いは入口の覚え書きと同じ（読めなければフィルターなし）。条件が空になったら消す。
+ */
+const worksListKey = (userId: string) => `mf100.worksListFilter.${userId}`;
+
+export function readWorksListFilter(userId: string | undefined): WorkListFilter {
+  if (!userId) return defaultWorkListFilter;
+  try {
+    const v = localStorage.getItem(worksListKey(userId));
+    return v ? parseWorkListFilter(JSON.parse(v)) : defaultWorkListFilter;
+  } catch {
+    return defaultWorkListFilter;
+  }
+}
+
+export function rememberWorksListFilter(userId: string, filter: WorkListFilter): void {
+  try {
+    if (isEmptyWorkListFilter(filter)) localStorage.removeItem(worksListKey(userId));
+    else localStorage.setItem(worksListKey(userId), serializeWorkListFilter(filter));
+  } catch {
+    // 覚えられなくても、次に一覧をフィルターなしで開くだけ
+  }
+}
