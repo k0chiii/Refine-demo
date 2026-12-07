@@ -5492,6 +5492,9 @@ m3e-snackbar {
   position: absolute;
   pointer-events: none;
 }
+.wlive__refused-layer {
+  position: relative;
+}
 .wlive__layer > * {
   pointer-events: auto;
 }

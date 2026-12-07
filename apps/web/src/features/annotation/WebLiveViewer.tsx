@@ -533,6 +533,12 @@ export function WebLiveViewer({
             </div>
           </M3eCard>
         ) : null}
+        {/* 埋め込めないときは画面の枠ごと隠すので、位置なしの投稿欄はここに出す（枠の中の層だと見えず、書けなかった） */}
+        {noBridge && renderInPage ? (
+          <div className="wlive__refused-layer">
+            {renderInPage({ width: 0, height: 0, rotation: 0 }, null)}
+          </div>
+        ) : null}
         <div
           className={`wlive__fit ${noBridge ? "wlive__fit--hidden" : ""}`}
           ref={fitRef}
@@ -567,7 +573,7 @@ export function WebLiveViewer({
               </DeviceFrame>
             )}
           </div>
-          {renderInPage && layer.w > 0 ? (
+          {renderInPage && layer.w > 0 && !noBridge ? (
             <div
               className="wlive__layer"
               style={{ left: layer.x, top: layer.y, width: layer.w, height: layer.h }}
