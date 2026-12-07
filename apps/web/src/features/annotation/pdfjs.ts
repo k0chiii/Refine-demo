@@ -39,6 +39,18 @@ export const pdfDocumentParams = {
   useSystemFonts: true,
 } as const;
 
+let sharedWorker: pdfjs.PDFWorker | null = null;
+
+/**
+ * 文書を開くときの指定（pdfDocumentParams ＋ 使い回すワーカー）。
+ * ワーカーを渡さないと PDF.js は文書ごとに Worker を作り、閉じると止めるので、開くたびにワーカー（約 1MB）の
+ * 読み込み・評価と初期化のやり取りが走る。渡した Worker は、文書を閉じても PDF.js が止めない
+ */
+export function pdfOpenParams() {
+  if (!sharedWorker || sharedWorker.destroyed) sharedWorker = new pdfjs.PDFWorker();
+  return { ...pdfDocumentParams, worker: sharedWorker };
+}
+
 /** 届いた分を PDF.js に渡す前にまとめる大きさ・間隔（ネットワークの細かい断片を 1 つずつワーカーに送らない） */
 const FLUSH_BYTES = 128 * 1024;
 const FLUSH_MS = 60;
@@ -69,7 +81,7 @@ export async function openPdfFromDownload(
     const blob = download.completed ?? (await download.blob);
     return pdfjs.getDocument({
       data: new Uint8Array(await blob.arrayBuffer()),
-      ...pdfDocumentParams,
+      ...pdfOpenParams(),
     });
   };
   await download.ready;
@@ -106,7 +118,7 @@ export async function openPdfFromDownload(
   if (!sub) return whole();
 
   transport = new ArtifactRangeTransport(download, download.total, concat(sub.initial), onError);
-  return pdfjs.getDocument({ range: transport, ...pdfDocumentParams });
+  return pdfjs.getDocument({ range: transport, ...pdfOpenParams() });
 }
 
 /** PDF.js の PDFDataRangeTransport: 離れた範囲の要求を、添付の範囲取得（または受け取り済みの分）で満たす */
