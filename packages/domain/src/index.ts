@@ -13,6 +13,7 @@ export * from "./work/approvers.ts";
 export * from "./work/workInput.ts";
 export * from "./work/metadata.ts";
 export * from "./work/submitTarget.ts";
+export * from "./work/kinds.ts";
 export * from "./work/bulkImport.ts";
 export * from "./work/workStats.ts";
 export * from "./work/listFilter.ts";
