@@ -142,6 +142,10 @@
 .thread-panel__root .thread__head {
   min-height: 40px;
 }
+/* 「位置を確認」は「前版の位置」の下に左寄せ（グリッドの幅いっぱいに広げない） */
+.thread__confirm-anchor {
+  justify-self: start;
+}
 .thread-panel__replies {
   display: flex;
   flex-direction: column;

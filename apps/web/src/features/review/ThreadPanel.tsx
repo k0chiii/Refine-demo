@@ -149,6 +149,10 @@ export function ThreadPanel({
     setConfirmDelete(false);
   });
   const toggleReaction = useMutation(api.comments.toggleReaction);
+  const confirmAnchor = useMutation(api.comments.confirmAnchor);
+  const doConfirmAnchor = useAction(async () => {
+    await confirmAnchor({ threadId: t.id as Id<"commentThreads"> });
+  });
   const [sheetOpen, setSheetOpen] = useState(false);
   const actions: ActionSheetItem[] = [
     ...(decidable && !closed
@@ -355,6 +359,17 @@ export function ThreadPanel({
             <CommentAttachments files={t.files} confidentiality={confidentiality} />
           ) : null}
           <ThreadMeta thread={t} placeState={placeState} />
+          {t.can.confirmAnchor ? (
+            <M3eButton
+              variant="text"
+              className="thread__confirm-anchor"
+              disabled={doConfirmAnchor.pending}
+              onClick={() => void doConfirmAnchor.run()}
+            >
+              <M3eIcon slot="icon" name="check" />
+              位置を確認
+            </M3eButton>
+          ) : null}
           <ReactionRow
             id={`tr-${t.id}`}
             reactions={t.reactions}

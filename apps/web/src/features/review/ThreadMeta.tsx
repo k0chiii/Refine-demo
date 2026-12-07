@@ -86,6 +86,12 @@ export function ThreadMeta({
         </StatusText>
       ) : null}
       {t.carriedFromThreadId ? <StatusText icon="redo">前版から持ち越し</StatusText> : null}
+      {/* 持ち越しで前版の位置をそのまま置いた（人が「位置を確認」するまで出す。§3.2） */}
+      {t.anchorCarried ? (
+        <StatusText icon="history" className="thread__carried-anchor">
+          前版の位置
+        </StatusText>
+      ) : null}
       {t.assignee ? <StatusText icon="person">担当 {t.assignee.name}</StatusText> : null}
     </div>
   );
