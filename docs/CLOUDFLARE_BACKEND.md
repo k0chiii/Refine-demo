@@ -233,7 +233,6 @@ Convex に無い名前が登録表に 5 本ある（`collaboration:getSnapshot` 
 | `notifications:sendTest`            | mutation      | public    | 1 ファイル      | あり              |
 | `notifications:unreadCount`         | query         | public    | 2 ファイル      | あり              |
 | `planInfo:check`                    | mutation      | public    | -               | あり              |
-| `planInfo:compare`                  | mutation      | public    | -               | あり              |
 | `planInfo:sync`                     | mutation      | internal  | -               | -                 |
 | `presence:disconnect`               | mutation      | public    | 1 ファイル      | あり              |
 | `presence:heartbeat`                | mutation      | public    | 1 ファイル      | あり              |

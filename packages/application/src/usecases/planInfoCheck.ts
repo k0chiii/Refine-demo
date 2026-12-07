@@ -1,5 +1,7 @@
 import {
+  canCompleteChecks,
   checkRegisteredPlanInfoInText,
+  DomainError,
   isAccepting,
   PLAN_INFO_BOT_ID,
   planInfoCheckFingerprint,
@@ -28,25 +30,30 @@ async function acceptingRevisionForWork(ctx: AppContext, work: Work): Promise<Re
 }
 
 /**
- * 登録済み企画情報と版本文を照合し、不一致は warn-only の bot スレッドで知らせる（71B）。
- * 制作者が直す。AI は Convex action 側で本文を渡して呼ぶ。
+ * 登録済み企画情報と版本文を照合し、不一致は warn-only の bot スレッドで知らせる（71B）。制作者が直す。
+ * 呼べるのは校正に関わる人（制作者・統括・校了者・割り当てられた校正者・管理者）だけ。
+ * 本文は版のものに限る: 呼び手が渡した文で bot に指摘させない（利用者回答 2026-12-07「B」）
  */
 export async function syncPlanInfoWarnings(
   ctx: AppContext,
   principal: Principal,
   workId: string,
-  opts: { revisionId?: string; textOverride?: string } = {},
+  opts: { revisionId?: string } = {},
 ): Promise<{ created: number; skipped: string | null }> {
-  const { work } = await loadAuthorizedWork(ctx, principal, workId, "work.view");
-  const info = work.registeredPlanInfo;
-  if (!info || Object.keys(info).length === 0)
-    return { created: 0, skipped: "no_registered_plan_info" };
+  const { work, grants } = await loadAuthorizedWork(ctx, principal, workId, "work.view");
   const revision =
     (opts.revisionId ? await ctx.revisions.findById(opts.revisionId) : null) ??
     (await acceptingRevisionForWork(ctx, work));
+  const assigned =
+    !!revision && (await ctx.assignments.find(revision.id, principal.userId)) !== null;
+  if (!canCompleteChecks({ work, grants, principal }, assigned))
+    throw new DomainError("forbidden", { action: "review.participate" });
+  const info = work.registeredPlanInfo;
+  if (!info || Object.keys(info).length === 0)
+    return { created: 0, skipped: "no_registered_plan_info" };
   if (!revision || !isAccepting(revision)) return { created: 0, skipped: "no_accepting_revision" };
   if (work.lifecycle === "finalized") return { created: 0, skipped: "work_finalized" };
-  const text = opts.textOverride ?? (await revisionText(ctx, work));
+  const text = await revisionText(ctx, work);
   if (!text) return { created: 0, skipped: "no_text" };
 
   const items = checkRegisteredPlanInfoInText(text, info);
