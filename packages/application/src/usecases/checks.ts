@@ -12,7 +12,7 @@ import {
 } from "@mf100/domain";
 import type { AppContext } from "../ports.ts";
 import { loadAuthorizedWork } from "../shared.ts";
-import { about, notify, personName, workStakeholders } from "./notifications.ts";
+import { about, notifyEvent, personName } from "./notifications.ts";
 
 /**
  * 専門確認（必須チェック）（§2.2-4 / C3 / D6）。
@@ -47,7 +47,9 @@ export async function addRequiredCheck(
   });
   if (check.assigneeId) {
     const who = await personName(ctx, principal.userId);
-    await notify(ctx, [check.assigneeId], principal.userId, {
+    const event = { type: "check_requested", assigneeId: check.assigneeId } as const;
+    const context = { actorId: principal.userId };
+    await notifyEvent(ctx, event, context, {
       kind: "check_requested",
       title: "専門確認を依頼されました",
       body: `${about(work.title, revisionLabel(revision), who ? `${who}から` : null)}: ${check.label}`,
@@ -102,7 +104,8 @@ export async function completeRequiredCheck(
     at: ctx.clock.now(),
   });
   const who = await personName(ctx, principal.userId);
-  await notify(ctx, workStakeholders(work), principal.userId, {
+  const context = { actorId: principal.userId, work };
+  await notifyEvent(ctx, { type: "check_completed" }, context, {
     kind: "check_completed",
     title: "専門確認が完了しました",
     body: `${about(work.title, revisionLabel(revision), who)}が「${check.label}」を完了しました`,

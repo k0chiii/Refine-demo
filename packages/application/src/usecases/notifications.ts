@@ -1,8 +1,10 @@
 import {
-  approversOf,
   canSeeNotificationSubject,
   DomainError,
   memberTeamIds,
+  type NotificationContext,
+  type NotificationEvent,
+  notificationRecipients,
   type Principal,
   recipientPrincipal,
   type Team,
@@ -141,7 +143,7 @@ function subjectLoader(ctx: AppContext) {
 }
 
 /**
- * 複数の受信者にアプリ内通知を作る。本人（actor）には送らない。重複受信者は 1 回。
+ * 宛先（受け取る人の表で決めたもの。notifyEvent）にアプリ内通知を作る。本人（actor）には送らない。重複受信者は 1 回。
  * 制作物に関する通知は、受信者がその制作物を今見られるかを確かめ、
  * 見られない人には文面を伏せた通知（REDACTED_NOTIFICATION）を作る（§5.2-10）。
  * 例: 非公開の制作物に、職責・閲覧 ACL・関係者・担当の所属の無い人を校正者に割り当てた（割当は ACL を自動で付与しない・D3）。
@@ -192,6 +194,17 @@ export async function notify(
     }
   }
   return count;
+}
+
+/** 受け取る人の表（domain notificationRecipients）で宛先を決めて送る */
+export async function notifyEvent(
+  ctx: AppContext,
+  event: NotificationEvent,
+  context: NotificationContext,
+  input: NotifyInput,
+): Promise<number> {
+  const recipients = notificationRecipients(event, context).map((r) => r.userId);
+  return notify(ctx, recipients, context.actorId, input);
 }
 
 /**
@@ -306,14 +319,4 @@ export async function markAllNotificationsRead(
   batchSize = MARK_ALL_READ_BATCH,
 ): Promise<MarkAllReadResult> {
   return markUnreadNotificationsRead(ctx, principal.userId, ctx.clock.now(), batchSize);
-}
-
-/** 作品の職責者（制作者・主管・校了者）。通知の既定の宛先。 */
-export function workStakeholders(work: {
-  creatorIds: readonly string[];
-  managerIds: readonly string[];
-  approverId: string;
-  approverIds?: readonly string[] | undefined;
-}): string[] {
-  return [...work.creatorIds, ...work.managerIds, ...approversOf(work)];
 }

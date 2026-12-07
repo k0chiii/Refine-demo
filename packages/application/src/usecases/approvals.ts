@@ -21,7 +21,7 @@ import {
 } from "@mf100/domain";
 import type { AppContext } from "../ports.ts";
 import { idempotent, loadAuthorizedWork } from "../shared.ts";
-import { excerpt, notify, personName, workStakeholders } from "./notifications.ts";
+import { excerpt, notifyEvent, personName } from "./notifications.ts";
 
 export interface FinalizeWorkInput {
   workId: string;
@@ -149,12 +149,11 @@ export async function finalizeWork(
       after: { lifecycle: "finalized", finalRevisionId: outcome.revision.id },
       at: now,
     });
-    const reviewers = (await ctx.assignments.listByRevision(outcome.revision.id)).map(
-      (a) => a.reviewerId,
-    );
+    const reviewers = await ctx.assignments.listByRevision(outcome.revision.id);
     const who = (await personName(ctx, principal.userId)) ?? "校了権限者";
     const exception = event.action === "exception_finalized";
-    await notify(ctx, [...workStakeholders(work), ...reviewers], principal.userId, {
+    const context = { actorId: principal.userId, work, reviewers };
+    await notifyEvent(ctx, { type: "work_finalized" }, context, {
       kind: "work_finalized",
       title: exception ? "制作物が例外校了しました" : "制作物が校了しました",
       body: `「${work.title}」${revisionLabel(outcome.revision)}を${who}が${exception ? "例外校了" : "校了"}しました${
@@ -202,7 +201,8 @@ export async function reopenWork(
     at: now,
   });
   const who = (await personName(ctx, principal.userId)) ?? "校了権限者";
-  await notify(ctx, workStakeholders(work), principal.userId, {
+  const context = { actorId: principal.userId, work };
+  await notifyEvent(ctx, { type: "work_reopened" }, context, {
     kind: "work_reopened",
     title: "校了が解除されました",
     body: `「${work.title}」を${who}が再開しました（理由: ${excerpt(reason, 80)}）`,

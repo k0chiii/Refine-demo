@@ -22,7 +22,7 @@ import {
 import type { AppContext } from "../ports.ts";
 import { loadAuthorizedWork } from "../shared.ts";
 import { rulesOfSnapshot } from "./notation.ts";
-import { about, notify } from "./notifications.ts";
+import { about, notifyEvent } from "./notifications.ts";
 
 /**
  * 提出時の自動校正。
@@ -265,8 +265,9 @@ export async function submitProofreadSegments(
   });
   if (res.before !== "done" && res.after === "done") {
     const total = res.artifacts.reduce((n, a) => n + a.findings, 0);
+    const context = { actorId: null, work };
     if (total > 0)
-      await notify(ctx, work.creatorIds, null, {
+      await notifyEvent(ctx, { type: "auto_proofread_done" }, context, {
         kind: "auto_proofread_done",
         title: "自動校正が終わりました",
         body: `${about(work.title, revisionLabel(revision))}: 表記のコメント ${total} 件。校正画面の「自動校正」で確かめてください（自動では解決済みになりません）。`,

@@ -5,9 +5,9 @@ import {
   hasOrgPermission,
   isAllowed,
   isDeadlineReached,
-  isUnresponded,
   markResponded,
   markViewed,
+  notificationRecipients,
   orgPermissions,
   type Principal,
   type ReviewAssignment,
@@ -16,7 +16,7 @@ import {
 } from "@mf100/domain";
 import type { AppContext } from "../ports.ts";
 import { loadAuthorizedWork } from "../shared.ts";
-import { about, excerpt, notify, personName } from "./notifications.ts";
+import { about, excerpt, notify, notifyEvent, personName } from "./notifications.ts";
 
 /**
  * 校正者の割当（F-05）。割当できる人は Nogiku の組織権限 `reviews:assign`、または作品の制作者・edit 委任者
@@ -61,7 +61,9 @@ export async function assignReviewers(
     at: ctx.clock.now(),
   });
   const who = await personName(ctx, principal.userId);
-  await notify(ctx, newlyAssigned, principal.userId, {
+  const event = { type: "review_assigned", reviewerIds: newlyAssigned } as const;
+  const context = { actorId: principal.userId };
+  await notifyEvent(ctx, event, context, {
     kind: "review_assigned",
     title: "校正を割り当てられました",
     body: `${about(work.title, revisionLabel(revision), who ? `${who}から` : null)}。締切は ${formatDeadlineUntil(revision.deadlineAt, ctx.clock.now())}。${
@@ -116,14 +118,18 @@ export async function remindUpcomingDeadlinesBatch(
     // 索引の範囲で絞っているが、判定はドメインの規則でも確かめる
     if (revision.reviewState !== "open" || isDeadlineReached(now, revision.deadlineAt)) continue;
     if (revision.deadlineAt - now > windowMs) continue;
-    const unresponded = (await ctx.assignments.listByRevision(revision.id)).filter(isUnresponded);
-    if (unresponded.length === 0) continue;
+    const recipients = notificationRecipients(
+      { type: "deadline_approaching" },
+      { actorId: null, reviewers: await ctx.assignments.listByRevision(revision.id) },
+    );
+    if (recipients.length === 0) continue;
     const work = await ctx.works.findById(revision.workId);
     if (!work) continue;
-    for (const a of unresponded) {
-      const key = `${revision.id}:${a.reviewerId}`;
+    // 版×校正者ごとに 1 回だけ（冪等キー）なので、1 人ずつ送る
+    for (const { userId } of recipients) {
+      const key = `${revision.id}:${userId}`;
       if (await ctx.idempotency.get("deadlineReminder", key)) continue;
-      await notify(ctx, [a.reviewerId], null, {
+      await notify(ctx, [userId], null, {
         kind: "deadline_approaching",
         title: "校正の締切が近づいています",
         body: `${about(work.title, revisionLabel(revision))}・締切は ${formatDeadlineUntil(

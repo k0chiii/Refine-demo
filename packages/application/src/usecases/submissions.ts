@@ -38,7 +38,7 @@ import {
 } from "@mf100/domain";
 import type { AppContext } from "../ports.ts";
 import { idempotent, loadAuthorizedWork } from "../shared.ts";
-import { about, excerpt, notify, personName, workStakeholders } from "./notifications.ts";
+import { about, excerpt, notifyEvent, personName } from "./notifications.ts";
 import { currentRuleSet } from "./notation.ts";
 import { createProofreadingRun } from "./autoProofread.ts";
 import { loadOwnUploadAttempt, reserveUploadAttempt } from "./uploadAttempts.ts";
@@ -442,7 +442,8 @@ export async function confirmSubmission(
       at: now,
     });
     const who = await personName(ctx, principal.userId);
-    await notify(ctx, workStakeholders(work), principal.userId, {
+    const context = { actorId: principal.userId, work };
+    await notifyEvent(ctx, { type: "revision_submitted" }, context, {
       kind: "revision_submitted",
       title: "新しい版が提出されました",
       body: `${about(work.title, revisionLabel(revision), who)}: ${
@@ -453,7 +454,9 @@ export async function confirmSubmission(
     });
     for (const c of session.requiredChecks ?? []) {
       if (c.assigneeId) {
-        await notify(ctx, [c.assigneeId], principal.userId, {
+        const event = { type: "check_requested", assigneeId: c.assigneeId } as const;
+        const context = { actorId: principal.userId };
+        await notifyEvent(ctx, event, context, {
           kind: "check_requested",
           title: "専門確認を依頼されました",
           body: `${about(work.title, revisionLabel(revision), who ? `${who}から` : null)}: ${c.label}`,
@@ -490,9 +493,10 @@ export async function voidRevisionUseCase(
     after: { reason: input.reason.trim() },
     at: now,
   });
-  const reviewers = (await ctx.assignments.listByRevision(revision.id)).map((a) => a.reviewerId);
+  const reviewers = await ctx.assignments.listByRevision(revision.id);
   const who = await personName(ctx, principal.userId);
-  await notify(ctx, [...workStakeholders(work), ...reviewers], principal.userId, {
+  const context = { actorId: principal.userId, work, reviewers };
+  await notifyEvent(ctx, { type: "revision_voided" }, context, {
     kind: "revision_voided",
     title: "版が無効になりました",
     body: `${about(work.title, revisionLabel(revision), who)}が無効にしました（理由: ${excerpt(

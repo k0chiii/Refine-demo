@@ -17,10 +17,10 @@ import {
   type LatestReply,
   latestReplies,
   memberTeamIds,
+  notificationRecipients,
   plainTextOf,
   type Principal,
   recipientPrincipal,
-  replyRecipients,
   storedThreadActivity,
   THREAD_PARTICIPANTS_SHOWN,
   type ThreadActivity,
@@ -40,7 +40,7 @@ import {
   listCommentFileViews,
   releaseCommentFiles,
 } from "./commentFiles.ts";
-import { about, excerpt, notify, personName } from "./notifications.ts";
+import { about, excerpt, notify, notifyEvent, personName } from "./notifications.ts";
 import {
   allMembersCanView,
   assertCanReactToComment,
@@ -183,20 +183,16 @@ export async function postComment(
       await markRevisionViewed(ctx, principal, revision.id);
       // メンションされた人には「メンション」だけを送る（制作者がメンションされたら新しいコメントの通知と重ねない）
       const who = await personName(ctx, principal.userId);
-      await notify(
-        ctx,
-        work.creatorIds.filter((id) => !mentions.includes(id)),
-        principal.userId,
-        {
-          kind: "comment_posted",
-          title: "新しいコメント",
-          body: `${about(work.title, revisionLabel(revision), who)}: ${excerpt(text)}`,
-          preview: text,
-          workId: work.id,
-          revisionId: revision.id,
-          threadId: thread.id,
-        },
-      );
+      const context = { actorId: principal.userId, work, mentioned: mentions };
+      await notifyEvent(ctx, { type: "comment_posted" }, context, {
+        kind: "comment_posted",
+        title: "新しいコメント",
+        body: `${about(work.title, revisionLabel(revision), who)}: ${excerpt(text)}`,
+        preview: text,
+        workId: work.id,
+        revisionId: revision.id,
+        threadId: thread.id,
+      });
       await notifyMentions(ctx, principal.userId, mentions, work.title, revisionLabel(revision), {
         body: text,
         workId: work.id,
@@ -277,13 +273,20 @@ export async function replyToThread(
   });
   // スレッドの参加者（投稿者とこれまでに返信した人）には「返信」を知らせる。メンションした人には「メンション」だけ
   const teams = work.confidentiality === "restricted" ? await ctx.teams.list() : [];
-  const participants = replyRecipients(thread, events, principal.userId, mentions).filter((id) =>
-    canSeeNotificationSubject("work", {
-      work,
-      grants,
-      principal: recipientPrincipal(id, memberTeamIds(teams, id)),
-    }),
-  );
+  const participants = notificationRecipients(
+    { type: "comment_replied" },
+    {
+      actorId: principal.userId,
+      thread: { ...thread, events },
+      mentioned: mentions,
+      canSee: (id) =>
+        canSeeNotificationSubject("work", {
+          work,
+          grants,
+          principal: recipientPrincipal(id, memberTeamIds(teams, id)),
+        }),
+    },
+  ).map((r) => r.userId);
   if (participants.length) {
     const who = await personName(ctx, principal.userId);
     await notify(ctx, participants, principal.userId, {
@@ -454,7 +457,8 @@ async function notifyMentions(
 ) {
   if (!mentions.length) return;
   const who = await personName(ctx, actorId);
-  await notify(ctx, mentions, actorId, {
+  const context = { actorId, mentioned: mentions };
+  await notifyEvent(ctx, { type: "mentioned" }, context, {
     kind: "mentioned",
     title: "メンションされました",
     body: `${about(workTitle, label, who)}: ${excerpt(at.body)}`,
@@ -503,22 +507,18 @@ export async function decideThread(
   await ctx.threads.appendEvent(event);
   const who = await personName(ctx, principal.userId);
   const label = resolutionLabels[input.action] ?? input.action;
-  await notify(
-    ctx,
-    [thread.authorId, ...(thread.assigneeId ? [thread.assigneeId] : [])],
-    principal.userId,
-    {
-      kind: "comment_decided",
-      title: "コメントの採否が決まりました",
-      body: `${about(work.title, revisionLabel(revision), who)}が「${label}」にしました${
-        input.reason?.trim() ? `（理由: ${excerpt(input.reason, 60)}）` : ""
-      }: ${excerpt(threadText(thread), 60)}`,
-      preview: `「${label}」にしました`,
-      workId: work.id,
-      revisionId: revision.id,
-      threadId: thread.id,
-    },
-  );
+  const context = { actorId: principal.userId, thread };
+  await notifyEvent(ctx, { type: "comment_decided" }, context, {
+    kind: "comment_decided",
+    title: "コメントの採否が決まりました",
+    body: `${about(work.title, revisionLabel(revision), who)}が「${label}」にしました${
+      input.reason?.trim() ? `（理由: ${excerpt(input.reason, 60)}）` : ""
+    }: ${excerpt(threadText(thread), 60)}`,
+    preview: `「${label}」にしました`,
+    workId: work.id,
+    revisionId: revision.id,
+    threadId: thread.id,
+  });
   return next;
 }
 
@@ -550,7 +550,8 @@ export async function assignThread(
   });
   if (input.assigneeId) {
     const who = await personName(ctx, principal.userId);
-    await notify(ctx, [input.assigneeId], principal.userId, {
+    const context = { actorId: principal.userId, thread: next };
+    await notifyEvent(ctx, { type: "comment_assigned" }, context, {
       kind: "comment_assigned",
       title: "コメントの対応担当になりました",
       body: `${about(work.title, revisionLabel(revision), who ? `${who}から` : null)}: ${excerpt(threadText(thread))}`,
@@ -792,7 +793,8 @@ export async function carryForwardThread(
     createdAt: now,
   });
   const who = await personName(ctx, principal.userId);
-  await notify(ctx, [source.authorId], principal.userId, {
+  const context = { actorId: principal.userId, thread: source };
+  await notifyEvent(ctx, { type: "comment_carried" }, context, {
     kind: "comment_posted",
     title: "コメントが次の版へ持ち越されました",
     body: `${about(work.title, revisionLabel(target), who)}: ${excerpt(threadText(source))}`,

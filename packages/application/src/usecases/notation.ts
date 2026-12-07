@@ -28,7 +28,7 @@ import {
 } from "@mf100/domain";
 import type { AppContext } from "../ports.ts";
 import { loadAuthorizedWork } from "../shared.ts";
-import { excerpt, notify, personName } from "./notifications.ts";
+import { excerpt, notifyEvent, personName } from "./notifications.ts";
 
 /**
  * 表記統一ルールの管理（閲覧・編集・無効化・履歴・カテゴリ・カテゴリ管理者・取り込み・変更提案）。
@@ -636,11 +636,11 @@ export async function proposeRule(
     after: proposal,
     at: now,
   });
-  const managers = (await ctx.notation.listManagers())
-    .filter((m) => m.categoryCode === input.categoryCode)
-    .map((m) => m.userId);
   const who = await personName(ctx, principal.userId);
-  await notify(ctx, managers, principal.userId, {
+  const event = { type: "rule_proposed", categoryCode: input.categoryCode } as const;
+  const ruleManagers = await ctx.notation.listManagers();
+  const managers = { actorId: principal.userId, ruleManagers };
+  await notifyEvent(ctx, event, managers, {
     kind: "rule_proposed",
     title: "表記ルールの提案が届きました",
     // 担当者が元の制作物を見られるとは限らないので、文脈と重なる題名は出さない（一覧と同じ保護）
@@ -789,7 +789,8 @@ export async function decideRuleProposal(
     at: now,
   });
   const who = await personName(ctx, principal.userId);
-  await notify(ctx, [p.proposedBy, ...p.supporters], principal.userId, {
+  const context = { actorId: principal.userId, proposal: p };
+  await notifyEvent(ctx, { type: "rule_proposal_decided" }, context, {
     kind: "rule_proposal_decided",
     title:
       input.decision === "approve"
