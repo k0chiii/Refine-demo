@@ -1,3 +1,4 @@
+import { defaultSubmissionPolicy, type SubmissionPolicy } from "../revision/SubmissionPolicy.ts";
 import { DomainError } from "../shared/DomainError.ts";
 import { hasOrgPermission, orgPermissions } from "./OrgPermission.ts";
 import { isApproverOf } from "../work/approvers.ts";
@@ -38,6 +39,8 @@ export interface AuthorizationContext {
   work: Work;
   grants: readonly WorkPermissionGrant[];
   principal: Principal;
+  /** 版の提出のポリシー（省略すると {@link defaultSubmissionPolicy}。ここでは代理提出だけを見る） */
+  submissionPolicy?: SubmissionPolicy;
 }
 
 export interface WorkRoles {
@@ -99,6 +102,21 @@ export function canViewWork(_ctx: AuthorizationContext): boolean {
   return true;
 }
 
+/**
+ * 統括として、制作者の代わりに版を出すか（代理提出。SubmissionPolicy.proxySubmission が manager のときだけ）。
+ * 制作者と edit 以上の ACL がある人・システム管理者は本人として出すので、代理提出にはならない
+ */
+export function isProxySubmitter(ctx: AuthorizationContext): boolean {
+  if (overridesAllPermissions(ctx.principal)) return false;
+  const roles = rolesOf(ctx.work, ctx.principal);
+  return (
+    (ctx.submissionPolicy ?? defaultSubmissionPolicy).proxySubmission === "manager" &&
+    roles.isManager &&
+    !roles.isCreator &&
+    !hasLevel(ctx, "edit")
+  );
+}
+
 export function isAllowed(action: WorkAction, ctx: AuthorizationContext): boolean {
   if (overridesAllPermissions(ctx.principal)) return true;
   const roles = rolesOf(ctx.work, ctx.principal);
@@ -108,7 +126,7 @@ export function isAllowed(action: WorkAction, ctx: AuthorizationContext): boolea
     case "work.edit":
       return roles.isManager || hasLevel(ctx, "manage");
     case "revision.submit":
-      return roles.isCreator || hasLevel(ctx, "edit");
+      return roles.isCreator || hasLevel(ctx, "edit") || isProxySubmitter(ctx);
     case "comment.post":
       return canViewWork(ctx);
     case "comment.reply":
