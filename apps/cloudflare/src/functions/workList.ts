@@ -1,11 +1,8 @@
-import { canChangeCreators, filterWorkList, type WorkListQuery } from "@mf100/application";
+import { filterWorkList, workRowCapabilities, type WorkListQuery } from "@mf100/application";
 import {
   approvalSetupOf,
   approversOf,
-  hasOrgPermission,
-  isAllowed,
   nextRevisionPlannedAt,
-  orgPermissions,
   overridesAllPermissions,
   type Principal,
   type RevisionGlance,
@@ -163,9 +160,6 @@ export async function summarizeWorkList(
       ...(p.work.reviewerIds ?? []),
     ]),
   );
-  const canAssignReviewers = hasOrgPermission(principal, orgPermissions.reviewsAssign);
-  // 一覧から校了者を直せるか: 校了者を決める権限（approvers:assign）がある人。判定の本体は更新（updateWork）
-  const canAssignApprovers = hasOrgPermission(principal, orgPermissions.approversAssign);
   const unknown = "（不明なユーザー）";
   const out = picked.map(({ work, latest, accepting, declared }) => ({
     ...summarize(
@@ -183,27 +177,8 @@ export async function summarizeWorkList(
     managerIds: [...work.managerIds],
     /** 制作者の ID（校了者の選択肢から外すため。制作者は校了者になれない） */
     creatorIds: [...work.creatorIds],
-    canEditApprovers: work.lifecycle !== "finalized" && canAssignApprovers,
-    /**
-     * 一覧の行メニューから制作物の情報を編集できるか。主管（work.edit の職責）とシステム管理者に限る。
-     * ACL の manage を持つ人の判定には制作物ごとの ACL の読み取りが要るので一覧では行わない。校了後は編集できない
-     */
-    canEdit:
-      work.lifecycle !== "finalized" &&
-      (overridesAllPermissions(principal) || work.managerIds.includes(principal.userId)),
-    canTransferCreators: canChangeCreators(work, principal),
-    /** 一覧の「⋮」から中止できるか。統括・校了者・システム管理者だけ（work.cancel） */
-    canCancel:
-      work.lifecycle !== "finalized" &&
-      work.lifecycle !== "cancelled" &&
-      isAllowed("work.cancel", { work, grants: [], principal }),
+    ...workRowCapabilities(work, principal),
     reviewers: (work.reviewerIds ?? []).map((id) => ({ id, name: users.get(id)?.name ?? unknown })),
-    canEditReviewers:
-      work.lifecycle !== "finalized" &&
-      work.lifecycle !== "cancelled" &&
-      (canAssignReviewers ||
-        work.creatorIds.includes(principal.userId) ||
-        work.managerIds.includes(principal.userId)),
   }));
   return out.sort(
     (a, b) =>

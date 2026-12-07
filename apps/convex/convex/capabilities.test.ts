@@ -72,4 +72,28 @@ describe("Convex 統合: 画面に渡す操作可否の表", () => {
     }
     expect(rows).toMatchSnapshot();
   });
+
+  it("works.get の actions・reachesWithMyDeclaration は、画面がこれまで組んでいた出し分けと同じ", async () => {
+    const world = await buildCapabilityWorld();
+    let compared = 0;
+    for (const lifecycle of lifecycles)
+      for (const rc of revisionCases) {
+        await world.setState(lifecycle, rc);
+        for (const [name, user] of Object.entries(world.roles)) {
+          const view = await user.as.query(api.works.get, { workId: world.workId });
+          const legacy = legacyScreenFlags(view);
+          const at = `${lifecycle}/${rc}/${name}`;
+          expect(view.actions, at).toEqual({
+            declare: legacy.declare,
+            reopen: legacy.reopen,
+            submit: legacy.submit,
+          });
+          // 「この宣言で校了」は宣言のダイアログ（宣言できる人だけが開く）で使う
+          if (view.actions.declare)
+            expect(view.approval.reachesWithMyDeclaration, at).toBe(legacy.reachesNow);
+          compared++;
+        }
+      }
+    expect(compared).toBe(lifecycles.length * revisionCases.length * 10);
+  }, 300_000);
 });

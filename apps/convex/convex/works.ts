@@ -1,21 +1,19 @@
 import { substringQuery } from "./lib/workSearch";
 import {
   changeWorkLifecycle,
-  canChangeCreators,
   filterWorkList,
   type WorkListQuery,
   createWork,
   importWorks,
   loadAuthorizedWork,
   updateWork,
+  workCapabilities,
+  workRowCapabilities,
 } from "@mf100/application";
 import {
   currentDeclarations,
   canRegisterWorks,
-  hasOrgPermission,
   normalizePersonKey,
-  orgPermissions,
-  overridesAllPermissions,
   type DirectoryUser,
   approvalProgressOf,
   approvalSetupOf,
@@ -23,9 +21,7 @@ import {
   countsDeclarations,
   glanceOf,
   isAccepting,
-  isAllowed,
   isGrantActive,
-  mayAssignReviewers,
   revisionHeadsOf,
   revisionLabel,
   revisionThreadStatsFromRevision,
@@ -270,9 +266,9 @@ export const get = query({
         a.kind === b.kind ? b.sequence - a.sequence : a.kind === "rough" ? 1 : -1,
       );
       const approvals = await app.approvals.listByWork(work.id);
-      const authz = { work, grants, principal };
       // 校了者の全員と、宣言の進み具合（n 人中 m 人）。古い行（approverId だけ）も同じに読める
       const approvers = approvalProgressOf(work, approvals, revisions);
+      const caps = workCapabilities({ work, grants, principal, approval: approvers });
       const users = await resolveUsers(ctx.db, [
         ...work.creatorIds,
         ...work.managerIds,
@@ -341,9 +337,9 @@ export const get = query({
           })),
           declaredCount: approvers.declaredIds.length,
           /** 閲覧している人が校了者で、まだ宣言していないか（校了の操作を出す） */
-          canDeclare:
-            approvers.approverIds.includes(principal.userId) &&
-            !approvers.declaredIds.includes(principal.userId),
+          canDeclare: caps.canDeclare,
+          /** 閲覧している人が宣言すると、校了とみなす人数に届くか（校了の評価と同じ数え方） */
+          reachesWithMyDeclaration: caps.reachesWithMyDeclaration,
         },
         /** 「現在の版」の申告（写真・めい・指針外の色。Notion の formula に相当）。申告の無い版なら null */
         currentDeclarations: currentDeclarations(revisions),
@@ -360,22 +356,9 @@ export const get = query({
           .map((a) => ({ ...a, actor: users.get(a.actorId) }))
           .sort((a, b) => a.createdAt - b.createdAt),
         activeGrantCount: grants.filter(isGrantActive).length,
-        can: {
-          edit: isAllowed("work.edit", authz),
-          transferCreators: canChangeCreators(work, principal),
-          submit: isAllowed("revision.submit", authz),
-          decide: isAllowed("comment.decide", authz),
-          comment: isAllowed("comment.post", authz),
-          assign: isAllowed("review.assign", authz),
-          editReviewers:
-            mayAssignReviewers(authz) &&
-            work.lifecycle !== "finalized" &&
-            work.lifecycle !== "cancelled",
-          finalize: isAllowed("work.finalize", authz),
-          reopen: isAllowed("work.reopen", authz),
-          manageAcl: isAllowed("acl.manage", authz),
-          viewAudit: isAllowed("audit.view", authz),
-        },
+        can: caps.can,
+        /** いまの制作物の状態で画面に出す操作（校了の宣言・再開・版の提出） */
+        actions: caps.actions,
       };
     });
   },
@@ -657,9 +640,6 @@ async function summarizeWorkList(
       ...(p.work.reviewerIds ?? []),
     ]),
   );
-  const canAssignReviewers = hasOrgPermission(principal, orgPermissions.reviewsAssign);
-  // 一覧から校了者を直せるか: 校了者を決める権限（approvers:assign）がある人。判定の本体は更新（updateWork）
-  const canAssignApprovers = hasOrgPermission(principal, orgPermissions.approversAssign);
   const out = picked.map(({ work, latest, accepting, declared }) => ({
     ...summarize(
       work,
@@ -678,32 +658,12 @@ async function summarizeWorkList(
     managerIds: [...work.managerIds],
     /** 制作者の ID（校了者の選択肢から外すため。制作者は校了者になれない） */
     creatorIds: [...work.creatorIds],
-    canEditApprovers: work.lifecycle !== "finalized" && canAssignApprovers,
-    /**
-     * 一覧の行メニューから制作物の情報を編集できるか（利用者 QA 2026-10-24「制作物の情報変更ってどこからやればいい？」）。
-     * 主管（work.edit の職責）とシステム管理者（overridesAllPermissions）に限る。ACL の manage を持つ人の判定には
-     * 制作物ごとの ACL の読み取りが要るので一覧では行わず、その人は制作物の画面（情報）から編集する。
-     * 校了後は編集できない（updateWork と同じ）
-     */
-    canEdit:
-      work.lifecycle !== "finalized" &&
-      (overridesAllPermissions(principal) || work.managerIds.includes(principal.userId)),
-    canTransferCreators: canChangeCreators(work, principal),
-    /** 一覧の「⋮」から中止できるか。統括・校了者・システム管理者だけ（work.cancel。利用者指示 2026-11-05） */
-    canCancel:
-      work.lifecycle !== "finalized" &&
-      work.lifecycle !== "cancelled" &&
-      isAllowed("work.cancel", { work, grants: [], principal }),
+    /** 行メニュー・校了者・校正者の編集を出すか（判定の本体は各ユースケース） */
+    ...workRowCapabilities(work, principal),
     reviewers: (work.reviewerIds ?? []).map((id) => ({
       id,
       name: users.get(id)?.name ?? "（不明なユーザー）",
     })),
-    canEditReviewers:
-      work.lifecycle !== "finalized" &&
-      work.lifecycle !== "cancelled" &&
-      (canAssignReviewers ||
-        work.creatorIds.includes(principal.userId) ||
-        work.managerIds.includes(principal.userId)),
   }));
   return out.sort(
     (a, b) =>

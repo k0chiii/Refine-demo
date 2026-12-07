@@ -1,19 +1,17 @@
 import {
-  canChangeCreators,
   changeWorkLifecycle,
   createWork,
   importWorks,
   loadAuthorizedWork,
   updateWork,
+  workCapabilities,
 } from "@mf100/application";
 import {
   approvalProgressOf,
   canRegisterWorks,
   currentDeclarations,
   isAccepting,
-  isAllowed,
   isGrantActive,
-  mayAssignReviewers,
   revisionLabel,
   revisionThreadStatsFromRevision,
   revisionThreadStatsOf,
@@ -222,9 +220,9 @@ export const works = {
         a.kind === b.kind ? b.sequence - a.sequence : a.kind === "rough" ? 1 : -1,
       );
       const approvals = await ctx.db.approvals.listByWork(work.id);
-      const authz = { work, grants, principal };
       // 校了者の全員と、宣言の進み具合（n 人中 m 人）。古い行（approverId だけ）も同じに読める
       const approvers = approvalProgressOf(work, approvals, revisions);
+      const caps = workCapabilities({ work, grants, principal, approval: approvers });
       const users = resolveUsers(ctx.sql, [
         ...work.creatorIds,
         ...work.managerIds,
@@ -292,9 +290,9 @@ export const works = {
           })),
           declaredCount: approvers.declaredIds.length,
           /** 閲覧している人が校了者で、まだ宣言していないか（校了の操作を出す） */
-          canDeclare:
-            approvers.approverIds.includes(principal.userId) &&
-            !approvers.declaredIds.includes(principal.userId),
+          canDeclare: caps.canDeclare,
+          /** 閲覧している人が宣言すると、校了とみなす人数に届くか */
+          reachesWithMyDeclaration: caps.reachesWithMyDeclaration,
         },
         /** 「現在の版」の申告（写真・めい・指針外の色。Notion の formula に相当）。申告の無い版なら null */
         currentDeclarations: currentDeclarations(revisions),
@@ -311,22 +309,8 @@ export const works = {
           .map((a) => ({ ...a, actor: users.get(a.actorId) }))
           .sort((a, b) => a.createdAt - b.createdAt),
         activeGrantCount: grants.filter(isGrantActive).length,
-        can: {
-          edit: isAllowed("work.edit", authz),
-          transferCreators: canChangeCreators(work, principal),
-          submit: isAllowed("revision.submit", authz),
-          decide: isAllowed("comment.decide", authz),
-          comment: isAllowed("comment.post", authz),
-          assign: isAllowed("review.assign", authz),
-          editReviewers:
-            mayAssignReviewers(authz) &&
-            work.lifecycle !== "finalized" &&
-            work.lifecycle !== "cancelled",
-          finalize: isAllowed("work.finalize", authz),
-          reopen: isAllowed("work.reopen", authz),
-          manageAcl: isAllowed("acl.manage", authz),
-          viewAudit: isAllowed("audit.view", authz),
-        },
+        can: caps.can,
+        actions: caps.actions,
       };
     },
   }),

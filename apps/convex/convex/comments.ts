@@ -16,9 +16,10 @@ import {
   postComment,
   replyToThread,
   setThreadSubscription,
+  threadCapabilities,
   toggleCommentReaction,
 } from "@mf100/application";
-import { DomainError, groupMentionToken, isAllowed, projectThreadEvents } from "@mf100/domain";
+import { DomainError, groupMentionToken, projectThreadEvents } from "@mf100/domain";
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { createAppContext, createReadContext } from "./lib/adapters.ts";
@@ -183,10 +184,7 @@ export const events = query({
         /** 自分がこのスレッドを最後に読んだ時刻（「ここから未読」の線の位置。読んだことが無ければ null） */
         readAt: await app.threads.readAt(principal.userId, threadId),
         subscribed: await app.threads.isSubscribed(principal.userId, threadId),
-        canDecide:
-          thread.deletedAt === undefined &&
-          isAllowed("comment.decide", { work, grants, principal }) &&
-          work.lifecycle !== "finalized",
+        ...threadCapabilities({ work, grants, principal, thread }),
         events: (
           await Promise.all(
             events.map(async (e) => ({
