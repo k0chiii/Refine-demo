@@ -1,9 +1,12 @@
 import type { Work, WorkPermissionGrant } from "@mf100/domain";
 import { describe, expect, it } from "vite-plus/test";
 import {
+  accountCapabilities,
+  canEditApprovers,
   checkCapabilities,
   revisionCapabilities,
   threadCapabilities,
+  workCapabilities,
 } from "../usecases/capabilities.ts";
 import { principals } from "../testing/principals.ts";
 
@@ -151,5 +154,82 @@ describe("コメントの操作可否（threadCapabilities）", () => {
     expect(at(principals.creator, { work: work({ lifecycle: "finalized" }) }).canDecide).toBe(
       false,
     );
+  });
+});
+
+describe("制作物の操作可否（workCapabilities）", () => {
+  const a1 = principals.approver.userId;
+  const a2 = principals.stranger.userId;
+  const at = (
+    principal: (typeof principals)[keyof typeof principals],
+    over: Partial<Work> = {},
+    declaredIds: string[] = [a2],
+  ) =>
+    workCapabilities({
+      work: work({ approverIds: [a1, a2], approvalQuorum: 2, ...over }),
+      grants: [],
+      principal,
+      approval: { approverIds: [a1, a2], declaredIds, quorum: 2 },
+    });
+
+  it("未宣言の校了者は進行中なら宣言でき、その宣言で人数に届く。宣言済みの校了者はもう宣言できない", () => {
+    const mine = at(principals.approver);
+    expect(mine).toMatchObject({ canDeclare: true, reachesWithMyDeclaration: true });
+    expect(mine.actions.declare).toBe(true);
+    expect(at(principals.approver, { lifecycle: "on_hold" }).actions.declare).toBe(false);
+    const declared = at(principals.stranger);
+    expect(declared).toMatchObject({ canDeclare: false, reachesWithMyDeclaration: false });
+    expect(declared.actions.declare).toBe(false);
+  });
+
+  it("主管は進行中に割当・編集・保留・中止、保留中なら再開・中止。校了後と中止後は編集も移動もない", () => {
+    expect(at(principals.manager).actions).toEqual({
+      declare: false,
+      reopen: false,
+      assign: true,
+      edit: true,
+      lifecycle: ["on_hold", "cancelled"],
+    });
+    expect(at(principals.manager, { lifecycle: "on_hold" }).actions).toMatchObject({
+      assign: false,
+      lifecycle: ["active", "cancelled"],
+    });
+    expect(at(principals.manager, { lifecycle: "draft" }).actions.lifecycle).toEqual([
+      "active",
+      "cancelled",
+    ]);
+    for (const lifecycle of ["finalized", "cancelled"] as const)
+      expect(at(principals.manager, { lifecycle }).actions).toMatchObject({
+        edit: false,
+        lifecycle: [],
+      });
+  });
+
+  it("校了の解除は校了後の校了者だけ。制作者は保留・中止を出さない", () => {
+    expect(at(principals.approver, { lifecycle: "finalized" }).actions.reopen).toBe(true);
+    expect(at(principals.approver).actions.reopen).toBe(false);
+    expect(at(principals.manager, { lifecycle: "finalized" }).actions.reopen).toBe(false);
+    expect(at(principals.creator).actions).toMatchObject({ edit: false, lifecycle: [] });
+  });
+});
+
+describe("組織権限からの旗", () => {
+  const only = (...orgPermissions: string[]) => ({ ...principals.stranger, orgPermissions });
+
+  it("校了者は approvers:assign があれば職責を問わず一覧から直せる。校了後は直せない", () => {
+    expect(canEditApprovers(work(), only("approvers:assign"))).toBe(true);
+    expect(canEditApprovers(work(), only())).toBe(false);
+    expect(canEditApprovers(work({ lifecycle: "finalized" }), only("*"))).toBe(false);
+  });
+
+  it("登録と校了者の決定はそれぞれの組織権限で決まる", () => {
+    expect(accountCapabilities(only("works:create"))).toEqual({
+      canCreateWorks: true,
+      canAssignApprovers: false,
+    });
+    expect(accountCapabilities(only("*"))).toEqual({
+      canCreateWorks: true,
+      canAssignApprovers: true,
+    });
   });
 });

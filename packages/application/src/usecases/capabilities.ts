@@ -1,16 +1,24 @@
 import {
+  canTransition,
+  declarationReachesQuorum,
+  hasOrgPermission,
   isAllowed,
   isBeforeDeadline,
   isDeadlineReached,
   isUnresponded,
+  orgPermissions,
+  type ApprovalProgress,
   type AuthorizationContext,
   type CommentThread,
   type Instant,
+  type Principal,
   type RequiredCheck,
   type ReviewAssignment,
   type ReviewClosedReason,
   type Revision,
+  type Work,
   type WorkAction,
+  type WorkLifecycle,
 } from "@mf100/domain";
 
 /*
@@ -97,5 +105,74 @@ export function threadCapabilities(
       input.thread.deletedAt === undefined &&
       isAllowed("comment.decide", input) &&
       input.work.lifecycle !== "finalized",
+  };
+}
+
+/** 「情報」の保留・再開・中止で移れる先（校了・校了の解除は approvals を通るので含めない） */
+const lifecycleMoveTargets = ["active", "on_hold", "cancelled"] as const;
+export type LifecycleMove = (typeof lifecycleMoveTargets)[number];
+
+/** changeWorkLifecycle が受け付ける移り先（校了後は動かさない） */
+function lifecycleMovesFrom(from: WorkLifecycle): LifecycleMove[] {
+  if (from === "finalized") return [];
+  return lifecycleMoveTargets.filter((to) => canTransition(from, to));
+}
+
+export interface WorkCapabilityInput extends AuthorizationContext {
+  /** 校了の進み具合（approvalProgressOf） */
+  approval: Pick<ApprovalProgress, "approverIds" | "declaredIds" | "quorum">;
+}
+
+/** 制作物の詳細（works.get）の操作可否。can は状態を問わない権限、actions はいまの状態で出す操作 */
+export function workCapabilities(input: WorkCapabilityInput) {
+  const allowed = (action: WorkAction) => isAllowed(action, input);
+  const can = {
+    edit: allowed("work.edit"),
+    submit: allowed("revision.submit"),
+    decide: allowed("comment.decide"),
+    comment: allowed("comment.post"),
+    assign: allowed("review.assign"),
+    finalize: allowed("work.finalize"),
+    reopen: allowed("work.reopen"),
+    manageAcl: allowed("acl.manage"),
+    viewAudit: allowed("audit.view"),
+  };
+  const me = input.principal.userId;
+  const { lifecycle } = input.work;
+  const canDeclare =
+    input.approval.approverIds.includes(me) && !input.approval.declaredIds.includes(me);
+  return {
+    can,
+    /** 閲覧している人が校了者で、まだ宣言していないか */
+    canDeclare,
+    /** 閲覧している人が宣言すると、校了とみなす人数に届くか */
+    reachesWithMyDeclaration: declarationReachesQuorum(input.approval, me),
+    actions: {
+      declare: can.finalize && lifecycle === "active" && canDeclare,
+      reopen: can.reopen && lifecycle === "finalized",
+      assign: can.assign && lifecycle === "active",
+      edit: can.edit && lifecycle !== "finalized" && lifecycle !== "cancelled",
+      lifecycle: can.edit ? lifecycleMovesFrom(lifecycle) : [],
+    },
+  };
+}
+
+/**
+ * 一覧の行から校了者を直せるか。校了者を決める権限（approvers:assign）があれば職責は問わない
+ * （判定の本体は updateWork）
+ */
+export function canEditApprovers(work: Pick<Work, "lifecycle">, principal: Principal): boolean {
+  return (
+    work.lifecycle !== "finalized" && hasOrgPermission(principal, orgPermissions.approversAssign)
+  );
+}
+
+/** 利用者の組織権限（Nogiku の works:create・approvers:assign）からの旗（me） */
+export function accountCapabilities(principal: Principal) {
+  return {
+    /** 制作物を登録する権限。登録の入口は、これに canAssignApprovers も要る */
+    canCreateWorks: hasOrgPermission(principal, orgPermissions.worksCreate),
+    /** 校了者を決められるか。登録の入口・一覧と編集の校了者の編集を出すかに使う */
+    canAssignApprovers: hasOrgPermission(principal, orgPermissions.approversAssign),
   };
 }

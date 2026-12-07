@@ -170,7 +170,7 @@ export function evaluateFinalization(req: FinalizationRequest): FinalizationOutc
   }
 
   return {
-    reached: declaredApproverIds.length >= setup.quorum,
+    reached: declarationReachesQuorum({ declaredIds: declared, quorum: setup.quorum }, req.actorId),
     quorum: setup.quorum,
     declaredApproverIds,
     priorExceptionReason: prior.find((d) => d.exceptionReason !== undefined)?.exceptionReason,
@@ -368,4 +368,16 @@ export function approvalProgressOf(
     revisionId,
     reached: declaredIds.length >= setup.quorum,
   };
+}
+
+/**
+ * その校了者が宣言すると、校了とみなす人数に届くか（宣言済みの人は数え直さない）。
+ * 校了の評価（{@link evaluateFinalization}）と、画面の「あなたの宣言で校了」で同じ数え方をする
+ */
+export function declarationReachesQuorum(
+  progress: Pick<ApprovalProgress, "declaredIds" | "quorum">,
+  approverId: UserId,
+): boolean {
+  const { declaredIds, quorum } = progress;
+  return (declaredIds.includes(approverId) ? declaredIds.length : declaredIds.length + 1) >= quorum;
 }
