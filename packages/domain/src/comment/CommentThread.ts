@@ -2,6 +2,7 @@ import { DomainError } from "../shared/DomainError.ts";
 import type { ArtifactId, RevisionId, ThreadId, UserId } from "../shared/ids.ts";
 import type { Instant } from "../shared/time.ts";
 import type { Anchor } from "./Anchor.ts";
+import { type CarryArtifact, carryAnchor } from "./carryAnchor.ts";
 import type { BotOrigin } from "../notation/autoProofread.ts";
 import type { ReactionEntry } from "../shared/reactions.ts";
 import { type CommentBodyFormat, validateCommentBody } from "./body.ts";
@@ -50,6 +51,8 @@ export interface CommentThread {
   /** 性質を決めたもの */
   natureSource?: NatureSource;
   anchor?: Anchor;
+  /** 位置を前版から引き継いだ印（持ち越しで付け、人が「位置を確認」したら外す。carryAnchor.ts）。無い行は確かめた位置 */
+  anchorCarried?: boolean;
   resolution: Resolution;
   createdAt: Instant;
   /** 前版からの引き継ぎ元 */
@@ -195,12 +198,15 @@ export function editThreadBody(
 
 /**
  * 前版の未解決指摘を次版へ引き継ぐ（F-07 / §3.2 の人手版）。
- * 原指摘は書き換えず deferred にし、新版に carriedFromThreadId 付きの新スレッドを作る。位置は次版で再指定する。
+ * 原指摘は書き換えず deferred にし、新版に carriedFromThreadId 付きの新スレッドを作る。
+ * 前版・次版の添付を渡すと、位置を次版に置けるとき（carryAnchor）だけ次版の添付に付け替えて引き継ぎ、前版の位置の印を付ける
+ * （§3.2「人が確認するまでは確定しない」）。置けなければ位置なし（次版で付け直す）。
  */
 export function planCarryForward(
   source: CommentThread,
   targetRevisionId: RevisionId,
   now: Instant,
+  artifacts?: { from: readonly CarryArtifact[]; to: readonly CarryArtifact[] },
 ): { target: Omit<CommentThread, "id">; sourceAfter: CommentThread } {
   if (source.carriedToThreadId)
     throw new DomainError("comment_already_carried", { threadId: source.id });
@@ -225,6 +231,12 @@ export function planCarryForward(
     createdAt: now,
     carriedFromThreadId: source.id,
   };
+  const anchor = artifacts ? carryAnchor(source.anchor, artifacts.from, artifacts.to) : null;
+  if (anchor) {
+    target.anchor = anchor;
+    target.artifactId = anchor.artifactId;
+    target.anchorCarried = true;
+  }
   if (source.assigneeId !== undefined) target.assigneeId = source.assigneeId;
   // 自動校正の指摘は持ち越しても自動校正の指摘として表示する（根拠のルールと版も引き継ぐ）
   if (source.origin !== undefined) target.origin = source.origin;

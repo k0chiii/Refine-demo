@@ -27,6 +27,7 @@ export * from "./comment/activity.ts";
 export * from "./comment/Anchor.ts";
 export * from "./comment/body.ts";
 export * from "./comment/CommentThread.ts";
+export * from "./comment/carryAnchor.ts";
 export * from "./comment/nature.ts";
 export * from "./comment/threadCounts.ts";
 export * from "./comment/deletion.ts";
