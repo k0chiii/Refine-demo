@@ -426,7 +426,7 @@ export function PostText({
               role: "textbox",
               "aria-multiline": true,
               "aria-readonly": true,
-              "aria-label": "投稿の本文（Shift＋矢印キーで範囲を選んでコメント）",
+              "aria-label": "投稿の本文（Shift＋矢印キーで範囲を選択してコメント）",
               onBeforeInput: (e: React.FormEvent) => e.preventDefault(),
               onPaste: (e: React.ClipboardEvent) => e.preventDefault(),
               onDrop: (e: React.DragEvent) => e.preventDefault(),

@@ -110,7 +110,7 @@ export function SlackWorkspacesAdmin() {
       <M3eDialog open={removing !== null} onClosed={() => setRemoving(null)} closeLabel="閉じる">
         <span slot="header">「{removing?.name}」を削除しますか？</span>
         <div className="dialog-body">
-          <p>このワークスペースを選んでいた人には、Slack の通知を送らなくなります。</p>
+          <p>このワークスペースを選択していた人には、Slack の通知を送らなくなります。</p>
         </div>
         <div slot="actions" className="row">
           <span className="spacer" />

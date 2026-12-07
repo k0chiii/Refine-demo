@@ -346,7 +346,7 @@
 | `PDF を読み込めませんでした。ファイルが壊れていないか確認してください。` | apps/web/src/features/annotation/PdfViewer.tsx:159 |
 | `PDF の ${n} ページ目` | apps/web/src/features/annotation/PdfViewer.tsx:415 |
 | `校正対象の文章` | apps/web/src/features/annotation/RichTextViewer.tsx:82 |
-| `校正対象の文章（Shift＋矢印キーで範囲を選んでコメント）` | apps/web/src/features/annotation/TextViewer.tsx:245 |
+| `校正対象の文章（Shift＋矢印キーで範囲を選択してコメント）` | apps/web/src/features/annotation/TextViewer.tsx:245 |
 | `このファイルを閲覧する権限がありません` | apps/web/src/features/annotation/useArtifactBlob.ts:82 |
 | `この動画は再生できません。MP4 で出し直すか、ダウンロードしてください` | apps/web/src/features/annotation/VideoViewer.tsx:369 |
 | `ダウンロード` | apps/web/src/features/annotation/VideoViewer.tsx:371 |
@@ -446,7 +446,7 @@
 | `対応なし（追加ページ）` | apps/web/src/features/compare/PageMappingDialog.tsx:94 |
 | `${l} ページ` | apps/web/src/features/compare/PageMappingDialog.tsx:97 |
 | `${leftLabel} の ${…} ページは新版に対応なし（削除）として扱います` | apps/web/src/features/compare/PageMappingDialog.tsx:108 |
-| `同じページを 2 回選んでいます` | apps/web/src/features/compare/PageMappingDialog.tsx:111 |
+| `同じページを 2 回選択しています` | apps/web/src/features/compare/PageMappingDialog.tsx:111 |
 | `自動の対応に戻す` | apps/web/src/features/compare/PageMappingDialog.tsx:115 |
 | `キャンセル` | apps/web/src/features/compare/PageMappingDialog.tsx:121 |
 | `保存` | apps/web/src/features/compare/PageMappingDialog.tsx:128 |
@@ -1124,7 +1124,7 @@
 | `登録` | apps/web/src/features/notifications/SlackWorkspacesAdmin.tsx:106 |
 | `閉じる` | apps/web/src/features/notifications/SlackWorkspacesAdmin.tsx:110 |
 | `「${removing?.name}」を削除しますか？` | apps/web/src/features/notifications/SlackWorkspacesAdmin.tsx:111 |
-| `このワークスペースを選んでいた人には、Slack の通知を送らなくなります。` | apps/web/src/features/notifications/SlackWorkspacesAdmin.tsx:113 |
+| `このワークスペースを選択していた人には、Slack の通知を送らなくなります。` | apps/web/src/features/notifications/SlackWorkspacesAdmin.tsx:113 |
 | `キャンセル` | apps/web/src/features/notifications/SlackWorkspacesAdmin.tsx:118 |
 | `通知をオンにしました` | apps/web/src/features/notifications/useDevicePush.ts:21 |
 | `新しい通知は、このようにバナーで届きます。未読の数はアプリのアイコンにも出ます` | apps/web/src/features/notifications/useDevicePush.ts:22 |
@@ -1414,7 +1414,7 @@
 | `画像を読み込んでいます` | apps/web/src/features/social/preview/PostPreview.tsx:272 |
 | `読み込み中` | apps/web/src/features/social/preview/PostPreview.tsx:272 |
 | `画像なし` | apps/web/src/features/social/preview/PostPreview.tsx:275 |
-| `投稿の本文（Shift＋矢印キーで範囲を選んでコメント）` | apps/web/src/features/social/preview/PostPreview.tsx:429 |
+| `投稿の本文（Shift＋矢印キーで範囲を選択してコメント）` | apps/web/src/features/social/preview/PostPreview.tsx:429 |
 | `コメント ${m.index}` | apps/web/src/features/social/preview/PostPreview.tsx:489 |
 | `続きを読む` | apps/web/src/features/social/preview/PostPreview.tsx:514 |
 | `${…}億` | apps/web/src/features/social/preview/PostPreview.tsx:546 |
@@ -1755,7 +1755,7 @@
 | `${b.name}（局全体）` | apps/web/src/features/work/TeamSelect.tsx:62 |
 | `閉じる` | apps/web/src/features/work/TransferCreatorsDialog.tsx:53 |
 | `制作者を変更` | apps/web/src/features/work/TransferCreatorsDialog.tsx:54 |
-| `新しい制作者を選んで保存してください。` | apps/web/src/features/work/TransferCreatorsDialog.tsx:56 |
+| `新しい制作者を選択して保存してください。` | apps/web/src/features/work/TransferCreatorsDialog.tsx:56 |
 | `制作者` | apps/web/src/features/work/TransferCreatorsDialog.tsx:58 |
 | `キャンセル` | apps/web/src/features/work/TransferCreatorsDialog.tsx:69 |
 | `保存` | apps/web/src/features/work/TransferCreatorsDialog.tsx:72 |
