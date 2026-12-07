@@ -7,6 +7,7 @@ import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { useEffect, useMemo } from "react";
 import { submitRouteIcon, useSubmitLauncher } from "@/features/home/SubmitPicker";
+import { authoringFor } from "@/features/writing/authoring";
 import { Empty, Group, WorkspaceRow, deadlineLine } from "@/features/workspace/parts";
 import { formatJstShort } from "@/lib/format";
 import { mediaLabel } from "@/lib/labels";
@@ -231,7 +232,7 @@ function Make() {
         {list.map((w) => (
           <WorkspaceRow
             key={w.workId}
-            icon={w.mediaType === "sns" ? "post_add" : "edit_document"}
+            icon={authoringFor(w.mediaType).icon}
             title={w.title}
             lines={[
               `${mediaLabel[w.mediaType] ?? w.mediaType}・下書き「${w.draft!.title || "無題"}」・${w.draft!.chars.toLocaleString("ja-JP")} 文字`,
@@ -242,7 +243,7 @@ function Make() {
             chipIcon="edit"
             onOpen={() =>
               void navigate({
-                to: w.mediaType === "sns" ? "/works/$workId/post" : "/works/$workId/write",
+                to: authoringFor(w.mediaType).to,
                 params: { workId: w.workId },
               })
             }

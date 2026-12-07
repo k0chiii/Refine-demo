@@ -1,6 +1,7 @@
 import { api } from "@mf100/convex/api";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "convex/react";
+import { authoringFor } from "@/features/writing/authoring";
 import { formatDeadline, formatJstShort } from "@/lib/format";
 import { mediaLabel } from "@/lib/labels";
 import { useWindowClass } from "@/lib/useMedia";
@@ -23,7 +24,7 @@ function WritePicker() {
   const compact = useWindowClass() === "compact";
   const open = (w: { workId: string; mediaType: string }) =>
     void navigate({
-      to: w.mediaType === "sns" ? "/works/$workId/post" : "/works/$workId/write",
+      to: authoringFor(w.mediaType).to,
       params: { workId: w.workId },
     });
   const meta = (w: { mediaType: string; deadlineAt?: number | null }) =>
@@ -45,7 +46,7 @@ function WritePicker() {
             <M3eListAction key={w.workId} className="list__item" onClick={() => open(w)}>
               <M3eIcon
                 slot="leading"
-                name={w.mediaType === "sns" ? "post_add" : "edit_document"}
+                name={authoringFor(w.mediaType).icon}
                 className={w.draft ? "icon--filled" : ""}
               />
               <span className="list__headline">{w.title}</span>

@@ -10,6 +10,7 @@ import {
   workGenreLabels,
   workGenres,
   workSubGenreLabel,
+  workKindOf,
   workSubGenres,
   type WorkGenre,
   type WorkSubGenre,
@@ -269,7 +270,7 @@ export function WorkFormFields({
   // SNS 投稿の制作物: どのアカウント（本体の設定）で投稿するか
   const profiles = useQuery(
     api.social.list,
-    mode === "edit" && form.mediaType === "sns" ? {} : "skip",
+    mode === "edit" && workKindOf(form.mediaType).socialProfile ? {} : "skip",
   );
   const pickGenre = (genre: WorkGenre | "") =>
     setForm((f) => {
@@ -464,7 +465,7 @@ export function WorkFormFields({
       <M3eExpansionPanel className="expansion">
         <span slot="header">
           詳細設定（制作物 ID・区分・機密区分
-          {form.mediaType === "sns" && mode === "edit" ? "・SNS アカウント" : ""}）
+          {workKindOf(form.mediaType).socialProfile && mode === "edit" ? "・SNS アカウント" : ""}）
         </span>
         <div className="form">
           <Field label="制作物 ID" hint="Notion の制作物 ID や過年度の ID">
@@ -491,7 +492,7 @@ export function WorkFormFields({
               <option value="restricted">非公開・取扱注意</option>
             </Select>
           </Field>
-          {mode === "edit" && form.mediaType === "sns" ? (
+          {mode === "edit" && workKindOf(form.mediaType).socialProfile ? (
             <Field label="SNS アカウント" hint="管理 › SNS アカウントで登録したもの">
               <Select value={form.socialProfileId} onChange={set("socialProfileId")}>
                 <option value="">未設定</option>

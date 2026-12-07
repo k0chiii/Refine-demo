@@ -9,6 +9,7 @@ import {
   socialPlatformLabels,
   teamPath,
   workGenreLabels,
+  workKindOf,
   workSubGenreLabel,
   type CheckType,
 } from "@mf100/domain";
@@ -105,7 +106,7 @@ export function InfoTab({
   const blocking = Math.max(0, (candidate?.unresolvedCount ?? 0) - (candidate?.openBotCount ?? 0));
 
   // SNS 投稿の制作物: どのアカウント（本体の設定）で投稿するか
-  const profiles = useQuery(api.social.list, w.mediaType === "sns" ? {} : "skip");
+  const profiles = useQuery(api.social.list, workKindOf(w.mediaType).socialProfile ? {} : "skip");
   const doFinalize = useAction(async () => {
     if (!candidate) return;
     const done = await finalize({
@@ -233,18 +234,17 @@ export function InfoTab({
     },
     {
       title: "SNS",
-      rows:
-        w.mediaType === "sns"
-          ? ([
-              [
-                "アカウント",
-                (() => {
-                  const p = profiles?.find((x) => x.id === w.socialProfileId);
-                  return p ? `${socialPlatformLabels[p.platform]} @${p.username}` : "未設定";
-                })(),
-              ],
-            ] as Row[])
-          : [],
+      rows: workKindOf(w.mediaType).socialProfile
+        ? ([
+            [
+              "アカウント",
+              (() => {
+                const p = profiles?.find((x) => x.id === w.socialProfileId);
+                return p ? `${socialPlatformLabels[p.platform]} @${p.username}` : "未設定";
+              })(),
+            ],
+          ] as Row[])
+        : [],
     },
   ].filter((g) => g.rows.length > 0);
 

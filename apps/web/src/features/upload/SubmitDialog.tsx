@@ -19,8 +19,9 @@ import {
   suggestedChecksFor,
   unmetSubmissionRequirements,
   type CheckType,
-  type MediaType,
+  workKindOf,
   type RevisionDeclarations,
+  type SubmitInputKind,
   POST_MANIFEST_NAME,
 } from "@mf100/domain";
 import { useNavigate } from "@tanstack/react-router";
@@ -52,16 +53,7 @@ import {
 import { guessArtifactType, guessMimeType, sniffPdfCompatible } from "./fileKind";
 import { toast } from "@/lib/toast";
 
-/**
- * 媒体ごとの提出のしかた（利用者指示 2026-10-17「区分に応じて提出画面を分けたい。web ならリンクだけでいい」）。
- * - web: ファイルは無く、サイトの URL だけ（校正者はライブ表示の上でコメントする）
- * - figma: ファイルは無く、フレームの URL だけ（取り込んで画像の添付にし、URL は外部リンクとしても残す）
- * - pdf・画像（グラフィック制作物。利用者指示 2026-10-19）: PDF・画像・Illustrator（.ai）・InDesign（.indd）を一緒に。
- *   校正は紙面に出せる PDF・画像（PDF 互換の .ai を含む）に付け、.indd などはダウンロード用
- * - 動画: 動画のファイルだけ
- * - 文章・SNS 投稿: ファイル（文章エディタ・投稿の編集が作った下書きを最初から入れて開く）
- * - その他: ファイルと、あれば外部リンク
- */
+/** 提出の入力欄。媒体ごとにどれを使うかは種類の登録表（`workKinds` の `submitInput`）が決める */
 type SubmitInput =
   | { kind: "web" }
   | { kind: "figma" }
@@ -76,36 +68,27 @@ type SubmitInput =
       link: boolean;
     };
 
-function submitInputFor(mediaType: MediaType | undefined): SubmitInput {
-  switch (mediaType) {
-    case "web":
-      return { kind: "web" };
-    case "figma":
-      return { kind: "figma" };
-    case "pdf":
-    case "image":
-      return {
-        kind: "files",
-        accept: ".pdf,application/pdf,image/*,.ai,.indd",
-        noun: "PDF・画像・Illustrator（.ai）・InDesign（.indd）",
-        matches: (f) => isGraphicSubmissionFile({ fileName: f.name, mimeType: f.type }),
-        link: false,
-      };
-    case "video":
-      return {
-        kind: "files",
-        accept: "video/*,.mov,.m4v,.mp4,.webm",
-        noun: "動画",
-        matches: (f) => guessArtifactType(f.name, f.type) === "video",
-        link: false,
-      };
-    case "document":
-    case "sns":
-      return { kind: "files", link: false };
-    default:
-      return { kind: "files", link: true };
-  }
-}
+const submitInputs: Record<SubmitInputKind, SubmitInput> = {
+  site_url: { kind: "web" },
+  figma_frames: { kind: "figma" },
+  // 校正は紙面に出せる PDF・画像（PDF 互換の .ai を含む）に付け、.indd などはダウンロード用
+  graphic_files: {
+    kind: "files",
+    accept: ".pdf,application/pdf,image/*,.ai,.indd",
+    noun: "PDF・画像・Illustrator（.ai）・InDesign（.indd）",
+    matches: (f) => isGraphicSubmissionFile({ fileName: f.name, mimeType: f.type }),
+    link: false,
+  },
+  video_files: {
+    kind: "files",
+    accept: "video/*,.mov,.m4v,.mp4,.webm",
+    noun: "動画",
+    matches: (f) => guessArtifactType(f.name, f.type) === "video",
+    link: false,
+  },
+  files: { kind: "files", link: false },
+  files_and_link: { kind: "files", link: true },
+};
 
 /** http(s) の URL か（ライブ表示の iframe に渡せるもの） */
 const isHttpUrl = (raw: string) => {
@@ -157,7 +140,7 @@ export function SubmitDialog({
   // Figma 連携（Worker にトークンがあるか）。無ければ URL は外部リンク（埋め込み表示）だけ付く
   const [figmaEnabled, setFigmaEnabled] = useState<boolean | null>(null);
   useEffect(() => {
-    if (!open || !token || data?.work.mediaType !== "figma") return;
+    if (!open || !token || workKindOf(data?.work.mediaType).submitInput !== "figma_frames") return;
     let cancelled = false;
     void figmaStatus(token).then((r) => {
       if (!cancelled) setFigmaEnabled(r.enabled);
@@ -182,7 +165,7 @@ export function SubmitDialog({
   const graphic = isGraphicMediaType(data?.work.mediaType);
   const picked = pickReviewArtifact(
     files.map((f) => ({ type: typeOf(f), role: "source" as const, fileName: f.name, f })),
-    data?.work.mediaType === "video" ? "video" : undefined,
+    workKindOf(data?.work.mediaType).preferredArtifact,
   );
   // グラフィック制作物は、紙面に出せるファイルが無ければ「紙面に表示」のファイルは無い（.indd だけ等。提出前に知らせる）
   const shownFile = picked && (!graphic || isReviewableArtifact(picked)) ? picked.f : null;
@@ -255,7 +238,7 @@ export function SubmitDialog({
   const input: SubmitInput =
     initialFiles && initialFiles.length > 0
       ? { kind: "files", link: false }
-      : submitInputFor(work?.mediaType);
+      : submitInputs[workKindOf(work?.mediaType).submitInput];
   const linkOnly = input.kind === "web" || input.kind === "figma";
   /** 置いたファイルのうち、この制作物の種類（PDF・画像・動画）に合わないものは受けない（選択は accept で絞る） */
   const addFiles = (list: FileList | File[] | null, fromDrop = false) => {

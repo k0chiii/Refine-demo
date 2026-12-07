@@ -3,6 +3,7 @@ import type { Id } from "@mf100/convex/dataModel";
 import { useMutation } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { useState } from "react";
+import { authoringFor } from "@/features/writing/authoring";
 import { formatDeadlineUntil, formatJstShort } from "@/lib/format";
 import { closedReasonLabel, reviewStateLabel } from "@/lib/labels";
 import { useAction } from "@/lib/useAction";
@@ -55,11 +56,8 @@ export function VersionsTab({
           {/* 代理提出は版の提出だけ。文章・投稿の下書きを書けるのは制作者と edit の ACL のまま */}
           {work.can.submit ? (
             <M3eButton variant="tonal" onClick={onWrite}>
-              <M3eIcon
-                slot="icon"
-                name={work.work.mediaType === "sns" ? "post_add" : "edit_document"}
-              />
-              {work.work.mediaType === "sns" ? "投稿を作る" : "文章を書く"}
+              <M3eIcon slot="icon" name={authoringFor(work.work.mediaType).icon} />
+              {authoringFor(work.work.mediaType).label}
             </M3eButton>
           ) : null}
         </div>

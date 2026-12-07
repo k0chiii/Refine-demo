@@ -1,5 +1,6 @@
 import { api } from "@mf100/convex/api";
 import type { Id } from "@mf100/convex/dataModel";
+import { workKindOf } from "@mf100/domain";
 import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { useEffect, useState } from "react";
@@ -56,7 +57,9 @@ export function EditWorkDialog({
         ownerTeamId: form.ownerTeam[0] ?? "",
         productionTeamIds: form.productionTeamIds,
         relatedTeamIds: form.relatedTeamIds,
-        ...(form.mediaType === "sns" ? { socialProfileId: form.socialProfileId || null } : {}),
+        ...(workKindOf(form.mediaType).socialProfile
+          ? { socialProfileId: form.socialProfileId || null }
+          : {}),
         ...(form.legacyId ? { legacyId: form.legacyId } : {}),
         ...(form.deadlineAt ? { deadlineAt: form.deadlineAt } : {}),
         ...workFormToFields(form),
