@@ -485,16 +485,12 @@ export function VideoViewer({
             >
               <M3eIcon name="repeat" className={loop ? "icon--filled" : ""} />
             </M3eIconButton>
-            <M3eButton
-              variant="text"
-              className="vplayer__rate"
-              aria-label={`再生の速さ ${rate} 倍（変更）`}
-            >
+            <M3eButton variant="text" className="vplayer__rate" aria-label={`再生速度 ${rate} 倍`}>
               {rate}×
               <M3eMenuTrigger htmlFor={`vrate-${artifactId}`} />
             </M3eButton>
             <M3eMenu id={`vrate-${artifactId}`} positionY="above">
-              <M3eMenuItemGroup aria-label="再生の速さ">
+              <M3eMenuItemGroup aria-label="再生速度">
                 {SPEEDS.map((s) => (
                   <M3eMenuItemRadio
                     key={s}

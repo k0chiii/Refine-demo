@@ -31,7 +31,7 @@ function WritePicker() {
   return (
     <div className="write-picker">
       <AppBarSlot slot="title">新しく書く</AppBarSlot>
-      <p className="muted small write-picker__lead">制作物を選んでください</p>
+      <p className="muted small write-picker__lead">制作物を選択してください</p>
       {works === undefined ? (
         <Loading label="書ける制作物を読み込んでいます" />
       ) : works.length === 0 ? (

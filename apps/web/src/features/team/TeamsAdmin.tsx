@@ -412,7 +412,7 @@ function ImportTeamsDialog({
   const onFile = async (f: File | undefined) => {
     if (!f) return;
     if (f.size > 500_000) {
-      toast("500 KB までの CSV を選んでください", { kind: "warning" });
+      toast("500 KB までの CSV を選択してください", { kind: "warning" });
       return;
     }
     setFileName(f.name);
@@ -446,7 +446,7 @@ function ImportTeamsDialog({
     <M3eDialog open={open} onClosed={close} closeLabel="閉じる" className="dialog--full">
       <span slot="header">CSV で局と担当を取り込む</span>
       <div className="dialog-body stack">
-        <p className="small muted">雛形と同じ列の CSV を選んでください</p>
+        <p className="small muted">雛形と同じ列の CSV を選択してください</p>
         <div className="row">
           <input
             ref={fileRef}

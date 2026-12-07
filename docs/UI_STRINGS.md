@@ -244,10 +244,10 @@
 | `状態のフィルター` | apps/web/src/routes/_app/works/index.tsx:201 |
 | `担当のフィルター` | apps/web/src/routes/_app/works/index.tsx:215 |
 | `大ジャンル` | apps/web/src/routes/_app/works/index.tsx:231,235 |
-| `大ジャンルのフィルター: ${…}（変更）` | apps/web/src/routes/_app/works/index.tsx:232 |
+| `大ジャンルのフィルター: ${…}` | apps/web/src/routes/_app/works/index.tsx:232 |
 | `指定なし` | apps/web/src/routes/_app/works/index.tsx:232,343 |
 | `指定しない` | apps/web/src/routes/_app/works/index.tsx:240,348 |
-| `並べ替え: ${…}（変更）` | apps/web/src/routes/_app/works/index.tsx:258 |
+| `並べ替え: ${…}` | apps/web/src/routes/_app/works/index.tsx:258 |
 | `並べ替え` | apps/web/src/routes/_app/works/index.tsx:261 |
 | `制作物を読み込んでいます` | apps/web/src/routes/_app/works/index.tsx:277 |
 | `「${q}」に一致する制作物はありません` | apps/web/src/routes/_app/works/index.tsx:281 |
@@ -255,7 +255,7 @@
 | `制作物がありません。「制作物を登録」から登録できます。` | apps/web/src/routes/_app/works/index.tsx:285 |
 | `制作物がありません` | apps/web/src/routes/_app/works/index.tsx:286 |
 | `制作` | apps/web/src/routes/_app/works/index.tsx:337 |
-| `${…}のフィルター: ${…}（変更）` | apps/web/src/routes/_app/works/index.tsx:343 |
+| `${…}のフィルター: ${…}` | apps/web/src/routes/_app/works/index.tsx:343 |
 | `${t.name}（局全体）` | apps/web/src/routes/_app/works/index.tsx:353 |
 
 ## 画面 routes/_app/write.tsx
@@ -266,7 +266,7 @@
 | --- | --- |
 | `・納期 ${…}` | apps/web/src/routes/_app/write.tsx:30 |
 | `新しく書く` | apps/web/src/routes/_app/write.tsx:33 |
-| `制作物を選んでください` | apps/web/src/routes/_app/write.tsx:34 |
+| `制作物を選択してください` | apps/web/src/routes/_app/write.tsx:34 |
 | `書ける制作物を読み込んでいます` | apps/web/src/routes/_app/write.tsx:36 |
 | `いま書ける制作物はありません` | apps/web/src/routes/_app/write.tsx:40 |
 | `書ける制作物` | apps/web/src/routes/_app/write.tsx:43 |
@@ -351,35 +351,35 @@
 | `5 秒進む（L）` | apps/web/src/features/annotation/VideoViewer.tsx:471 |
 | `選んだ範囲を繰り返す` | apps/web/src/features/annotation/VideoViewer.tsx:481 |
 | `繰り返し再生` | apps/web/src/features/annotation/VideoViewer.tsx:481 |
-| `再生の速さ ${rate} 倍（変更）` | apps/web/src/features/annotation/VideoViewer.tsx:491 |
-| `再生の速さ` | apps/web/src/features/annotation/VideoViewer.tsx:497 |
-| `${s} 倍` | apps/web/src/features/annotation/VideoViewer.tsx:507 |
-| `音を出す（M）` | apps/web/src/features/annotation/VideoViewer.tsx:513 |
-| `消音（M）` | apps/web/src/features/annotation/VideoViewer.tsx:513 |
-| `全画面を終了（F）` | apps/web/src/features/annotation/VideoViewer.tsx:521 |
-| `全画面（F）` | apps/web/src/features/annotation/VideoViewer.tsx:521 |
-| `コメントの時点・範囲` | apps/web/src/features/annotation/VideoViewer.tsx:528 |
-| `この時点にコメント（T）` | apps/web/src/features/annotation/VideoViewer.tsx:532 |
-| `この時点にコメント` | apps/web/src/features/annotation/VideoViewer.tsx:536 |
-| `範囲` | apps/web/src/features/annotation/VideoViewer.tsx:539 |
-| `範囲の始めをここにする（I）` | apps/web/src/features/annotation/VideoViewer.tsx:543 |
-| `ここから` | apps/web/src/features/annotation/VideoViewer.tsx:547 |
-| `範囲の終わりをここにする（O）` | apps/web/src/features/annotation/VideoViewer.tsx:552 |
-| `ここまで` | apps/web/src/features/annotation/VideoViewer.tsx:556 |
-| `${…} から。終わりの位置で「ここまで」（O）` | apps/web/src/features/annotation/VideoViewer.tsx:561 |
-| `範囲を外す` | apps/web/src/features/annotation/VideoViewer.tsx:567 |
-| `ドラッグで範囲を選ぶ` | apps/web/src/features/annotation/VideoViewer.tsx:722 |
-| `範囲の始め` | apps/web/src/features/annotation/VideoViewer.tsx:779 |
-| `範囲の終わり` | apps/web/src/features/annotation/VideoViewer.tsx:779 |
-| `なぞって範囲を選ぶ` | apps/web/src/features/annotation/VideoViewer.tsx:800 |
-| `再生位置` | apps/web/src/features/annotation/VideoViewer.tsx:809 |
+| `再生速度 ${rate} 倍` | apps/web/src/features/annotation/VideoViewer.tsx:488 |
+| `再生速度` | apps/web/src/features/annotation/VideoViewer.tsx:493 |
+| `${s} 倍` | apps/web/src/features/annotation/VideoViewer.tsx:503 |
+| `音を出す（M）` | apps/web/src/features/annotation/VideoViewer.tsx:509 |
+| `消音（M）` | apps/web/src/features/annotation/VideoViewer.tsx:509 |
+| `全画面を終了（F）` | apps/web/src/features/annotation/VideoViewer.tsx:517 |
+| `全画面（F）` | apps/web/src/features/annotation/VideoViewer.tsx:517 |
+| `コメントの時点・範囲` | apps/web/src/features/annotation/VideoViewer.tsx:524 |
+| `この時点にコメント（T）` | apps/web/src/features/annotation/VideoViewer.tsx:528 |
+| `この時点にコメント` | apps/web/src/features/annotation/VideoViewer.tsx:532 |
+| `範囲` | apps/web/src/features/annotation/VideoViewer.tsx:535 |
+| `範囲の始めをここにする（I）` | apps/web/src/features/annotation/VideoViewer.tsx:539 |
+| `ここから` | apps/web/src/features/annotation/VideoViewer.tsx:543 |
+| `範囲の終わりをここにする（O）` | apps/web/src/features/annotation/VideoViewer.tsx:548 |
+| `ここまで` | apps/web/src/features/annotation/VideoViewer.tsx:552 |
+| `${…} から。終わりの位置で「ここまで」（O）` | apps/web/src/features/annotation/VideoViewer.tsx:557 |
+| `範囲を外す` | apps/web/src/features/annotation/VideoViewer.tsx:563 |
+| `ドラッグで範囲を選ぶ` | apps/web/src/features/annotation/VideoViewer.tsx:718 |
+| `範囲の始め` | apps/web/src/features/annotation/VideoViewer.tsx:775 |
+| `範囲の終わり` | apps/web/src/features/annotation/VideoViewer.tsx:775 |
+| `なぞって範囲を選ぶ` | apps/web/src/features/annotation/VideoViewer.tsx:796 |
+| `再生位置` | apps/web/src/features/annotation/VideoViewer.tsx:805 |
 | `タブレット` | apps/web/src/features/annotation/WebLiveViewer.tsx:59 |
 | `ライブ表示: ${label}（${spec.label}、${sizeText}）` | apps/web/src/features/annotation/WebLiveViewer.tsx:369 |
 | `新しいタブで開く` | apps/web/src/features/annotation/WebLiveViewer.tsx:374,508,509 |
 | `サイトを読み込んでいます` | apps/web/src/features/annotation/WebLiveViewer.tsx:417 |
 | `公開中のサイトです。提出時の見た目は添付の画像で見てください` | apps/web/src/features/annotation/WebLiveViewer.tsx:428 |
 | `ライブ表示の操作` | apps/web/src/features/annotation/WebLiveViewer.tsx:430 |
-| `端末 ${spec.label}（変更）` | apps/web/src/features/annotation/WebLiveViewer.tsx:434 |
+| `端末 ${spec.label}` | apps/web/src/features/annotation/WebLiveViewer.tsx:434 |
 | `端末` | apps/web/src/features/annotation/WebLiveViewer.tsx:445 |
 | `幅（px）` | apps/web/src/features/annotation/WebLiveViewer.tsx:474 |
 | `縦向きにする` | apps/web/src/features/annotation/WebLiveViewer.tsx:491 |
@@ -431,7 +431,7 @@
 | `低` | apps/web/src/features/compare/PageMappingDialog.tsx:9 |
 | `閉じる` | apps/web/src/features/compare/PageMappingDialog.tsx:70 |
 | `ページの対応` | apps/web/src/features/compare/PageMappingDialog.tsx:71 |
-| `対応するページを選んでください。直した対応は次回も使います` | apps/web/src/features/compare/PageMappingDialog.tsx:74 |
+| `対応するページを選択してください。直した対応は次回も使います` | apps/web/src/features/compare/PageMappingDialog.tsx:74 |
 | `${rightLabel} ${r} ページ` | apps/web/src/features/compare/PageMappingDialog.tsx:82 |
 | `自動: ${auto.left} ページ（信頼度 ${…}）` | apps/web/src/features/compare/PageMappingDialog.tsx:85 |
 | `自動: 対応なし` | apps/web/src/features/compare/PageMappingDialog.tsx:86 |
@@ -822,13 +822,13 @@
 | `（候補なし）` | apps/web/src/features/notation/FindingList.tsx:39 |
 | `（例外: ${f.exceptionNote}）` | apps/web/src/features/notation/FindingList.tsx:43 |
 | `ファイルを読み込めませんでした。CSV か、この画面で書き出した JSON かを確認してください。` | apps/web/src/features/notation/ImportDialog.tsx:62 |
-| `5 MB までのファイルを選んでください` | apps/web/src/features/notation/ImportDialog.tsx:73 |
+| `5 MB までのファイルを選択してください` | apps/web/src/features/notation/ImportDialog.tsx:73 |
 | `取り込み: ${fileName}` | apps/web/src/features/notation/ImportDialog.tsx:104 |
 | `追加 ${created}・更新 ${updated}・既存のため除外 ${skipped}${…}` | apps/web/src/features/notation/ImportDialog.tsx:112 |
 | `・失敗 ${errors.length}` | apps/web/src/features/notation/ImportDialog.tsx:112 |
 | `閉じる` | apps/web/src/features/notation/ImportDialog.tsx:124 |
 | `ルールを取り込む` | apps/web/src/features/notation/ImportDialog.tsx:125 |
-| `CSV か JSON を選んでください` | apps/web/src/features/notation/ImportDialog.tsx:127 |
+| `CSV か JSON を選択してください` | apps/web/src/features/notation/ImportDialog.tsx:127 |
 | `ファイルを選択` | apps/web/src/features/notation/ImportDialog.tsx:138 |
 | `年度の指定が無い行の年度` | apps/web/src/features/notation/ImportDialog.tsx:142 |
 | `取り込みの内容` | apps/web/src/features/notation/ImportDialog.tsx:156 |
@@ -900,7 +900,7 @@
 | `閉じる` | apps/web/src/features/notation/ProposalsPanel.tsx:174 |
 | `編集した内容で承認しました` | apps/web/src/features/notation/ProposalsPanel.tsx:197 |
 | `同じ内容の提案があったので、賛同として追加しました` | apps/web/src/features/notation/ProposeDialog.tsx:62 |
-| `提案を送りました。担当者が承認すると反映されます` | apps/web/src/features/notation/ProposeDialog.tsx:63 |
+| `提案しました。担当者が承認すると反映されます` | apps/web/src/features/notation/ProposeDialog.tsx:63 |
 | `閉じる` | apps/web/src/features/notation/ProposeDialog.tsx:69 |
 | `表記ルールに提案` | apps/web/src/features/notation/ProposeDialog.tsx:70 |
 | `提案の種類` | apps/web/src/features/notation/ProposeDialog.tsx:76 |
@@ -920,7 +920,7 @@
 | `ルールを更新しました` | apps/web/src/features/notation/RuleEditor.tsx:146 |
 | `ルールを追加しました` | apps/web/src/features/notation/RuleEditor.tsx:146 |
 | `同じ内容の提案があったので、賛同として追加しました` | apps/web/src/features/notation/RuleEditor.tsx:161 |
-| `提案を送りました。カテゴリ管理者が承認すると反映されます` | apps/web/src/features/notation/RuleEditor.tsx:162 |
+| `提案しました。カテゴリ管理者が承認すると反映されます` | apps/web/src/features/notation/RuleEditor.tsx:162 |
 | `カテゴリ` | apps/web/src/features/notation/RuleEditor.tsx:176 |
 | `ルール ID` | apps/web/src/features/notation/RuleEditor.tsx:185 |
 | `変更できません` | apps/web/src/features/notation/RuleEditor.tsx:185 |
@@ -1006,7 +1006,7 @@
 | `${a} の人が Slack に見つかりません（Slack のプロフィールのメールと同じにしてください）` | apps/web/src/features/notifications/NotificationChannelsSetting.tsx:31 |
 | `Slack の DM を送れません` | apps/web/src/features/notifications/NotificationChannelsSetting.tsx:33 |
 | `送れるメールアドレスが無いため使えません` | apps/web/src/features/notifications/NotificationChannelsSetting.tsx:34 |
-| `ワークスペースを選んでください` | apps/web/src/features/notifications/NotificationChannelsSetting.tsx:35 |
+| `ワークスペースを選択してください` | apps/web/src/features/notifications/NotificationChannelsSetting.tsx:35 |
 | `Nogiku のメールアドレス` | apps/web/src/features/notifications/NotificationChannelsSetting.tsx:53 |
 | `Nogiku のメールアドレスがありません` | apps/web/src/features/notifications/NotificationChannelsSetting.tsx:56 |
 | `管理者がワークスペースを登録すると使えます` | apps/web/src/features/notifications/NotificationChannelsSetting.tsx:65 |
@@ -1067,8 +1067,8 @@
 | `未読の通知はありません` | apps/web/src/features/notifications/NotificationsBell.tsx:325,417 |
 | `通知はありません` | apps/web/src/features/notifications/NotificationsBell.tsx:325,417 |
 | `すべての通知を開く` | apps/web/src/features/notifications/NotificationsBell.tsx:391 |
-| `テスト通知を送りました。オンにした経路に届きます（Slack・メールは少し遅れることがあります）` | apps/web/src/features/notifications/NotificationSettingsDialog.tsx:42 |
-| `テスト通知を送りました。オンにした経路に届きます（メールは少し遅れることがあります）` | apps/web/src/features/notifications/NotificationSettingsDialog.tsx:43 |
+| `テスト通知を送信しました。オンにした経路に届きます（Slack・メールは少し遅れることがあります）` | apps/web/src/features/notifications/NotificationSettingsDialog.tsx:42 |
+| `テスト通知を送信しました。オンにした経路に届きます（メールは少し遅れることがあります）` | apps/web/src/features/notifications/NotificationSettingsDialog.tsx:43 |
 | `テスト通知を送る` | apps/web/src/features/notifications/NotificationSettingsDialog.tsx:48 |
 | `閉じる` | apps/web/src/features/notifications/NotificationSettingsDialog.tsx:74,86 |
 | `通知の設定` | apps/web/src/features/notifications/NotificationSettingsDialog.tsx:77 |
@@ -1507,11 +1507,11 @@
 | `局を削除します。担当が残っている局は削除できません。` | apps/web/src/features/team/TeamsAdmin.tsx:325 |
 | `担当を削除します。制作物が使っている担当は削除できません。` | apps/web/src/features/team/TeamsAdmin.tsx:326 |
 | `局と担当.csv` | apps/web/src/features/team/TeamsAdmin.tsx:358 |
-| `500 KB までの CSV を選んでください` | apps/web/src/features/team/TeamsAdmin.tsx:415 |
+| `500 KB までの CSV を選択してください` | apps/web/src/features/team/TeamsAdmin.tsx:415 |
 | `${r.created} 件を追加しました${…}` | apps/web/src/features/team/TeamsAdmin.tsx:436 |
 | `（既にある ${r.existing} 件はそのまま）` | apps/web/src/features/team/TeamsAdmin.tsx:436 |
 | `CSV で局と担当を取り込む` | apps/web/src/features/team/TeamsAdmin.tsx:447 |
-| `雛形と同じ列の CSV を選んでください` | apps/web/src/features/team/TeamsAdmin.tsx:449 |
+| `雛形と同じ列の CSV を選択してください` | apps/web/src/features/team/TeamsAdmin.tsx:449 |
 | `CSV を選択` | apps/web/src/features/team/TeamsAdmin.tsx:460 |
 | `所属する人を照合しています` | apps/web/src/features/team/TeamsAdmin.tsx:467 |
 | `${e.line} 行目: ${e.message}` | apps/web/src/features/team/TeamsAdmin.tsx:476 |
@@ -1657,20 +1657,20 @@
 | `閉じる` | apps/web/src/features/work/ExportStatsDialog.tsx:39 |
 | `集計を CSV で書き出す` | apps/web/src/features/work/ExportStatsDialog.tsx:40 |
 | `制作物ごとの集計を CSV で書き出します` | apps/web/src/features/work/ExportStatsDialog.tsx:42 |
-| `担当でフィルター（なしならすべて）` | apps/web/src/features/work/ExportStatsDialog.tsx:43 |
+| `担当でフィルター` | apps/web/src/features/work/ExportStatsDialog.tsx:43 |
 | `キャンセル` | apps/web/src/features/work/ExportStatsDialog.tsx:48 |
 | `書き出す` | apps/web/src/features/work/ExportStatsDialog.tsx:56 |
 | `制作物の一括登録.csv` | apps/web/src/features/work/ImportWorksDialog.tsx:32 |
 | `同名が複数` | apps/web/src/features/work/ImportWorksDialog.tsx:45 |
 | `見つからない` | apps/web/src/features/work/ImportWorksDialog.tsx:45,71 |
 | `同名の担当が複数` | apps/web/src/features/work/ImportWorksDialog.tsx:71 |
-| `2 MB までの CSV を選んでください` | apps/web/src/features/work/ImportWorksDialog.tsx:137 |
+| `2 MB までの CSV を選択してください` | apps/web/src/features/work/ImportWorksDialog.tsx:137 |
 | `${ids.length} 件の制作物を登録しました${…}` | apps/web/src/features/work/ImportWorksDialog.tsx:169 |
 | `（確認が必要な ${blocked} 行は登録していません）` | apps/web/src/features/work/ImportWorksDialog.tsx:169 |
 | `登録できない行があったため、1 件も登録していません。CSV を直して読み込み直してください` | apps/web/src/features/work/ImportWorksDialog.tsx:176 |
 | `閉じる` | apps/web/src/features/work/ImportWorksDialog.tsx:186 |
 | `CSV で制作物を一括登録` | apps/web/src/features/work/ImportWorksDialog.tsx:187 |
-| `雛形と同じ列の CSV を選んでください（書き方は雛形の見出し行に）` | apps/web/src/features/work/ImportWorksDialog.tsx:190 |
+| `雛形と同じ列の CSV を選択してください（書き方は雛形の見出し行に）` | apps/web/src/features/work/ImportWorksDialog.tsx:190 |
 | `CSV を選択` | apps/web/src/features/work/ImportWorksDialog.tsx:202 |
 | `雛形を書き出す` | apps/web/src/features/work/ImportWorksDialog.tsx:206 |
 | `担当者と担当を照合しています` | apps/web/src/features/work/ImportWorksDialog.tsx:213 |
@@ -2361,7 +2361,7 @@
 | `権限を変更できるのはシステム管理者だけです` | apps/web/src/lib/errors.ts:9 |
 | `追加する人を確認してください。空の選択や、いない人は追加できません。` | apps/web/src/lib/errors.ts:10 |
 | `校了・中止した制作物の校正者は変更できません。` | apps/web/src/lib/errors.ts:11 |
-| `グループには権限を付けられません。個人を選んでください。` | apps/web/src/lib/errors.ts:12 |
+| `グループには権限を付けられません。個人を選択してください。` | apps/web/src/lib/errors.ts:12 |
 | `この制作物は進行中ではありません` | apps/web/src/lib/errors.ts:13 |
 | `この制作物は校了済みです。変更するには校了者が理由を書いて再開してください。` | apps/web/src/lib/errors.ts:15 |
 | `この制作物は校了されていません` | apps/web/src/lib/errors.ts:16 |
@@ -2482,12 +2482,12 @@
 | `媒体` | apps/web/src/lib/errors.ts:231 |
 | `制作担当` | apps/web/src/lib/errors.ts:232 |
 | `${name}は ${…} つまでです。選び直してください（あとから変更できます）` | apps/web/src/lib/errors.ts:237 |
-| `制作者を 1 人以上選んでください` | apps/web/src/lib/errors.ts:240 |
-| `校了者を 1 人以上選んでください` | apps/web/src/lib/errors.ts:242 |
+| `制作者を 1 人以上選択してください` | apps/web/src/lib/errors.ts:240 |
+| `校了者を 1 人以上選択してください` | apps/web/src/lib/errors.ts:242 |
 | `${name}を入力してください` | apps/web/src/lib/errors.ts:243 |
 | `${name}は ${…} 文字までです` | apps/web/src/lib/errors.ts:244 |
 | `決められた` | apps/web/src/lib/errors.ts:244 |
-| `制作者は校了者にできません。校了者は制作者以外の人から選んでください` | apps/web/src/lib/errors.ts:246 |
+| `制作者は校了者にできません。校了者は制作者以外の人から選択してください` | apps/web/src/lib/errors.ts:246 |
 | `${name}に空の値があります。選び直してください` | apps/web/src/lib/errors.ts:247 |
 | `${name}に名簿にいない人が含まれています。一度サインインした人から選び直してください` | apps/web/src/lib/errors.ts:249 |
 | `${name}の値が正しくありません` | apps/web/src/lib/errors.ts:250 |
@@ -2536,7 +2536,7 @@
 | `1 回に取り込めるのは ${TEAM_MAX} 行までです` | packages/domain/src/org/team.ts:463 |
 | `取り込む行がありません` | packages/domain/src/org/team.ts:465 |
 | `サイズ不一致: 申告 ${item.declaredSize} / 実体 ${meta.size}` | packages/domain/src/revision/UploadSession.ts:173 |
-| `${…} では${…}から形式を選んでください（「${…}」は使えません）` | packages/domain/src/social/post.ts:162 |
+| `${…} では${…}から形式を選択してください（「${…}」は使えません）` | packages/domain/src/social/post.ts:162 |
 | `本文を ${…} 文字減らしてください（上限 ${lim.bodyMax} 文字）` | packages/domain/src/social/post.ts:173 |
 | `ハッシュタグを ${…} 個減らしてください（上限 ${lim.hashtagsMax} 個）` | packages/domain/src/social/post.ts:180 |
 | `画像を ${…} 枚減らしてください（${…}は ${max} 枚まで）` | packages/domain/src/social/post.ts:187 |

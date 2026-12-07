@@ -100,7 +100,7 @@ describe("describeError（UI_M3E §35 W-02）", () => {
       "名称を入力してください",
     );
     expect(err("work_invalid", { field: "creatorIds", reason: "required" })).toBe(
-      "制作者を 1 人以上選んでください",
+      "制作者を 1 人以上選択してください",
     );
     expect(err("work_invalid", { field: "approverIds", reason: "unknown_user" })).toBe(
       "校了者に名簿にいない人が含まれています。一度サインインした人から選び直してください",
@@ -120,6 +120,6 @@ describe("describeError（UI_M3E §35 W-02）", () => {
         field: "creatorIds",
         causeReason: "required",
       }),
-    ).toBe("3 件目を登録できません: 制作者を 1 人以上選んでください");
+    ).toBe("3 件目を登録できません: 制作者を 1 人以上選択してください");
   });
 });

@@ -9,7 +9,7 @@ const messages: Record<string, string> = {
   acl_requires_system_admin: "権限を変更できるのはシステム管理者だけです",
   acl_invalid: "追加する人を確認してください。空の選択や、いない人は追加できません。",
   work_not_editable: "校了・中止した制作物の校正者は変更できません。",
-  acl_group_principal_not_enabled: "グループには権限を付けられません。個人を選んでください。",
+  acl_group_principal_not_enabled: "グループには権限を付けられません。個人を選択してください。",
   work_not_active: "この制作物は進行中ではありません",
   work_already_finalized:
     "この制作物は校了済みです。変更するには校了者が理由を書いて再開してください。",
@@ -237,13 +237,13 @@ function workInvalidMessage(details: unknown): string | null {
     return `${name}は ${max ?? 1} つまでです。選び直してください（あとから変更できます）`;
   if (d.reason === "required")
     return d.field === "creatorIds"
-      ? "制作者を 1 人以上選んでください"
+      ? "制作者を 1 人以上選択してください"
       : d.field === "approverIds"
-        ? "校了者を 1 人以上選んでください"
+        ? "校了者を 1 人以上選択してください"
         : `${name}を入力してください`;
   if (d.reason === "too_long") return `${name}は ${max ?? "決められた"} 文字までです`;
   if (d.reason === "creator_is_approver")
-    return "制作者は校了者にできません。校了者は制作者以外の人から選んでください";
+    return "制作者は校了者にできません。校了者は制作者以外の人から選択してください";
   if (d.reason === "blank_id") return `${name}に空の値があります。選び直してください`;
   if (d.reason === "unknown_user")
     return `${name}に名簿にいない人が含まれています。一度サインインした人から選び直してください`;
