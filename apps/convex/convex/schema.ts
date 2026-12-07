@@ -374,6 +374,8 @@ export default defineSchema({
     /** 提出時の申告と本人の確認（Notion の版 DB のチェックボックス） */
     declarations: v.optional(vRevisionDeclarations),
     selfChecks: v.optional(v.array(v.string())),
+    /** 版へのリアクション（コメントと同じ形。誰も付けていなければ持たない） */
+    reactions: v.optional(vReactionEntries),
   })
     .index("by_work", ["workId"])
     .index("by_work_state", ["workId", "reviewState"])

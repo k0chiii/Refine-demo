@@ -718,6 +718,29 @@ export class App {
     return this.dialog().locator("textarea.finalize__note");
   }
 
+  /** 「情報」の、表示中の版へのリアクション（付いた絵文字のチップと「付ける」ボタン） */
+  revisionReactions() {
+    const section = this.page.locator(".revision-reactions");
+    return {
+      section,
+      chips: section.locator("m3e-filter-chip"),
+      add: section.locator("m3e-icon-button.thread__react"),
+    };
+  }
+
+  /** 表示中の版に、メニューの nth 番目の絵文字でリアクションを付ける（まだ付いていない絵文字を選ぶ） */
+  async reactToRevision(nth: number) {
+    const { section, chips, add } = this.revisionReactions();
+    const before = await chips.count();
+    // 引き出しのスクロールが止まってから開く（スクロールするとメニューは閉じる）
+    await section.scrollIntoViewIfNeeded();
+    await this.settle();
+    await add.click();
+    await section.locator(".reaction-menu m3e-menu-item").nth(nth).click();
+    await expect(chips).toHaveCount(before + 1);
+    await this.settle();
+  }
+
   /** パネルの返信欄から返信する（返信の件数が 1 つ増えるまで待つ） */
   async replyIn(panel: Locator, body: string) {
     const items = panel.locator(".thread__replyitem");

@@ -3,6 +3,7 @@ import type { RevisionId, UserId, WorkId } from "../shared/ids.ts";
 import { isBeforeDeadline, type Instant } from "../shared/time.ts";
 import type { RuleSetSnapshot } from "../notation/ruleset.ts";
 import type { RevisionDeclarations, SubmissionCheckId } from "../work/metadata.ts";
+import type { ReactionEntry } from "../shared/reactions.ts";
 
 /** 0版（ラフ）と第1版以降（通常版）は別種別（C8 / D1）。 */
 export type RevisionKind = "rough" | "standard";
@@ -36,6 +37,8 @@ export interface Revision {
   declarations?: RevisionDeclarations;
   /** 提出前に本人が確認した項目（Notion の版 DB のチェックボックス） */
   selfChecks?: readonly SubmissionCheckId[];
+  /** 版へのリアクション（revision/reactions.ts）。誰も付けていなければ持たない */
+  reactions?: ReactionEntry[];
 }
 
 export function isAccepting(revision: Revision): boolean {

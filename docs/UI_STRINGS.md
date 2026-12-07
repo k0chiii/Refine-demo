@@ -2,7 +2,7 @@
 
 このファイルは `node scripts/ui-strings.mjs` が作る。手で編集しない。古いかどうかは `node scripts/ui-strings.mjs --check` で確かめる。
 
-合計 2759 件（同じファイルの同じ文字列をまとめて 2480 行）。
+合計 2761 件（同じファイルの同じ文字列をまとめて 2481 行）。
 
 画面に出うる日本語の文字列だけを拾う。コメント・テスト・デモのシード・ログ・比較や検索に使うだけの文字列は含めない。`${…}` は実行時に値が入る場所。場所の `path:行` が複数あるときは、同じファイルの複数の行に同じ文字列がある。
 
@@ -449,7 +449,7 @@
 
 ## features/editor
 
-314 件（256 行）
+316 件（257 行）
 
 | 文字列 | 場所 |
 | --- | --- |
@@ -548,115 +548,116 @@
 | `コメント` | apps/web/src/features/editor/EditorPending.tsx:66 |
 | `版` | apps/web/src/features/editor/EditorPending.tsx:68 |
 | `情報` | apps/web/src/features/editor/EditorPending.tsx:69 |
-| `校了を宣言しました（${done.declared}/${done.quorum} 人）` | apps/web/src/features/editor/InfoTab.tsx:128 |
-| `（不明な担当）` | apps/web/src/features/editor/InfoTab.tsx:177 |
-| `（不明なユーザー）` | apps/web/src/features/editor/InfoTab.tsx:179,535,651,799 |
-| `基本` | apps/web/src/features/editor/InfoTab.tsx:186 |
-| `制作物名` | apps/web/src/features/editor/InfoTab.tsx:188 |
-| `目的・用途` | apps/web/src/features/editor/InfoTab.tsx:189 |
-| `未入力` | apps/web/src/features/editor/InfoTab.tsx:189 |
-| `大ジャンル` | apps/web/src/features/editor/InfoTab.tsx:190 |
-| `小ジャンル` | apps/web/src/features/editor/InfoTab.tsx:191 |
-| `区分 / 媒体` | apps/web/src/features/editor/InfoTab.tsx:192 |
-| `タグ` | apps/web/src/features/editor/InfoTab.tsx:193 |
-| `観点` | apps/web/src/features/editor/InfoTab.tsx:195 |
-| `制作物 ID` | apps/web/src/features/editor/InfoTab.tsx:197 |
-| `なし` | apps/web/src/features/editor/InfoTab.tsx:197,231,290 |
-| `機密` | apps/web/src/features/editor/InfoTab.tsx:198 |
-| `非公開・取扱注意` | apps/web/src/features/editor/InfoTab.tsx:198 |
-| `担当と人` | apps/web/src/features/editor/InfoTab.tsx:202 |
-| `担当（主管担当）` | apps/web/src/features/editor/InfoTab.tsx:204 |
-| `制作担当` | apps/web/src/features/editor/InfoTab.tsx:205 |
-| `関係担当` | apps/web/src/features/editor/InfoTab.tsx:206 |
-| `制作者` | apps/web/src/features/editor/InfoTab.tsx:207 |
-| `校了者` | apps/web/src/features/editor/InfoTab.tsx:208 |
-| `主管` | apps/web/src/features/editor/InfoTab.tsx:209 |
-| `関係者` | apps/web/src/features/editor/InfoTab.tsx:210 |
-| `日程と入稿` | apps/web/src/features/editor/InfoTab.tsx:214 |
-| `納期` | apps/web/src/features/editor/InfoTab.tsx:216 |
-| `入稿日・投稿日・印刷日` | apps/web/src/features/editor/InfoTab.tsx:218 |
-| `入稿の有無` | apps/web/src/features/editor/InfoTab.tsx:226 |
-| `あり` | apps/web/src/features/editor/InfoTab.tsx:230,290 |
-| `印刷する部数/枚数/個数` | apps/web/src/features/editor/InfoTab.tsx:234 |
-| `サイズ・尺` | apps/web/src/features/editor/InfoTab.tsx:237 |
-| `制作日数` | apps/web/src/features/editor/InfoTab.tsx:238 |
-| `${w.productionDays} 日` | apps/web/src/features/editor/InfoTab.tsx:238 |
-| `アカウント` | apps/web/src/features/editor/InfoTab.tsx:246 |
-| `未設定` | apps/web/src/features/editor/InfoTab.tsx:249 |
-| `現在の版の申告` | apps/web/src/features/editor/InfoTab.tsx:281,282 |
-| `${revision.revision.label} の提出前の確認: ${…} / ${…} 項目を確認済み` | apps/web/src/features/editor/InfoTab.tsx:297 |
-| `校了を宣言` | apps/web/src/features/editor/InfoTab.tsx:311,582 |
-| `宣言済み` | apps/web/src/features/editor/InfoTab.tsx:316,797 |
-| `校了 ${approval.declaredCount}/${approval.quorum} 人` | apps/web/src/features/editor/InfoTab.tsx:321 |
-| `理由付きで再開` | apps/web/src/features/editor/InfoTab.tsx:326 |
-| `校正者を割り当てる` | apps/web/src/features/editor/InfoTab.tsx:331 |
-| `編集` | apps/web/src/features/editor/InfoTab.tsx:336 |
-| `校正者` | apps/web/src/features/editor/InfoTab.tsx:352,354,760 |
-| `校正完了 ${reviewersDone} / ${reviewers.length}` | apps/web/src/features/editor/InfoTab.tsx:359 |
-| `専門確認` | apps/web/src/features/editor/InfoTab.tsx:392 |
-| `専門確認${…}` | apps/web/src/features/editor/InfoTab.tsx:394 |
-| `未完了 ${pendingChecks}` | apps/web/src/features/editor/InfoTab.tsx:397 |
-| `すべて完了` | apps/web/src/features/editor/InfoTab.tsx:397 |
-| `追加` | apps/web/src/features/editor/InfoTab.tsx:406,505 |
-| `担当未指定` | apps/web/src/features/editor/InfoTab.tsx:423 |
-| `免除` | apps/web/src/features/editor/InfoTab.tsx:425 |
-| `確認` | apps/web/src/features/editor/InfoTab.tsx:425 |
-| `確認を完了` | apps/web/src/features/editor/InfoTab.tsx:437 |
-| `免除する` | apps/web/src/features/editor/InfoTab.tsx:445 |
-| `免除の理由` | apps/web/src/features/editor/InfoTab.tsx:454 |
-| `監査の記録に残ります` | apps/web/src/features/editor/InfoTab.tsx:454 |
-| `キャンセル` | apps/web/src/features/editor/InfoTab.tsx:463,498,665,695,720,741,769 |
-| `免除を記録` | apps/web/src/features/editor/InfoTab.tsx:470 |
-| `確認の種別` | apps/web/src/features/editor/InfoTab.tsx:477 |
-| `担当者（任意）` | apps/web/src/features/editor/InfoTab.tsx:490 |
-| `独立確認` | apps/web/src/features/editor/InfoTab.tsx:514,516 |
-| `確認済み` | apps/web/src/features/editor/InfoTab.tsx:518 |
-| `未確認` | apps/web/src/features/editor/InfoTab.tsx:518 |
-| `独立確認をする` | apps/web/src/features/editor/InfoTab.tsx:524,679 |
-| `制作者本人が校了するため、制作者・校了者以外の人（主管・校正者など）が${…}確認した記録が要ります。` | apps/web/src/features/editor/InfoTab.tsx:529 |
-| `${confirmationTarget.label}を` | apps/web/src/features/editor/InfoTab.tsx:530 |
-| `最新の版を` | apps/web/src/features/editor/InfoTab.tsx:530 |
-| `あなたの確認は記録されていますが、いまは有効ではありません（職責・閲覧権限が変わったため）。` | apps/web/src/features/editor/InfoTab.tsx:542 |
-| `校了履歴` | apps/web/src/features/editor/InfoTab.tsx:549,550 |
-| `例外理由: ${a.exceptionReason}` | apps/web/src/features/editor/InfoTab.tsx:561 |
-| `理由: ${a.reason}` | apps/web/src/features/editor/InfoTab.tsx:563 |
-| `メッセージ: ${a.note}` | apps/web/src/features/editor/InfoTab.tsx:564 |
-| `閲覧権限` | apps/web/src/features/editor/InfoTab.tsx:572,573 |
-| `閉じる` | apps/web/src/features/editor/InfoTab.tsx:581,678,707,732,753 |
-| `対象版:` | apps/web/src/features/editor/InfoTab.tsx:585,682 |
-| `。宣言者:` | apps/web/src/features/editor/InfoTab.tsx:585 |
-| `（通常版がありません）` | apps/web/src/features/editor/InfoTab.tsx:585,682 |
-| `校了者 ${…} 人中 ${approval.quorum} 人で校了・宣言済み ${approval.declaredCount} 人${…}` | apps/web/src/features/editor/InfoTab.tsx:590 |
-| `・あなたの宣言で校了` | apps/web/src/features/editor/InfoTab.tsx:591 |
-| `未完了の専門確認: ${…}。完了または免除されるまで、理由なしの校了はできません。` | apps/web/src/features/editor/InfoTab.tsx:597 |
-| `未対応の指摘が ${blocking} 件あります。理由なしでは校了できません。` | apps/web/src/features/editor/InfoTab.tsx:604 |
-| `自動判定で指摘から除外 ${…} 件` | apps/web/src/features/editor/InfoTab.tsx:610 |
-| `自動校正のコメントが ${candidate.openBotCount} 件、まだ確認されていません。校了はできますが、件数とメモが校了の記録に残ります。` | apps/web/src/features/editor/InfoTab.tsx:617 |
-| `自動校正についてのメモ（任意）` | apps/web/src/features/editor/InfoTab.tsx:621 |
-| `例外校了の理由` | apps/web/src/features/editor/InfoTab.tsx:627 |
-| `未解決のコメントや専門確認を残して校了するときだけ書きます` | apps/web/src/features/editor/InfoTab.tsx:628 |
-| `メッセージ（任意）` | apps/web/src/features/editor/InfoTab.tsx:636 |
-| `校了履歴と通知に表示します。例外校了の理由にはなりません。${SHORT_NOTE_MAX} 文字まで` | apps/web/src/features/editor/InfoTab.tsx:637 |
-| `独立確認済み` | apps/web/src/features/editor/InfoTab.tsx:650 |
-| `制作者本人が校了するため、制作者・校了者以外の人（主管・校正者など）がこの版の独立確認をするまで校了できません。確認する人は、サイドパネル「情報」の「独立確認をする」から記録します。` | apps/web/src/features/editor/InfoTab.tsx:657 |
-| `校了を確定する` | apps/web/src/features/editor/InfoTab.tsx:672 |
-| `校了を宣言する` | apps/web/src/features/editor/InfoTab.tsx:672 |
-| `。制作者・校了者とは別の立場で、この版の内容を確認したことを記録します。記録はあなたの名前で残り、校了の証跡になります。` | apps/web/src/features/editor/InfoTab.tsx:683 |
-| `確認のメモ（任意）` | apps/web/src/features/editor/InfoTab.tsx:685 |
-| `確認した範囲など。500 文字まで` | apps/web/src/features/editor/InfoTab.tsx:685 |
-| `確認したことを記録` | apps/web/src/features/editor/InfoTab.tsx:702 |
-| `校了を解除して再開` | apps/web/src/features/editor/InfoTab.tsx:708 |
-| `再開理由` | apps/web/src/features/editor/InfoTab.tsx:710 |
-| `再開する` | apps/web/src/features/editor/InfoTab.tsx:727 |
-| `この制作物を中止しますか？` | apps/web/src/features/editor/InfoTab.tsx:733 |
-| `中止すると、版の提出・校正・校了ができなくなります。中止は取り消せません。` | apps/web/src/features/editor/InfoTab.tsx:736 |
-| `中止する` | apps/web/src/features/editor/InfoTab.tsx:748 |
-| `校正者を割り当て` | apps/web/src/features/editor/InfoTab.tsx:754 |
-| `対象: ${…}` | apps/web/src/features/editor/InfoTab.tsx:757 |
-| `グループを選ぶと、所属する人を一括で加えます` | apps/web/src/features/editor/InfoTab.tsx:761 |
-| `割り当てる` | apps/web/src/features/editor/InfoTab.tsx:776 |
-| `未宣言` | apps/web/src/features/editor/InfoTab.tsx:797 |
-| `${…} 人中 ${approval.quorum} 人で校了（${approval.declaredCount} 人が宣言済み）` | apps/web/src/features/editor/InfoTab.tsx:804 |
+| `校了を宣言しました（${done.declared}/${done.quorum} 人）` | apps/web/src/features/editor/InfoTab.tsx:130 |
+| `（不明な担当）` | apps/web/src/features/editor/InfoTab.tsx:179 |
+| `（不明なユーザー）` | apps/web/src/features/editor/InfoTab.tsx:181,557,673,821 |
+| `基本` | apps/web/src/features/editor/InfoTab.tsx:188 |
+| `制作物名` | apps/web/src/features/editor/InfoTab.tsx:190 |
+| `目的・用途` | apps/web/src/features/editor/InfoTab.tsx:191 |
+| `未入力` | apps/web/src/features/editor/InfoTab.tsx:191 |
+| `大ジャンル` | apps/web/src/features/editor/InfoTab.tsx:192 |
+| `小ジャンル` | apps/web/src/features/editor/InfoTab.tsx:193 |
+| `区分 / 媒体` | apps/web/src/features/editor/InfoTab.tsx:194 |
+| `タグ` | apps/web/src/features/editor/InfoTab.tsx:195 |
+| `観点` | apps/web/src/features/editor/InfoTab.tsx:197 |
+| `制作物 ID` | apps/web/src/features/editor/InfoTab.tsx:199 |
+| `なし` | apps/web/src/features/editor/InfoTab.tsx:199,233,292 |
+| `機密` | apps/web/src/features/editor/InfoTab.tsx:200 |
+| `非公開・取扱注意` | apps/web/src/features/editor/InfoTab.tsx:200 |
+| `担当と人` | apps/web/src/features/editor/InfoTab.tsx:204 |
+| `担当（主管担当）` | apps/web/src/features/editor/InfoTab.tsx:206 |
+| `制作担当` | apps/web/src/features/editor/InfoTab.tsx:207 |
+| `関係担当` | apps/web/src/features/editor/InfoTab.tsx:208 |
+| `制作者` | apps/web/src/features/editor/InfoTab.tsx:209 |
+| `校了者` | apps/web/src/features/editor/InfoTab.tsx:210 |
+| `主管` | apps/web/src/features/editor/InfoTab.tsx:211 |
+| `関係者` | apps/web/src/features/editor/InfoTab.tsx:212 |
+| `日程と入稿` | apps/web/src/features/editor/InfoTab.tsx:216 |
+| `納期` | apps/web/src/features/editor/InfoTab.tsx:218 |
+| `入稿日・投稿日・印刷日` | apps/web/src/features/editor/InfoTab.tsx:220 |
+| `入稿の有無` | apps/web/src/features/editor/InfoTab.tsx:228 |
+| `あり` | apps/web/src/features/editor/InfoTab.tsx:232,292 |
+| `印刷する部数/枚数/個数` | apps/web/src/features/editor/InfoTab.tsx:236 |
+| `サイズ・尺` | apps/web/src/features/editor/InfoTab.tsx:239 |
+| `制作日数` | apps/web/src/features/editor/InfoTab.tsx:240 |
+| `${w.productionDays} 日` | apps/web/src/features/editor/InfoTab.tsx:240 |
+| `アカウント` | apps/web/src/features/editor/InfoTab.tsx:248 |
+| `未設定` | apps/web/src/features/editor/InfoTab.tsx:251 |
+| `現在の版の申告` | apps/web/src/features/editor/InfoTab.tsx:283,284 |
+| `${revision.revision.label} の提出前の確認: ${…} / ${…} 項目を確認済み` | apps/web/src/features/editor/InfoTab.tsx:299 |
+| `この版へのリアクション` | apps/web/src/features/editor/InfoTab.tsx:309,311 |
+| `校了を宣言` | apps/web/src/features/editor/InfoTab.tsx:333,604 |
+| `宣言済み` | apps/web/src/features/editor/InfoTab.tsx:338,819 |
+| `校了 ${approval.declaredCount}/${approval.quorum} 人` | apps/web/src/features/editor/InfoTab.tsx:343 |
+| `理由付きで再開` | apps/web/src/features/editor/InfoTab.tsx:348 |
+| `校正者を割り当てる` | apps/web/src/features/editor/InfoTab.tsx:353 |
+| `編集` | apps/web/src/features/editor/InfoTab.tsx:358 |
+| `校正者` | apps/web/src/features/editor/InfoTab.tsx:374,376,782 |
+| `校正完了 ${reviewersDone} / ${reviewers.length}` | apps/web/src/features/editor/InfoTab.tsx:381 |
+| `専門確認` | apps/web/src/features/editor/InfoTab.tsx:414 |
+| `専門確認${…}` | apps/web/src/features/editor/InfoTab.tsx:416 |
+| `未完了 ${pendingChecks}` | apps/web/src/features/editor/InfoTab.tsx:419 |
+| `すべて完了` | apps/web/src/features/editor/InfoTab.tsx:419 |
+| `追加` | apps/web/src/features/editor/InfoTab.tsx:428,527 |
+| `担当未指定` | apps/web/src/features/editor/InfoTab.tsx:445 |
+| `免除` | apps/web/src/features/editor/InfoTab.tsx:447 |
+| `確認` | apps/web/src/features/editor/InfoTab.tsx:447 |
+| `確認を完了` | apps/web/src/features/editor/InfoTab.tsx:459 |
+| `免除する` | apps/web/src/features/editor/InfoTab.tsx:467 |
+| `免除の理由` | apps/web/src/features/editor/InfoTab.tsx:476 |
+| `監査の記録に残ります` | apps/web/src/features/editor/InfoTab.tsx:476 |
+| `キャンセル` | apps/web/src/features/editor/InfoTab.tsx:485,520,687,717,742,763,791 |
+| `免除を記録` | apps/web/src/features/editor/InfoTab.tsx:492 |
+| `確認の種別` | apps/web/src/features/editor/InfoTab.tsx:499 |
+| `担当者（任意）` | apps/web/src/features/editor/InfoTab.tsx:512 |
+| `独立確認` | apps/web/src/features/editor/InfoTab.tsx:536,538 |
+| `確認済み` | apps/web/src/features/editor/InfoTab.tsx:540 |
+| `未確認` | apps/web/src/features/editor/InfoTab.tsx:540 |
+| `独立確認をする` | apps/web/src/features/editor/InfoTab.tsx:546,701 |
+| `制作者本人が校了するため、制作者・校了者以外の人（主管・校正者など）が${…}確認した記録が要ります。` | apps/web/src/features/editor/InfoTab.tsx:551 |
+| `${confirmationTarget.label}を` | apps/web/src/features/editor/InfoTab.tsx:552 |
+| `最新の版を` | apps/web/src/features/editor/InfoTab.tsx:552 |
+| `あなたの確認は記録されていますが、いまは有効ではありません（職責・閲覧権限が変わったため）。` | apps/web/src/features/editor/InfoTab.tsx:564 |
+| `校了履歴` | apps/web/src/features/editor/InfoTab.tsx:571,572 |
+| `例外理由: ${a.exceptionReason}` | apps/web/src/features/editor/InfoTab.tsx:583 |
+| `理由: ${a.reason}` | apps/web/src/features/editor/InfoTab.tsx:585 |
+| `メッセージ: ${a.note}` | apps/web/src/features/editor/InfoTab.tsx:586 |
+| `閲覧権限` | apps/web/src/features/editor/InfoTab.tsx:594,595 |
+| `閉じる` | apps/web/src/features/editor/InfoTab.tsx:603,700,729,754,775 |
+| `対象版:` | apps/web/src/features/editor/InfoTab.tsx:607,704 |
+| `。宣言者:` | apps/web/src/features/editor/InfoTab.tsx:607 |
+| `（通常版がありません）` | apps/web/src/features/editor/InfoTab.tsx:607,704 |
+| `校了者 ${…} 人中 ${approval.quorum} 人で校了・宣言済み ${approval.declaredCount} 人${…}` | apps/web/src/features/editor/InfoTab.tsx:612 |
+| `・あなたの宣言で校了` | apps/web/src/features/editor/InfoTab.tsx:613 |
+| `未完了の専門確認: ${…}。完了または免除されるまで、理由なしの校了はできません。` | apps/web/src/features/editor/InfoTab.tsx:619 |
+| `未対応の指摘が ${blocking} 件あります。理由なしでは校了できません。` | apps/web/src/features/editor/InfoTab.tsx:626 |
+| `自動判定で指摘から除外 ${…} 件` | apps/web/src/features/editor/InfoTab.tsx:632 |
+| `自動校正のコメントが ${candidate.openBotCount} 件、まだ確認されていません。校了はできますが、件数とメモが校了の記録に残ります。` | apps/web/src/features/editor/InfoTab.tsx:639 |
+| `自動校正についてのメモ（任意）` | apps/web/src/features/editor/InfoTab.tsx:643 |
+| `例外校了の理由` | apps/web/src/features/editor/InfoTab.tsx:649 |
+| `未解決のコメントや専門確認を残して校了するときだけ書きます` | apps/web/src/features/editor/InfoTab.tsx:650 |
+| `メッセージ（任意）` | apps/web/src/features/editor/InfoTab.tsx:658 |
+| `校了履歴と通知に表示します。例外校了の理由にはなりません。${SHORT_NOTE_MAX} 文字まで` | apps/web/src/features/editor/InfoTab.tsx:659 |
+| `独立確認済み` | apps/web/src/features/editor/InfoTab.tsx:672 |
+| `制作者本人が校了するため、制作者・校了者以外の人（主管・校正者など）がこの版の独立確認をするまで校了できません。確認する人は、サイドパネル「情報」の「独立確認をする」から記録します。` | apps/web/src/features/editor/InfoTab.tsx:679 |
+| `校了を確定する` | apps/web/src/features/editor/InfoTab.tsx:694 |
+| `校了を宣言する` | apps/web/src/features/editor/InfoTab.tsx:694 |
+| `。制作者・校了者とは別の立場で、この版の内容を確認したことを記録します。記録はあなたの名前で残り、校了の証跡になります。` | apps/web/src/features/editor/InfoTab.tsx:705 |
+| `確認のメモ（任意）` | apps/web/src/features/editor/InfoTab.tsx:707 |
+| `確認した範囲など。500 文字まで` | apps/web/src/features/editor/InfoTab.tsx:707 |
+| `確認したことを記録` | apps/web/src/features/editor/InfoTab.tsx:724 |
+| `校了を解除して再開` | apps/web/src/features/editor/InfoTab.tsx:730 |
+| `再開理由` | apps/web/src/features/editor/InfoTab.tsx:732 |
+| `再開する` | apps/web/src/features/editor/InfoTab.tsx:749 |
+| `この制作物を中止しますか？` | apps/web/src/features/editor/InfoTab.tsx:755 |
+| `中止すると、版の提出・校正・校了ができなくなります。中止は取り消せません。` | apps/web/src/features/editor/InfoTab.tsx:758 |
+| `中止する` | apps/web/src/features/editor/InfoTab.tsx:770 |
+| `校正者を割り当て` | apps/web/src/features/editor/InfoTab.tsx:776 |
+| `対象: ${…}` | apps/web/src/features/editor/InfoTab.tsx:779 |
+| `グループを選ぶと、所属する人を一括で加えます` | apps/web/src/features/editor/InfoTab.tsx:783 |
+| `割り当てる` | apps/web/src/features/editor/InfoTab.tsx:798 |
+| `未宣言` | apps/web/src/features/editor/InfoTab.tsx:819 |
+| `${…} 人中 ${approval.quorum} 人で校了（${approval.declaredCount} 人が宣言済み）` | apps/web/src/features/editor/InfoTab.tsx:826 |
 | `閉じる` | apps/web/src/features/editor/LeaveReviewPrompt.tsx:60 |
 | `校正を完了しますか？` | apps/web/src/features/editor/LeaveReviewPrompt.tsx:64 |
 | `あとで` | apps/web/src/features/editor/LeaveReviewPrompt.tsx:71 |
@@ -1163,9 +1164,9 @@
 | `指摘に変更` | apps/web/src/features/review/ThreadPanel.tsx:40 |
 | `相談に変更` | apps/web/src/features/review/ThreadPanel.tsx:41 |
 | `メッセージに変更` | apps/web/src/features/review/ThreadPanel.tsx:42 |
-| `担当者を指定` | apps/web/src/features/review/ThreadPanel.tsx:165,571,740 |
-| `訂正` | apps/web/src/features/review/ThreadPanel.tsx:173,577,818,934 |
-| `削除` | apps/web/src/features/review/ThreadPanel.tsx:176,542,589,819,940,961 |
+| `担当者を指定` | apps/web/src/features/review/ThreadPanel.tsx:165,571,741 |
+| `訂正` | apps/web/src/features/review/ThreadPanel.tsx:173,577,819,935 |
+| `削除` | apps/web/src/features/review/ThreadPanel.tsx:176,542,589,820,941,962 |
 | `コメント ${index} の時刻 ${…} を再生位置にする` | apps/web/src/features/review/ThreadPanel.tsx:251 |
 | `コメント ${index} の要素を表示（${…} で付けたコメント）` | apps/web/src/features/review/ThreadPanel.tsx:253 |
 | `コメント ${index} のフレームを表示` | apps/web/src/features/review/ThreadPanel.tsx:255 |
@@ -1177,9 +1178,9 @@
 | `解決済みにする` | apps/web/src/features/review/ThreadPanel.tsx:315 |
 | `その他の操作` | apps/web/src/features/review/ThreadPanel.tsx:326 |
 | `位置を確認` | apps/web/src/features/review/ThreadPanel.tsx:380 |
-| `本文の訂正` | apps/web/src/features/review/ThreadPanel.tsx:393,394,841,842 |
-| `キャンセル` | apps/web/src/features/review/ThreadPanel.tsx:403,441,465,534,851,953 |
-| `訂正を保存` | apps/web/src/features/review/ThreadPanel.tsx:405,853 |
+| `本文の訂正` | apps/web/src/features/review/ThreadPanel.tsx:393,394,842,843 |
+| `キャンセル` | apps/web/src/features/review/ThreadPanel.tsx:403,441,465,534,852,954 |
+| `訂正を保存` | apps/web/src/features/review/ThreadPanel.tsx:405,854 |
 | `${…}理由（${…}）` | apps/web/src/features/review/ThreadPanel.tsx:418 |
 | `必須` | apps/web/src/features/review/ThreadPanel.tsx:418 |
 | `任意` | apps/web/src/features/review/ThreadPanel.tsx:418 |
@@ -1187,21 +1188,21 @@
 | `空にすると担当者を外します` | apps/web/src/features/review/ThreadPanel.tsx:457 |
 | `担当者を設定` | apps/web/src/features/review/ThreadPanel.tsx:472 |
 | `ここから未読` | apps/web/src/features/review/ThreadPanel.tsx:491 |
-| `閉じる` | apps/web/src/features/review/ThreadPanel.tsx:525,945 |
+| `閉じる` | apps/web/src/features/review/ThreadPanel.tsx:525,946 |
 | `コメントを削除しますか？` | apps/web/src/features/review/ThreadPanel.tsx:526 |
-| `本文は見えなくなります。元に戻せません` | apps/web/src/features/review/ThreadPanel.tsx:528,948 |
+| `本文は見えなくなります。元に戻せません` | apps/web/src/features/review/ThreadPanel.tsx:528,949 |
 | `返信 ${replyCount} 件も一括で削除します` | apps/web/src/features/review/ThreadPanel.tsx:529 |
 | `コメントの操作` | apps/web/src/features/review/ThreadPanel.tsx:550 |
-| `リアクションを付ける` | apps/web/src/features/review/ThreadPanel.tsx:676 |
-| `判断` | apps/web/src/features/review/ThreadPanel.tsx:737 |
-| `担当者を解除` | apps/web/src/features/review/ThreadPanel.tsx:741 |
-| `本文を訂正（原文）` | apps/web/src/features/review/ThreadPanel.tsx:743 |
-| `次版へ持ち越し` | apps/web/src/features/review/ThreadPanel.tsx:745 |
-| `${…}に変更` | apps/web/src/features/review/ThreadPanel.tsx:747 |
-| `性質` | apps/web/src/features/review/ThreadPanel.tsx:747 |
-| `訂正済み` | apps/web/src/features/review/ThreadPanel.tsx:877 |
-| `返信の操作` | apps/web/src/features/review/ThreadPanel.tsx:910,925 |
-| `返信を削除しますか？` | apps/web/src/features/review/ThreadPanel.tsx:946 |
+| `リアクションを付ける` | apps/web/src/features/review/ThreadPanel.tsx:677 |
+| `判断` | apps/web/src/features/review/ThreadPanel.tsx:738 |
+| `担当者を解除` | apps/web/src/features/review/ThreadPanel.tsx:742 |
+| `本文を訂正（原文）` | apps/web/src/features/review/ThreadPanel.tsx:744 |
+| `次版へ持ち越し` | apps/web/src/features/review/ThreadPanel.tsx:746 |
+| `${…}に変更` | apps/web/src/features/review/ThreadPanel.tsx:748 |
+| `性質` | apps/web/src/features/review/ThreadPanel.tsx:748 |
+| `訂正済み` | apps/web/src/features/review/ThreadPanel.tsx:878 |
+| `返信の操作` | apps/web/src/features/review/ThreadPanel.tsx:911,926 |
+| `返信を削除しますか？` | apps/web/src/features/review/ThreadPanel.tsx:947 |
 | `日` | apps/web/src/features/review/timeline.ts:10 |
 | `月` | apps/web/src/features/review/timeline.ts:10 |
 | `火` | apps/web/src/features/review/timeline.ts:10 |
@@ -2254,13 +2255,13 @@
 | `閲覧できない制作物の通知です` | packages/application/src/usecases/notifications.ts:69 |
 | `この制作物を見る権限がありません。必要ならシステム管理者に閲覧権限を依頼してください。` | packages/application/src/usecases/notifications.ts:70 |
 | `削除されたコメントの通知です` | packages/application/src/usecases/notifications.ts:93 |
-| `校正を割り当てられました` | packages/application/src/usecases/reviews.ts:68 |
-| `${…}。締切は ${…}。${…}` | packages/application/src/usecases/reviews.ts:69 |
-| `${who}から` | packages/application/src/usecases/reviews.ts:69 |
-| `見てほしい観点: ${…}` | packages/application/src/usecases/reviews.ts:71 |
-| `校正画面で内容を確認し、終わったら「校正を完了」を押してください。` | packages/application/src/usecases/reviews.ts:72 |
-| `校正の締切が近づいています` | packages/application/src/usecases/reviews.ts:134 |
-| `${…}・締切は ${…}。それまでに校正画面で確認し、「校正を完了」を押してください。締切を過ぎるとコメントできません。` | packages/application/src/usecases/reviews.ts:135 |
+| `校正を割り当てられました` | packages/application/src/usecases/reviews.ts:71 |
+| `${…}。締切は ${…}。${…}` | packages/application/src/usecases/reviews.ts:72 |
+| `${who}から` | packages/application/src/usecases/reviews.ts:72 |
+| `見てほしい観点: ${…}` | packages/application/src/usecases/reviews.ts:74 |
+| `校正画面で内容を確認し、終わったら「校正を完了」を押してください。` | packages/application/src/usecases/reviews.ts:75 |
+| `校正の締切が近づいています` | packages/application/src/usecases/reviews.ts:137 |
+| `${…}・締切は ${…}。それまでに校正画面で確認し、「校正を完了」を押してください。締切を過ぎるとコメントできません。` | packages/application/src/usecases/reviews.ts:138 |
 | `新しい版が提出されました` | packages/application/src/usecases/submissions.ts:497 |
 | `変更点の記載なし` | packages/application/src/usecases/submissions.ts:499 |
 | `専門確認を依頼されました` | packages/application/src/usecases/submissions.ts:510 |
@@ -2607,9 +2608,9 @@
 | `動画` | packages/domain/src/revision/Artifact.ts:163 |
 | `外部リンク` | packages/domain/src/revision/Artifact.ts:164 |
 | `ファイル` | packages/domain/src/revision/Artifact.ts:166 |
-| `0版（ラフ）` | packages/domain/src/revision/Revision.ts:211 |
-| `0版（ラフ・${…}回目）` | packages/domain/src/revision/Revision.ts:211 |
-| `第${revision.sequence}版` | packages/domain/src/revision/Revision.ts:212 |
+| `0版（ラフ）` | packages/domain/src/revision/Revision.ts:214 |
+| `0版（ラフ・${…}回目）` | packages/domain/src/revision/Revision.ts:214 |
+| `第${revision.sequence}版` | packages/domain/src/revision/Revision.ts:215 |
 | `日` | packages/domain/src/shared/deadline.ts:18 |
 | `月` | packages/domain/src/shared/deadline.ts:18 |
 | `火` | packages/domain/src/shared/deadline.ts:18 |

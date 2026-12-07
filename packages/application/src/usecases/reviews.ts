@@ -10,9 +10,12 @@ import {
   notificationRecipients,
   orgPermissions,
   type Principal,
+  type ReactionSummary,
   type ReviewAssignment,
   type Revision,
   revisionLabel,
+  summarizeReactionEntries,
+  toggleRevisionReaction,
 } from "@mf100/domain";
 import type { AppContext } from "../ports.ts";
 import { loadAuthorizedWork } from "../shared.ts";
@@ -193,6 +196,23 @@ export async function completeMyReview(
   const next = markResponded(a, ctx.clock.now(), note);
   await ctx.assignments.upsert(next);
   return next;
+}
+
+/**
+ * 版へのリアクションを付け外しする（計画 R1 2026-12-05）。付けられるのはその版を見られる人（work.view）で、
+ * 作品の状態は問わない（校了後も可）。無効化した版には付けられない（toggleRevisionReaction）。通知はしない
+ */
+export async function toggleRevisionReactionUseCase(
+  ctx: AppContext,
+  principal: Principal,
+  input: { revisionId: string; emoji: string },
+): Promise<ReactionSummary[]> {
+  const revision = await ctx.revisions.findById(input.revisionId);
+  if (!revision) throw new DomainError("forbidden", { revisionId: input.revisionId });
+  await loadAuthorizedWork(ctx, principal, revision.workId, "work.view");
+  const next = toggleRevisionReaction(revision, input.emoji, principal.userId);
+  await ctx.revisions.update(next);
+  return summarizeReactionEntries(next.reactions ?? [], principal.userId);
 }
 
 /**

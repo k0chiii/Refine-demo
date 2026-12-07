@@ -23,6 +23,7 @@ export * from "./org/group.ts";
 export * from "./dashboard/overview.ts";
 export * from "./dashboard/workspace.ts";
 export * from "./revision/Revision.ts";
+export * from "./revision/reactions.ts";
 export * from "./revision/SubmissionPolicy.ts";
 export * from "./revision/Artifact.ts";
 export * from "./revision/graphicFiles.ts";

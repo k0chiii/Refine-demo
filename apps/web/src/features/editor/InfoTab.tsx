@@ -17,6 +17,7 @@ import {
 import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { useState, type ReactNode } from "react";
+import { ReactionRow } from "@/features/review/ThreadPanel";
 import { AclPanel } from "@/features/work/AclPanel";
 import { EditWorkDialog } from "@/features/work/EditWorkDialog";
 import { formatDeadline, formatJstDate, formatJstShort } from "@/lib/format";
@@ -65,6 +66,7 @@ export function InfoTab({
   const waiveCheck = useMutation(api.checks.waive);
   const addCheck = useMutation(api.checks.add);
   const confirmIndependently = useMutation(api.approvals.confirm);
+  const toggleRevisionReaction = useMutation(api.revisions.toggleReaction);
   const [finalizeOpen, setFinalizeOpen] = useState(false);
   const [reopenOpen, setReopenOpen] = useState(false);
   const [assignOpen, setAssignOpen] = useState(false);
@@ -298,6 +300,26 @@ export function InfoTab({
               {checklistFor(w.genre).length} 項目を確認済み
             </p>
           ) : null}
+        </section>
+      ) : null}
+      {/* 表示中の版へのリアクション（見られる人なら校了後も。無効化した版は見るだけ。通知しない。計画 R1 2026-12-05） */}
+      {revision && (revision.can.react || revision.revision.reactions.length > 0) ? (
+        <section
+          className="info-tab__section revision-reactions"
+          aria-label="この版へのリアクション"
+        >
+          <h2 className="info-tab__h">この版へのリアクション</h2>
+          <ReactionRow
+            id={`rv-${revision.revision.id}`}
+            reactions={revision.revision.reactions}
+            canReact={revision.can.react}
+            onToggle={(emoji) =>
+              toggleRevisionReaction({
+                revisionId: revision.revision.id as Id<"revisions">,
+                emoji,
+              })
+            }
+          />
         </section>
       ) : null}
       {revision ? <RevisionFiles artifacts={revision.artifacts} shownId={shownArtifactId} /> : null}

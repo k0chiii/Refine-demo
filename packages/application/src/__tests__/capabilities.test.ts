@@ -107,9 +107,31 @@ describe("校正画面の操作可否（revisionCapabilities）", () => {
       void: false,
       carryForward: false,
       completeReview: true,
+      react: true,
     });
     const done = revisionCapabilities({ ...base, myAssignment: { state: "responded" } });
     expect(done.can.completeReview).toBe(false);
+  });
+
+  it("版へのリアクションは見られる人なら校了後・受付終了後も付けられる。無効化した版には付けられない", () => {
+    expect(
+      revisionCapabilities({ ...base, work: work({ lifecycle: "finalized" }) }).can.react,
+    ).toBe(true);
+    const closed = revisionCapabilities({
+      ...base,
+      acceptingRevisionId: null,
+      revision: revision({ reviewState: "closed" }),
+    });
+    expect(closed.can.react).toBe(true);
+    const viewOnly = revisionCapabilities({
+      ...base,
+      principal: principals.reviewer,
+      grants: [grant(principals.reviewer.userId, "view")],
+    });
+    expect(viewOnly.can.react).toBe(true);
+    expect(
+      revisionCapabilities({ ...base, revision: revision({ reviewState: "void" }) }).can.react,
+    ).toBe(false);
   });
 
   it("取り下げ（無効化）は進行中の制作物の受付中の版だけ（下書き・保留・中止の制作物には出さない）", () => {

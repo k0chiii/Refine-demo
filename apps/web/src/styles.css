@@ -3237,6 +3237,10 @@ m3e-dialog {
   display: grid;
   gap: 8px;
 }
+/* 版へのリアクション: まだ何も付いていなければ「付ける」ボタンだけを見出しの右に（ThreadPanel の --solo と同じ置き方） */
+.revision-reactions {
+  position: relative;
+}
 .info-tab__h {
   font: var(--mf-type-title-small);
   margin: 0;

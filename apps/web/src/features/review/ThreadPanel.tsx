@@ -642,7 +642,8 @@ function dayGroups<P>(items: TimelineItem<P>[]) {
  * コメント・返信のリアクションの行（FB と同じ部品）。付いているものをチップで、「付ける」ボタンから選んで付け外し。
  * 付けられる人は返信できる人と同じ（`canReact`）。それ以外の人には付いているものだけを見せる。
  */
-function ReactionRow({
+/** コメント・返信・版のリアクションの行（付いたチップと「付ける」ボタン） */
+export function ReactionRow({
   id,
   reactions,
   canReact,
