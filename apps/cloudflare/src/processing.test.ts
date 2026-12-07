@@ -328,8 +328,11 @@ describe("processing:get / cancel / status", () => {
       enabled: true,
       kinds: ["image", "web-snapshot"],
     });
-    // 提出できない人（閲覧だけ）には出さない
-    for (const subject of ["u_approver", "u_stranger"])
+    // 代理提出できる校了者には出し、提出できない人（閲覧だけ）には出さない
+    expect(await w.call("processing:status", { workId: s.workId }, "u_approver")).toMatchObject({
+      enabled: true,
+    });
+    for (const subject of ["u_stranger"])
       expect(await w.call("processing:status", { workId: s.workId }, subject)).toEqual({
         enabled: false,
         kinds: [],

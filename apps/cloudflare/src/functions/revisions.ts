@@ -84,7 +84,7 @@ export const revisions = {
         myAssignment,
         now,
       });
-      const checkCaps = checkCapabilities(authz);
+      const checkCaps = checkCapabilities({ ...authz, assignedToRevision: myAssignment !== null });
       return {
         revision: {
           ...revision,

@@ -103,18 +103,27 @@ export function canViewWork(_ctx: AuthorizationContext): boolean {
 }
 
 /**
- * 統括として、制作者の代わりに版を出すか（代理提出。SubmissionPolicy.proxySubmission が manager のときだけ）。
+ * 統括・校了者として、制作者の代わりに版を出すか（代理提出。SubmissionPolicy.proxySubmission に挙げた職責だけ）。
  * 制作者と edit 以上の ACL がある人・システム管理者は本人として出すので、代理提出にはならない
  */
 export function isProxySubmitter(ctx: AuthorizationContext): boolean {
   if (overridesAllPermissions(ctx.principal)) return false;
   const roles = rolesOf(ctx.work, ctx.principal);
+  const proxyRoles = (ctx.submissionPolicy ?? defaultSubmissionPolicy).proxySubmission;
   return (
-    (ctx.submissionPolicy ?? defaultSubmissionPolicy).proxySubmission === "manager" &&
-    roles.isManager &&
+    ((proxyRoles.includes("manager") && roles.isManager) ||
+      (proxyRoles.includes("approver") && roles.isApprover)) &&
     !roles.isCreator &&
     !hasLevel(ctx, "edit")
   );
+}
+
+/**
+ * 専門確認を完了できる立場か: 校正に参加できる人（review.participate）か、その版に校正者として割り当てられた人。
+ * 利用者決定 2026-12-07「校正自体に権限は設けたくない」。担当外の確認を完了できるかは completeCheck が決める
+ */
+export function canCompleteChecks(ctx: AuthorizationContext, assignedToRevision: boolean): boolean {
+  return assignedToRevision || isAllowed("review.participate", ctx);
 }
 
 export function isAllowed(action: WorkAction, ctx: AuthorizationContext): boolean {

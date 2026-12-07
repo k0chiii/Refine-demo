@@ -3,6 +3,7 @@ import {
   checkTypeLabels,
   completeCheck,
   DomainError,
+  canCompleteChecks,
   isAllowed,
   type CheckType,
   type Principal,
@@ -83,14 +84,12 @@ export async function completeRequiredCheck(
   principal: Principal,
   input: { checkId: string; note?: string },
 ): Promise<RequiredCheck> {
-  // 完了を記録できるのは制作物の確認に参加できる人（職責・review 以上の ACL）。
+  // 完了を記録できるのは制作物の確認に参加できる人（職責・review 以上の ACL）と、その版に割り当てられた校正者。
   // 通常の制作物は委員なら誰でも見られる（WorkViewPolicy）が、見られるだけでは担当の無い確認を完了できない
-  const { check, revision, work, grants } = await loadCheck(
-    ctx,
-    principal,
-    input.checkId,
-    "review.participate",
-  );
+  const { check, revision, work, grants } = await loadCheck(ctx, principal, input.checkId);
+  const assigned = (await ctx.assignments.find(revision.id, principal.userId)) !== null;
+  if (!canCompleteChecks({ work, grants, principal }, assigned))
+    throw new DomainError("forbidden", { action: "review.participate" });
   if (work.lifecycle === "finalized")
     throw new DomainError("work_already_finalized", { workId: work.id });
   const canActForAnyone =

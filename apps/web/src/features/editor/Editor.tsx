@@ -658,12 +658,10 @@ export function Editor({
                   <M3eButton variant="filled" onClick={() => setSubmitOpen(true)}>
                     最初の版を提出
                   </M3eButton>
-                  {workData.actions.submit ? (
-                    <M3eButton variant="tonal" onClick={openAuthoring}>
-                      <M3eIcon slot="icon" name={authoring.icon} />
-                      {authoring.label}
-                    </M3eButton>
-                  ) : null}
+                  <M3eButton variant="tonal" onClick={openAuthoring}>
+                    <M3eIcon slot="icon" name={authoring.icon} />
+                    {authoring.label}
+                  </M3eButton>
                 </>
               )}
             </div>
