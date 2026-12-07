@@ -83,12 +83,13 @@ describe("Convex 統合: 画面に渡す操作可否の表", () => {
           const view = await user.as.query(api.works.get, { workId: world.workId });
           const legacy = legacyScreenFlags(view);
           const at = `${lifecycle}/${rc}/${name}`;
+          // 既定のポリシーでは、統括・校了者（制作者・edit 以上の ACL ではない）は代理提出の入口を使う
+          const proxy = ["manager", "approver", "approver2"].includes(name);
           expect(view.actions, at).toEqual({
             declare: legacy.declare,
             reopen: legacy.reopen,
             submit: legacy.submit,
-            // 代理提出は既定のポリシーでは出さない
-            proxySubmit: false,
+            proxySubmit: proxy && lifecycle === "active",
           });
           // 「この宣言で校了」は宣言のダイアログ（宣言できる人だけが開く）で使う
           if (view.actions.declare)

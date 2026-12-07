@@ -103,6 +103,42 @@ describe("専門確認（§2.2-4 / C3）", () => {
     expect((event.requiredChecksSnapshot as { checks: unknown[] }).checks).toHaveLength(2);
   });
 
+  it("版に割り当てられた校正者は、ACL も職責も無くても自分の確認を完了できる（利用者決定 2026-12-07）", async () => {
+    const ctx = createInMemoryContext();
+    const work = await seedWork(ctx);
+    await setWorkReviewers(ctx, principals.manager, {
+      workId: work.id,
+      reviewerIds: [principals.reviewer.userId],
+    });
+    const rev = await submitRevision(ctx, work.id);
+    const check = await addRequiredCheck(ctx, principals.manager, {
+      revisionId: rev.id,
+      type: "language",
+      assigneeId: principals.reviewer.userId,
+    });
+    const others = await addRequiredCheck(ctx, principals.manager, {
+      revisionId: rev.id,
+      type: "name",
+      assigneeId: principals.stranger.userId,
+    });
+    await expect(
+      completeRequiredCheck(ctx, principals.reviewer, { checkId: others.id }),
+    ).rejects.toThrow(code("check_not_assignee"));
+    await expect(
+      completeRequiredCheck(ctx, principals.reviewer, { checkId: check.id }),
+    ).resolves.toMatchObject({ state: "done", doneBy: principals.reviewer.userId });
+    // 割り当てられていない版の確認は、いまどおり完了できない
+    const unassigned = await submitRevision(ctx, (await seedWork(ctx)).id);
+    const elsewhere = await addRequiredCheck(ctx, principals.manager, {
+      revisionId: unassigned.id,
+      type: "language",
+      assigneeId: principals.reviewer.userId,
+    });
+    await expect(
+      completeRequiredCheck(ctx, principals.reviewer, { checkId: elsewhere.id }),
+    ).rejects.toThrow(code("forbidden"));
+  });
+
   it("校了権限者は理由付きで免除でき、理由付き例外校了も可能。後から追加もできる", async () => {
     const ctx = createInMemoryContext();
     const work = await seedWork(ctx);

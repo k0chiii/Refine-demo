@@ -41,7 +41,7 @@ describe("共同編集", () => {
       version: 1,
     });
     await expect(
-      c.approver.as.mutation(api.collaboration.submitSteps, {
+      c.stranger.as.mutation(api.collaboration.submitSteps, {
         id: workId,
         version: 1,
         clientId: "reader",

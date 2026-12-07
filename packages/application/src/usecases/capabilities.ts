@@ -1,4 +1,5 @@
 import {
+  canCompleteChecks,
   canManageGroups,
   declarationReachesQuorum,
   hasOrgPermission,
@@ -91,13 +92,17 @@ export function revisionCapabilities(input: RevisionCapabilityInput) {
 }
 
 /**
- * 専門確認 1 件ずつの操作可否を返す関数。完了は校正に参加できる人（review.participate）のうち担当者本人か
- * 統括・校了者（代行）、免除は統括・校了者（completeRequiredCheck・waiveRequiredCheck と同じ権限）。
+ * 専門確認 1 件ずつの操作可否を返す関数。完了は校正に参加できる人か版に割り当てられた校正者（canCompleteChecks）のうち
+ * 担当者本人か統括・校了者（代行）、免除は統括・校了者（completeRequiredCheck・waiveRequiredCheck と同じ権限）。
  * 権限は確認の件数に依らないので、ここで 1 回だけ確かめる
  */
-export function checkCapabilities(input: AuthorizationContext) {
+export function checkCapabilities(
+  input: AuthorizationContext & {
+    /** 閲覧している人がこの版の校正者に割り当てられているか */ assignedToRevision: boolean;
+  },
+) {
   const actForAnyone = isAllowed("work.edit", input) || isAllowed("work.finalize", input);
-  const participates = isAllowed("review.participate", input);
+  const participates = canCompleteChecks(input, input.assignedToRevision);
   const open = input.work.lifecycle !== "finalized";
   return (check: Pick<RequiredCheck, "state" | "assigneeId">) => {
     const pending = check.state === "pending" && open;
@@ -135,7 +140,7 @@ export function workCapabilities(input: WorkCapabilityInput) {
   const can = {
     edit: allowed("work.edit"),
     transferCreators: canChangeCreators(work, principal),
-    /** 本人として版を出せるか（制作者・edit 以上の ACL）。文章を書く・投稿を作るの入口もこれで出す */
+    /** 本人として版を出せるか（制作者・edit 以上の ACL）。代理提出は actions.proxySubmit */
     submit: allowed("revision.submit") && !proxySubmit,
     decide: allowed("comment.decide"),
     comment: allowed("comment.post"),
@@ -161,11 +166,8 @@ export function workCapabilities(input: WorkCapabilityInput) {
       declare: can.finalize && lifecycle === "active" && canDeclare,
       reopen: can.reopen && lifecycle === "finalized",
       submit: can.submit && lifecycle === "active",
-      /**
-       * 主管が制作者の代わりにファイルの版を出す（代理提出。提出のポリシーが manager のときだけ）。
-       * SNS の版は投稿の下書き（文書）から作るので代理提出できない
-       */
-      proxySubmit: proxySubmit && lifecycle === "active" && work.mediaType !== "sns",
+      /** 統括・校了者が制作者の代わりに版を出す（代理提出。提出のポリシーに挙げた職責だけ）。どの種類の版の入口も同じ */
+      proxySubmit: proxySubmit && lifecycle === "active",
     },
   };
 }
