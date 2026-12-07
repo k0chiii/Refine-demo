@@ -340,10 +340,10 @@ export function parseWorkCsv(
       mediaType =
         mediaAliases[normalizePersonKey(mediaText)] ??
         ((mediaTypes as readonly string[]).includes(mediaText) ? (mediaText as MediaType) : null);
-      if (mediaType === null) problems.push(`媒体「${mediaText}」が分かりません`);
+      if (mediaType === null) problems.push(`媒体「${mediaText}」が分かりません`); // 種類の比較でなく null の判定
     } else {
       mediaType = defaultMediaTypeFor(subGenre, genre);
-      if (mediaType === null) problems.push("媒体がありません（小ジャンルか媒体を書いてください）");
+      if (mediaType === null) problems.push("媒体がありません（小ジャンルか媒体を書いてください）"); // 種類の比較でなく null の判定
     }
 
     const creators = splitList(get("creators"));
@@ -634,7 +634,7 @@ export function resolveWorkImport(
         problems.push(`制作物 ID「${row.legacyId}」が CSV の中で重なっています`);
       seenLegacy.add(row.legacyId);
     }
-    const ok = problems.length === 0 && parsed.errors.length === 0 && row.mediaType !== null;
+    const ok = problems.length === 0 && parsed.errors.length === 0 && row.mediaType !== null; // 種類の比較でなく null の判定
     const ids = (list: PersonMatch[]) => Array.from(new Set(list.map((m) => m.user!.id)));
     const input: WorkImportInput | null = ok
       ? {

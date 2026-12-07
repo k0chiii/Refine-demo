@@ -2,6 +2,7 @@ import { DomainError } from "../shared/DomainError.ts";
 import { isPostDraftContent } from "../social/post.ts";
 import type { Instant } from "../shared/time.ts";
 import type { UserId, WorkId } from "../shared/ids.ts";
+import { workKinds } from "../work/kinds.ts";
 import type { MediaType } from "../work/Work.ts";
 
 /**
@@ -50,9 +51,9 @@ export const draftFormatLabels: Record<DraftFormat, string> = {
   post: "SNS 投稿",
 };
 
-/** 制作物の媒体に合う下書きの形式（エディタの選び分け `submitRouteFor` と同じ規則） */
+/** 制作物の媒体に合う下書きの形式 */
 export function draftFormatFor(mediaType: MediaType): DraftFormat {
-  return mediaType === "sns" ? "post" : "document";
+  return workKinds[mediaType].draftFormat;
 }
 
 /** 保存されている本文の形式（どちらでもなければ null） */
