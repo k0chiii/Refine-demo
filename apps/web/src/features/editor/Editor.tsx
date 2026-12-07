@@ -553,10 +553,15 @@ export function Editor({
     api.comments.carryCandidates,
     data?.can.carryForward && revisionId ? { revisionId: revisionId as Id<"revisions"> } : "skip",
   );
-  // 「添付を切り替え」には紙面に出せる添付（と外部リンク）だけを並べる。.ai などは 情報 › この版のファイル から落とす
+  // 「添付を切り替え」には紙面に出せる添付（と外部リンク）だけを並べる。.ai などは 情報 › この版のファイル から落とす。
+  // SNS 投稿の定義（JSON）は投稿プレビューとして出せるので並べる（外すと、画像ごとの表示に移ったあとプレビューに戻れなかった）
   const switchable = (data?.artifacts ?? []).filter(
-    (a) => isReviewableArtifact(a) || a.role === "external",
+    (a) => isReviewableArtifact(a) || a.role === "external" || a.fileName === POST_MANIFEST_NAME,
   );
+  const artifactLabel = (a: (typeof switchable)[number]) =>
+    a.fileName === POST_MANIFEST_NAME
+      ? "投稿プレビュー"
+      : `${a.role === "external" ? (a.externalUrl && isFigmaUrl(a.externalUrl) ? "Figma: " : "外部: ") : ""}${a.fileName}`;
   // 版比較: 同じ制作物の他の版、または別の制作物の版（利用者指示 2026-10-17）。閲覧権限は revisions.get が確かめる
   const otherRaw = useQuery(api.revisions.get, compareWith ? { revisionId: compareWith } : "skip");
   // 相手を替えた直後に前の相手の結果が残ることがあるので、いま比べている版のものだけを使う
@@ -1792,7 +1797,7 @@ export function Editor({
             title="添付"
             items={switchable.map((a) => ({
               icon: "draft",
-              label: `${a.role === "external" ? (a.externalUrl && isFigmaUrl(a.externalUrl) ? "Figma: " : "外部: ") : ""}${a.fileName}`,
+              label: artifactLabel(a),
               selected: a.id === artifactId,
               onSelect: () => {
                 setArtifactId(a.id);
@@ -2077,12 +2082,7 @@ export function Editor({
                           }}
                         >
                           <M3eIcon slot="icon" name="draft" />
-                          {a.role === "external"
-                            ? a.externalUrl && isFigmaUrl(a.externalUrl)
-                              ? "Figma: "
-                              : "外部: "
-                            : ""}
-                          {a.fileName}
+                          {artifactLabel(a)}
                         </M3eMenuItemRadio>
                       ))}
                     </M3eMenuItemGroup>
@@ -2115,12 +2115,7 @@ export function Editor({
                     }}
                   >
                     <M3eIcon slot="icon" name={a.id === artifactId ? "check" : "draft"} />
-                    {a.role === "external"
-                      ? a.externalUrl && isFigmaUrl(a.externalUrl)
-                        ? "Figma: "
-                        : "外部: "
-                      : ""}
-                    {a.fileName}
+                    {artifactLabel(a)}
                   </M3eMenuItem>
                 ))}
               </M3eMenu>
