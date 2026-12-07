@@ -393,7 +393,7 @@ function PersonFilterChip({
         id={id}
         className={`works__person works__person--${role}`}
         label={name ? `${label}: ${name}` : label}
-        ariaLabel={`${label}でフィルター: ${name ?? "指定なし"}（変更）`}
+        ariaLabel={`${label}でフィルター: ${name ?? "指定なし"}`}
         active={userId !== undefined}
         onOpen={() => setOpen(true)}
       />
