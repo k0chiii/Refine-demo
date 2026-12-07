@@ -266,6 +266,7 @@ function NotifMenuPanelRow({
     <M3eMenuItem
       className={`notif ${n.readAt === undefined ? "notif--unread" : ""}`}
       data-kind={n.kind}
+      data-count={n.count}
       onClick={() => void openOne.run(n)}
       onContextMenu={ctxOpen.onContextMenu}
       onKeyDown={ctxOpen.onKeyDown}
@@ -438,6 +439,7 @@ function Sheet({ open, onClose }: { open: boolean; onClose: () => void }) {
               key={n.id}
               className={`list__item notif ${n.readAt === undefined ? "notif--unread" : ""}`}
               data-kind={n.kind}
+              data-count={n.count}
               onClick={() => {
                 onClose();
                 void openOne.run(n);
