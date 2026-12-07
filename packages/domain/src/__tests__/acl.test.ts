@@ -187,6 +187,26 @@ describe("中止（work.cancel）は統括・校了者・管理者だけ（利�
   });
 });
 
+describe("コメントの性質を直せる人（comment.classify。利用者決定 2026-12-07）", () => {
+  const work = makeWork();
+  const ctxOf = (who: string, grants: WorkPermissionGrant[] = [], admin = false) => ({
+    work,
+    grants,
+    principal: principal(who, admin),
+  });
+  it("制作者・統括・校了者・システム管理者は直せる", () => {
+    for (const who of ["creator", "manager", "approver"])
+      expect(isAllowed("comment.classify", ctxOf(who)), who).toBe(true);
+    expect(isAllowed("comment.classify", ctxOf("sysadmin", [], true))).toBe(true);
+  });
+  it("校正者・ACL の manage だけの人は直せない", () => {
+    expect(isAllowed("comment.classify", ctxOf("viewer"))).toBe(false);
+    expect(isAllowed("comment.classify", ctxOf("viewer", [grant({ permission: "manage" })]))).toBe(
+      false,
+    );
+  });
+});
+
 describe("システム管理者はすべての操作権限を持つ（利用者決定 2026-10-30）", () => {
   const actions = Object.keys({
     "work.view": true,
@@ -197,6 +217,7 @@ describe("システム管理者はすべての操作権限を持つ（利用者�
     "review.participate": true,
     "comment.decide": true,
     "comment.resolve": true,
+    "comment.classify": true,
     "review.assign": true,
     "work.finalize": true,
     "work.reopen": true,

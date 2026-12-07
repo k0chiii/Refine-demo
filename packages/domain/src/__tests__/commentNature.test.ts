@@ -14,13 +14,15 @@ import {
   type ThreadKind,
 } from "../comment/CommentThread.ts";
 import {
+  applyAiNature,
   canChangeNature,
   changeNature,
   initialNature,
+  isAiNatureCandidate,
+  isOtsukareByRule,
+  natureFromAiAnswer,
   natureOf,
-  natureWithReplies,
   presentNature,
-  suggestNatureByRule,
 } from "../comment/nature.ts";
 import { revisionThreadStatsOf } from "../dashboard/overview.ts";
 import type { BotOrigin } from "../notation/autoProofread.ts";
@@ -30,8 +32,6 @@ const code = (c: string) => expect.objectContaining({ code: c });
 const blocking: Severity[] = ["critical", "major"];
 const finding = (over: Partial<CommentThread> = {}) =>
   makeThread({ nature: "finding", natureSource: "default", replyCount: 0, ...over });
-const discussion = (over: Partial<CommentThread> = {}) =>
-  makeThread({ nature: "discussion", natureSource: "rule", ...over });
 const note = (over: Partial<CommentThread> = {}) =>
   makeThread({ nature: "note", natureSource: "rule", ...over });
 const bot: BotOrigin = {
@@ -48,7 +48,7 @@ const bot: BotOrigin = {
   textSource: "document",
 };
 
-describe("性質の表: 指摘（finding）", () => {
+describe("性質の表: 校正コメント（finding）", () => {
   it("採否が要り、不採用・持ち越しには理由が要る", () => {
     expect(decideThread(finding(), "accepted", undefined).resolution).toBe("accepted");
     expect(() => decideThread(finding(), "rejected", "")).toThrowError(
@@ -71,26 +71,7 @@ describe("性質の表: 指摘（finding）", () => {
   });
 });
 
-describe("性質の表: 相談（discussion）", () => {
-  it("採否はしてもよく、理由は要らない", () => {
-    expect(decideThread(discussion(), "resolved", undefined).resolution).toBe("resolved");
-    expect(decideThread(discussion(), "rejected", undefined).resolution).toBe("rejected");
-    expect(decideThread(discussion(), "deferred", "").resolution).toBe("deferred");
-  });
-  it("未解決の間（と持ち越しを選んだとき）だけ次版へ持ち越す", () => {
-    for (const resolution of ["open", "acknowledged", "deferred"] as const)
-      expect(isCarryCandidate(discussion({ resolution }))).toBe(true);
-    for (const resolution of ["accepted", "rejected", "resolved"] as const)
-      expect(isCarryCandidate(discussion({ resolution }))).toBe(false);
-  });
-  it("重大度に依らず校了を止めず、未対応の指摘に数えない（未解決の相談に数える）", () => {
-    const t = discussion({ severity: "critical" });
-    expect(isBlockingForApproval(t, blocking)).toBe(false);
-    expect(revisionThreadStatsOf([t])).toMatchObject({ openFinding: 0, unresolved: 1 });
-  });
-});
-
-describe("性質の表: メッセージ（note）", () => {
+describe("性質の表: お疲れ様コメント（note）", () => {
   it("採否の対象外（判断を受け付けない）", () => {
     for (const action of ["accepted", "resolved", "rejected"] as const)
       expect(() => decideThread(note(), action, "x")).toThrowError(
@@ -108,7 +89,7 @@ describe("性質の表: メッセージ（note）", () => {
   });
 });
 
-describe("性質を保存していない行（移行しない）は今までと同じ", () => {
+describe("保存した値の読み方（移行しない）", () => {
   // この変更より前の判定（そのまま写す）
   const before = {
     blocks: (t: CommentThread, sev: readonly Severity[]) =>
@@ -119,11 +100,10 @@ describe("性質を保存していない行（移行しない）は今までと�
       !t.carriedToThreadId &&
       ["open", "acknowledged", "accepted", "deferred"].includes(t.resolution),
   };
-  // decision は「外部での議論の結果」の記録（重大度 info）。この変更の前と同じく指摘として読む
-  const legacy: ThreadKind[] = ["correction", "question", "decision"];
+  const kinds: ThreadKind[] = ["correction", "question", "discussion", "decision"];
 
-  it("修正提案・質問・外部の記録は指摘として読み、校了・持ち越し・理由の判定が変わらない", () => {
-    for (const kind of legacy)
+  it("性質の無い行はどの種別も校正として読み、校了・持ち越しの判定は今までと同じ", () => {
+    for (const kind of kinds)
       for (const severity of severities)
         for (const resolution of resolutions) {
           const t = makeThread({ kind, severity, resolution });
@@ -136,6 +116,10 @@ describe("性質を保存していない行（移行しない）は今までと�
       code("comment_reason_required"),
     );
   });
+  it("前の 3 分類で保存した相談は校正、メッセージはお疲れ様として読む", () => {
+    expect(natureOf(makeThread({ nature: "discussion" }))).toBe("finding");
+    expect(natureOf(makeThread({ nature: "note" }))).toBe("note");
+  });
   it("校了の判定（evaluateFinalization）も今までと同じく止める", () => {
     const req = {
       work: makeWork(),
@@ -147,89 +131,58 @@ describe("性質を保存していない行（移行しない）は今までと�
     expect(() => evaluateFinalization(req)).toThrowError(code("approval_blocking_threads_remain"));
     expect(evaluateFinalization({ ...req, exceptionReason: "了承済み" }).usedException).toBe(true);
   });
-  it("種別 discussion は相談、それ以外は decision（外部の確認の記録）も指摘として読む", () => {
-    expect(natureOf(makeThread({ kind: "discussion" }))).toBe("discussion");
-    expect(natureOf(makeThread({ kind: "decision" }))).toBe("finding");
-  });
-  it("外部の記録（decision・info）は校了を止めず、持ち越しの候補には出る（この変更の前と同じ）", () => {
-    const t = makeThread({ kind: "decision", severity: "info" });
-    expect(isBlockingForApproval(t, blocking)).toBe(false);
-    expect(isCarryCandidate(t)).toBe(true);
-  });
-  it("自動校正の指摘は、保存した値に依らずいつも指摘", () => {
+  it("自動校正の指摘は、保存した値に依らずいつも校正", () => {
     expect(natureOf(makeThread({ origin: bot, nature: "note" }))).toBe("finding");
   });
 });
 
-describe("あいさつ・お礼・ほめ言葉だけの短い本文を、規則でメッセージにする", () => {
+describe("お疲れ様コメントの規則（例文はすべて作った文）", () => {
   it.each([
-    "おつかれさま",
-    "おつかれさまです！",
-    "お疲れ様です",
-    "お疲れさまでした🙏",
-    "ありがとう",
-    "ありがとうございます！！",
-    "ありがとー",
-    "本当にありがとうございました。",
-    "いいね👍",
-    "いいですね〜",
-    "とても素敵です✨",
-    "ステキ！",
-    "おつかれさまです！素敵ですね✨",
-    "  最高です!  ",
-    "ありがとう~",
-    "いいですね～",
-    "お疲れ様です。\nありがとうございます。",
-    "🙇‍♀️ありがとうございます",
-  ])("%s はメッセージ", (body) => {
-    expect(suggestNatureByRule(body)).toBe("note");
+    "お疲れ様です！",
+    "おつかれさまでした〜🙏",
+    "ありがとうございます！",
+    "確認しました",
+    "見ました、お疲れ様です",
+    "とても素敵です！",
+    "いい感じだと思います〜",
+    "特に言うことないです、お疲れ様！",
+    "めっちゃかっこいい！おつかれ〜",
+    "おつおつ",
+    "助かりました、ありがとうございます",
+    "さすがのクオリティ、お疲れ様です",
+  ])("%s はお疲れ様", (body) => {
+    expect(isOtsukareByRule(body)).toBe(true);
   });
 
   it.each([
-    ["空", ""],
-    ["絵文字だけ", "❌"],
-    ["質問", "いいですね？"],
-    ["質問（半角）", "ありがとう?"],
-    ["依頼が続く", "ありがとうございます。日付を直してください"],
-    ["指摘が続く", "お疲れ様です。3ページ目の日付が違います"],
-    ["逆接", "素敵ですが、色が薄いです"],
-    ["表記の修正（かぎ括弧と矢印）", "「ありがとう」→「有難う」"],
-    ["表記の修正（かぎ括弧だけ）", "「ありがとう」「有難う」"],
-    ["語の一部", "最高気温"],
-    ["質問の形", "いいですか"],
-    ["メンション付き", "@広報 ありがとう"],
-    ["長い本文", `ありがとう${"！".repeat(40)}`],
-    ["ほかの語", "いいね、でもフォントは変えたい"],
-    ["お礼のあとに×の絵文字", "ありがとうございます\n❌"],
-    ["好意と決まらない絵文字", "ありがとう⚠️"],
-    ["指さしの絵文字", "いいね👉"],
-    ["コードのフェンス", "ありがとう\n```日付を直して\n```"],
-    ["空のコードブロック", "ありがとう\n```\n```"],
-    ["コード", "`ありがとう`"],
-    ["引用", "> ありがとう"],
-    ["箇条書き", "- ありがとう"],
-    ["番号付きの箇条書き", "1. ありがとう"],
-    ["見出し", "# ありがとう"],
-    ["リンク", "[ありがとう](https://example.com)"],
-    ["画像", "![ありがとう](https://example.com/a.png)"],
-    ["表", "| ありがとう |"],
-    ["HTML", "<b>ありがとう</b>"],
-    ["打ち消した記号（Markdown の書き出し）", "いいですね\\~"],
-    ["取り消し線", "~~ありがとう~~"],
-    ["取り消し線（1 つの波）", "~ありがとう"],
-    ["語の間の波（対になると取り消し線）", "いいね~ありがとう~"],
-    ["強調", "*ありがとう*"],
-    ["行頭の波 3 つ（コードのフェンス）", "ありがとう\n~~~"],
-    ["空行と字下げ（コードのブロック）", "ありがとう\n\n    ありがとう"],
-    ["末尾のバックスラッシュ（改行の打ち消し）", "ありがとう\\"],
-  ])("%s は決めない", (_label, body) => {
-    expect(suggestNatureByRule(body)).toBeNull();
+    "お疲れ様です！3ページ目の誤字を直してください",
+    "ありがとうございます。見出しの色を変えたいです",
+    "いい感じですが、余白をもう少し詰めたい",
+    "こっちの案が好き",
+    "2枚目が好きです",
+    "このままでいいと思う",
+    "見出しを「概要」に変更",
+    "お疲れ様です。表記は？",
+    "素敵！でも写真が暗いかも",
+    "さすがに長すぎる",
+    "校了したら差し替えよう",
+    "半角スペース",
+    "消す",
+    "お疲れ様！ここ反映お願いします",
+    "ごめん、これ全角にしてほしい",
+    "右に寄せるといいと思う",
+    "入れてもらえると助かります",
+    "おつかれさま！ここずれてる",
+    "",
+    `ありがとう${"！".repeat(120)}`,
+  ])("%s は校正", (body) => {
+    expect(isOtsukareByRule(body)).toBe(false);
   });
 });
 
 describe("投稿したときの性質", () => {
-  it("規則で決まれば rule、決まらなければ指摘のまま未判定（default）", () => {
-    expect(initialNature({ body: "おつかれさまです" })).toEqual({
+  it("規則に当たればお疲れ様（rule）、当たらなければ校正のまま未判定（default）", () => {
+    expect(initialNature({ body: "お疲れ様です！" })).toEqual({
       nature: "note",
       natureSource: "rule",
     });
@@ -238,41 +191,74 @@ describe("投稿したときの性質", () => {
       natureSource: "default",
     });
   });
-  it("添付・メンションがあれば、本文があいさつだけでも決めない（画像の書き込みや人への依頼を見落とさない）", () => {
+  it("添付・メンションがあれば、本文があいさつだけでも校正（画像の書き込みや人への依頼を見落とさない）", () => {
     const undecided = { nature: "finding", natureSource: "default" };
-    expect(initialNature({ body: "ありがとう", fileIds: ["f1"] })).toEqual(undecided);
-    expect(initialNature({ body: "ありがとう", mentions: ["creator"] })).toEqual(undecided);
-    expect(initialNature({ body: "ありがとう", mentionGroupIds: ["g1"] })).toEqual(undecided);
-    expect(initialNature({ body: "ありがとう", fileIds: [], mentions: [] })).toMatchObject({
+    expect(initialNature({ body: "お疲れ様です！", fileIds: ["f1"] })).toEqual(undecided);
+    expect(initialNature({ body: "お疲れ様です！", mentions: ["creator"] })).toEqual(undecided);
+    expect(initialNature({ body: "お疲れ様です！", mentionGroupIds: ["g1"] })).toEqual(undecided);
+    expect(initialNature({ body: "お疲れ様です！", fileIds: [], mentions: [] })).toMatchObject({
       nature: "note",
     });
   });
-  it("規則を切ると、あいさつも指摘のまま（今までと同じ）", () => {
-    expect(initialNature({ body: "おつかれさまです" }, { ruleBased: false })).toEqual({
+  it("規則を切ると、あいさつも校正のまま", () => {
+    expect(initialNature({ body: "お疲れ様です！" }, { ruleBased: false })).toEqual({
       nature: "finding",
       natureSource: "default",
     });
   });
 });
 
+describe("AI に聞くもの・AI の答えの反映", () => {
+  it("規則で決まらなかった校正（未判定）だけを AI に聞く", () => {
+    expect(isAiNatureCandidate(finding({ body: "見ました" }))).toBe(true);
+    expect(isAiNatureCandidate(note())).toBe(false);
+    expect(isAiNatureCandidate(finding({ natureSource: "user" }))).toBe(false);
+    expect(isAiNatureCandidate(finding({ natureSource: "ai" }))).toBe(false);
+    expect(isAiNatureCandidate(finding({ fileIds: ["f1"] }))).toBe(false);
+    expect(isAiNatureCandidate(finding({ mentions: ["creator"] }))).toBe(false);
+    expect(isAiNatureCandidate(finding({ mentionGroupIds: ["g1"] }))).toBe(false);
+    expect(isAiNatureCandidate(finding({ resolution: "accepted" }))).toBe(false);
+    expect(isAiNatureCandidate(finding({ deletedAt: T0 }))).toBe(false);
+    expect(isAiNatureCandidate(makeThread({ origin: bot }))).toBe(false);
+  });
+  it("AI の答えはお疲れ様・校正の 2 つだけ受け取る", () => {
+    expect(natureFromAiAnswer({ nature: "otsukare" })).toBe("note");
+    expect(natureFromAiAnswer({ nature: "proofreading" })).toBe("finding");
+    expect(natureFromAiAnswer({ nature: "note" })).toBeNull();
+    expect(natureFromAiAnswer(null)).toBeNull();
+  });
+  it("聞いた本文のまま未判定なら反映し、AI が決めた印（ai）を付ける", () => {
+    const t = finding({ body: "見てきた、楽しみ" });
+    expect(applyAiNature(t, "note", t.body)).toMatchObject({ nature: "note", natureSource: "ai" });
+    expect(applyAiNature(t, "finding", t.body)).toMatchObject({
+      nature: "finding",
+      natureSource: "ai",
+    });
+  });
+  it("聞いている間に訂正・人の変更・採否があれば反映しない", () => {
+    const t = finding({ body: "見てきた" });
+    expect(applyAiNature({ ...t, body: "直して" }, "note", "見てきた")).toBeNull();
+    expect(applyAiNature({ ...t, natureSource: "user" }, "note", t.body)).toBeNull();
+    expect(applyAiNature({ ...t, resolution: "accepted" }, "note", t.body)).toBeNull();
+  });
+});
+
 describe("本文を訂正したときの性質", () => {
   const edit = (t: CommentThread, body: string) => editThreadBody(t, t.authorId, body, "markdown");
-  it("規則でメッセージにしたものを依頼に直すと、指摘（未判定）に戻る", () => {
-    const after = edit(note({ body: "ありがとう" }), "日付を直してください");
+  it("規則でお疲れ様にしたものを依頼に直すと、校正（未判定）に戻る", () => {
+    const after = edit(note({ body: "お疲れ様です！" }), "日付を直してください");
     expect(after).toMatchObject({ nature: "finding", natureSource: "default", editCount: 1 });
     expect(isBlockingForApproval(after, blocking)).toBe(true);
     expect(isCarryCandidate(after)).toBe(true);
   });
-  it("規則で決めた相談も、訂正した本文で決め直す", () => {
-    const byRule = discussion({ body: "どう思いますか" });
-    expect(edit(byRule, "日付を直して")).toMatchObject({
+  it("AI が決めたものも、訂正した本文で決め直す", () => {
+    expect(edit(note({ natureSource: "ai" }), "誤字があります")).toMatchObject({
       nature: "finding",
       natureSource: "default",
     });
-    expect(edit(byRule, "ありがとう")).toMatchObject({ nature: "note", natureSource: "rule" });
   });
-  it("未判定の指摘も、投稿と同じく訂正した本文で決める", () => {
-    expect(edit(finding({ body: "誤字" }), "ありがとう")).toMatchObject({
+  it("未判定の校正も、投稿と同じく訂正した本文で決める", () => {
+    expect(edit(finding({ body: "誤字" }), "ありがとうございます！")).toMatchObject({
       nature: "note",
       natureSource: "rule",
     });
@@ -283,70 +269,26 @@ describe("本文を訂正したときの性質", () => {
       natureSource: "user",
     });
   });
-  it("性質を保存していない古い行も、訂正した本文で決めて保存する", () => {
-    const legacy = makeThread({ kind: "discussion", severity: "major" });
-    expect(legacy.nature).toBeUndefined();
-    const after = edit(legacy, "日付を直してください");
-    expect(after).toMatchObject({ nature: "finding", natureSource: "default" });
-    expect(isBlockingForApproval(after, blocking)).toBe(true);
-    expect(edit(legacy, "ありがとう")).toMatchObject({ nature: "note", natureSource: "rule" });
-  });
   it("本文が変わらなければ決め直さない", () => {
-    const byRule = discussion({ body: "どう思いますか" });
-    expect(edit(byRule, "どう思いますか")).toMatchObject({
-      nature: "discussion",
-      natureSource: "rule",
-    });
+    const byAi = note({ body: "見てきた", natureSource: "ai" });
+    expect(edit(byAi, "見てきた")).toMatchObject({ nature: "note", natureSource: "ai" });
   });
 });
 
-describe("返信で自動の性質を見直す", () => {
-  const reply = (body: string, over: { fileIds?: string[]; mentionIds?: string[] } = {}) => ({
-    body,
-    ...over,
-  });
-  it("規則でメッセージにしたスレッドに依頼の返信が付くと、指摘（未判定）に戻り、校了・持ち越し・件数に入る", () => {
-    const after = natureWithReplies(note({ body: "ありがとう", severity: "major" }), [
-      reply("日付を直してください"),
-    ]);
-    expect(after).toMatchObject({ nature: "finding", natureSource: "default" });
-    expect(isBlockingForApproval(after, blocking)).toBe(true);
-    expect(isCarryCandidate(after)).toBe(true);
-    expect(revisionThreadStatsOf([after]).openFinding).toBe(1);
-  });
-  it("規則で決めた相談も同じく指摘に戻る", () => {
-    expect(natureWithReplies(discussion(), [reply("3ページ目も直して")])).toMatchObject({
-      nature: "finding",
-      natureSource: "default",
-    });
-  });
-  it("返信もあいさつ・お礼だけならそのまま", () => {
-    const t = note({ body: "ありがとう" });
-    expect(natureWithReplies(t, [reply("ありがとうございます！")])).toEqual(t);
-  });
-  it("添付・メンションのある返信は、本文があいさつだけでも指摘に戻す", () => {
-    const t = note({ body: "ありがとう" });
-    for (const over of [{ fileIds: ["f1"] }, { mentionIds: ["creator"] }])
-      expect(natureWithReplies(t, [reply("ありがとう", over)])).toMatchObject({
-        nature: "finding",
-        natureSource: "default",
-      });
-  });
-  it("人が決めた性質はそのまま", () => {
-    const t = note({ natureSource: "user" });
-    expect(natureWithReplies(t, [reply("日付を直してください")])).toEqual(t);
-  });
-});
-
-describe("人が性質を直す", () => {
+describe("人が性質を直す（両方向）", () => {
   it("採否が決まる前は直せて、人が決めた印（user）が付く", () => {
-    for (const resolution of ["open", "acknowledged"] as const)
+    for (const resolution of ["open", "acknowledged"] as const) {
       expect(changeNature(note({ resolution }), "finding")).toMatchObject({
         nature: "finding",
         natureSource: "user",
       });
+      expect(changeNature(finding({ resolution }), "note")).toMatchObject({
+        nature: "note",
+        natureSource: "user",
+      });
+    }
   });
-  it("採否が決まった後・自動校正の指摘・削除したものは直せない", () => {
+  it("採否が決まった後・自動校正の指摘・削除したもの・前の分類の値は直せない", () => {
     const decided: Resolution[] = ["accepted", "rejected", "deferred", "resolved"];
     for (const resolution of decided)
       expect(() => changeNature(finding({ resolution }), "note")).toThrowError(
@@ -358,62 +300,55 @@ describe("人が性質を直す", () => {
     expect(() => changeNature(finding({ deletedAt: T0 }), "note")).toThrowError(
       code("comment_nature_locked"),
     );
+    expect(() => changeNature(finding(), "discussion" as never)).toThrowError(
+      code("comment_nature_locked"),
+    );
   });
 });
 
 describe("性質を直せる人（画面の操作を出すか）", () => {
-  it("投稿者本人か採否判断者で、校了前・採否が決まる前だけ", () => {
+  it("分類できる人（制作者・統括・校了者・管理者）だけ、校了前・採否が決まる前だけ", () => {
     const t = note();
-    expect(canChangeNature(t, { isAuthor: true, canDecide: false }, "active")).toBe(true);
-    expect(canChangeNature(t, { isAuthor: false, canDecide: true }, "active")).toBe(true);
-    expect(canChangeNature(t, { isAuthor: false, canDecide: false }, "active")).toBe(false);
-    expect(canChangeNature(t, { isAuthor: true, canDecide: true }, "finalized")).toBe(false);
+    expect(canChangeNature(t, { canClassify: true }, "active")).toBe(true);
+    expect(canChangeNature(t, { canClassify: false }, "active")).toBe(false);
+    expect(canChangeNature(t, { canClassify: true }, "finalized")).toBe(false);
     expect(
-      canChangeNature(
-        finding({ resolution: "resolved" }),
-        { isAuthor: true, canDecide: true },
-        "active",
-      ),
+      canChangeNature(finding({ resolution: "resolved" }), { canClassify: true }, "active"),
     ).toBe(false);
   });
 });
 
 describe("画面に渡す性質と操作", () => {
-  it("メッセージには採否の操作を出さず、相談は理由なしで不採用・持ち越しにできる", () => {
-    const decider = { isAuthor: false, canDecide: true };
-    expect(presentNature(note(), decider, "active")).toMatchObject({
+  it("お疲れ様には採否の操作を出さず、校正には理由つきの採否を出す", () => {
+    const who = { canClassify: true, canDecide: true };
+    expect(presentNature(note(), who, "active")).toMatchObject({
       nature: "note",
       natureSource: "rule",
       canDecide: false,
       canChangeNature: true,
     });
-    expect(presentNature(discussion(), decider, "active")).toMatchObject({
-      canDecide: true,
-      reasonRequired: false,
-    });
-    expect(presentNature(makeThread(), decider, "active")).toMatchObject({
+    expect(presentNature(makeThread(), who, "active")).toMatchObject({
       nature: "finding",
       natureSource: "default",
       canDecide: true,
       reasonRequired: true,
     });
-    expect(presentNature(makeThread(), decider, "finalized").canDecide).toBe(false);
+    expect(presentNature(makeThread(), who, "finalized").canDecide).toBe(false);
   });
 });
 
 describe("件数（版の件数・制作物の要約）", () => {
-  it("未対応の指摘の件数は、校了の判定が止めるものと同じ。メッセージは未解決に数えない", () => {
+  it("未対応の指摘の件数は、校了の判定が止めるものと同じ。お疲れ様は未解決に数えない", () => {
     const live = [
       finding({ id: "a" }),
       finding({ id: "b", resolution: "accepted" }),
       finding({ id: "c", severity: "minor" }),
       finding({ id: "d", resolution: "resolved" }),
-      discussion({ id: "e" }),
       note({ id: "f" }),
       makeThread({ id: "g", origin: bot, severity: "minor" }),
     ];
     const stats = revisionThreadStatsOf(live);
-    expect(stats).toEqual({ unresolved: 5, openBot: 1, total: 7, openFinding: 2, autoExcluded: 2 });
+    expect(stats).toEqual({ unresolved: 4, openBot: 1, total: 6, openFinding: 2, autoExcluded: 1 });
     try {
       evaluateFinalization({
         work: makeWork(),
@@ -428,17 +363,17 @@ describe("件数（版の件数・制作物の要約）", () => {
       expect(blockingIds).toHaveLength(stats.openFinding);
     }
   });
-  it("規則で指摘から外れたものを数える。人が決めたもの・種別から読む古い行は数えない", () => {
+  it("規則・AI でお疲れ様にしたものを数える。人が決めたもの・校正は数えない", () => {
     const stats = revisionThreadStatsOf([
       note({ id: "a" }),
-      discussion({ id: "b", resolution: "resolved" }),
-      note({ id: "d", natureSource: "user" }),
-      discussion({ id: "e", natureSource: "user" }),
-      makeThread({ id: "h", kind: "discussion" }),
+      note({ id: "b", natureSource: "ai" }),
+      note({ id: "c", natureSource: "user" }),
+      finding({ id: "d", natureSource: "ai" }),
+      makeThread({ id: "e", kind: "discussion" }),
     ]);
     expect(stats.autoExcluded).toBe(2);
   });
-  it("メッセージだけなら理由なしで校了できる", () => {
+  it("お疲れ様だけなら理由なしで校了できる", () => {
     const outcome = evaluateFinalization({
       work: makeWork(),
       revisionId: "rev1",
@@ -451,8 +386,8 @@ describe("件数（版の件数・制作物の要約）", () => {
 });
 
 describe("持ち越しで性質を引き継ぐ", () => {
-  it("相談を持ち越すと、次版でも相談", () => {
-    const { target } = planCarryForward(discussion(), "rev2", T0);
-    expect(target).toMatchObject({ nature: "discussion", natureSource: "rule" });
+  it("校正を持ち越すと、次版でも校正（決めた印もそのまま）", () => {
+    const { target } = planCarryForward(finding({ natureSource: "user" }), "rev2", T0);
+    expect(target).toMatchObject({ nature: "finding", natureSource: "user" });
   });
 });

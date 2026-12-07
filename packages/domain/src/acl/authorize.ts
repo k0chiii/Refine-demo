@@ -27,6 +27,8 @@ export type WorkAction =
   | "comment.decide"
   /** コメントを解決で閉じる（採否のうち「解決」だけ）。採否を決められる人に加えて校了者（利用者指示 2026-11-06） */
   | "comment.resolve"
+  /** コメントの性質（お疲れ様・校正）を直す。制作者・統括・校了者（とシステム管理者）。利用者決定 2026-12-07 */
+  | "comment.classify"
   | "review.assign"
   | "work.finalize"
   | "work.reopen"
@@ -146,6 +148,8 @@ export function isAllowed(action: WorkAction, ctx: AuthorizationContext): boolea
       return roles.isCreator || hasLevel(ctx, "edit");
     case "comment.resolve":
       return roles.isCreator || roles.isApprover || hasLevel(ctx, "edit");
+    case "comment.classify":
+      return roles.isCreator || roles.isManager || roles.isApprover;
     case "review.assign":
       return roles.isManager || roles.isCreator || hasLevel(ctx, "edit");
     case "work.finalize":

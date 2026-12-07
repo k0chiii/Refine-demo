@@ -243,19 +243,19 @@ export const SCENARIO: Step[] = [
     },
     { save: "threadC" },
   ),
-  // 性質: あいさつは規則でメッセージ、人が相談に直す（件数・revisions:get の nature と can が揃うか）
+  // 性質: あいさつは規則でお疲れ様、人が校正に直す（件数・revisions:get の nature と can が揃うか）
   m(
     "reviewer",
     "comments:post",
     {
       revisionId: ref("conf.revisionId"),
-      body: "おつかれさまです！",
+      body: "お疲れ様です！",
       kind: "correction",
       severity: "major",
     },
     { save: "threadN" },
   ),
-  m("creator", "commentNature:setNature", { threadId: ref("threadN"), nature: "discussion" }),
+  m("creator", "commentNature:setNature", { threadId: ref("threadN"), nature: "finding" }),
   // 位置付きの指摘（次の版へ位置ごと持ち越す）
   m(
     "reviewer",

@@ -18,7 +18,6 @@ import {
   type LatestReply,
   latestReplies,
   memberTeamIds,
-  natureWithReplies,
   notificationRecipients,
   plainTextOf,
   planReplyEdit,
@@ -272,13 +271,7 @@ export async function replyToThread(
   });
   // 返信の件数・参加者・最後の動きを進める。返信した本人は、自分の返信でスレッドを未読にしない
   const events = await ctx.threads.listEvents(thread.id);
-  // 規則で決めた性質は、あいさつ・お礼だけでない返信が付けば指摘に戻す（返信の依頼を隠さない）
-  await ctx.threads.update(
-    natureWithReplies(
-      withThreadActivity(thread, deriveThreadActivity(thread, events)),
-      latestReplies(events, Infinity),
-    ),
-  );
+  await ctx.threads.update(withThreadActivity(thread, deriveThreadActivity(thread, events)));
   await ctx.threads.markRead(principal.userId, thread.id, now);
   const at = { workId: work.id, revisionId: revision.id, threadId: thread.id };
   await notifyMentions(ctx, principal.userId, mentions, work.title, revisionLabel(revision), {
@@ -666,11 +659,7 @@ export async function editThread(
   if (work.lifecycle === "finalized")
     throw new DomainError("work_already_finalized", { workId: work.id });
   assertThreadNotDeleted(thread);
-  // 訂正した本文で決め直した性質も、返信の依頼があれば指摘のまま
-  const next = natureWithReplies(
-    editThreadBody(thread, principal.userId, input.body, input.bodyFormat),
-    latestReplies(await ctx.threads.listEvents(thread.id), Infinity),
-  );
+  const next = editThreadBody(thread, principal.userId, input.body, input.bodyFormat);
   await ctx.threads.update(next);
   await ctx.threads.appendEvent({
     threadId: thread.id,
@@ -719,12 +708,6 @@ export async function editReply(
     payload: { ...plan.previous },
     createdAt: ctx.clock.now(),
   });
-  // 返信を依頼に直したら、規則で決めた性質を指摘に戻す（返信したときと同じ）
-  const kept = natureWithReplies(
-    thread,
-    latestReplies(await ctx.threads.listEvents(thread.id), Infinity),
-  );
-  if (kept !== thread) await ctx.threads.update(kept);
 }
 
 /**
@@ -921,7 +904,7 @@ export async function carryForwardThread(
   if (!isAccepting(target))
     throw new DomainError("comment_carry_target_not_accepting", { targetRevisionId: target.id });
   assertThreadNotDeleted(source);
-  // 一覧（listCarryCandidates）に出るものだけ。メッセージ・決着した相談は ID を指定しても持ち越さない
+  // 一覧（listCarryCandidates）に出るものだけ。お疲れ様は ID を指定しても持ち越さない
   if (!source.carriedToThreadId && !isCarryCandidate(source))
     throw new DomainError("comment_not_carry_candidate", { threadId: source.id });
   const now = ctx.clock.now();

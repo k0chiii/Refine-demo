@@ -1,3 +1,4 @@
+import { aiNaturePrompt, natureFromAiAnswer } from "@mf100/domain";
 import { timingSafeEqual } from "hono/utils/buffer";
 import { boundedText } from "./boundedBody";
 /** Private service endpoint. Business authorization and quota reservation happen in Convex before calling. */
@@ -36,6 +37,37 @@ export async function workersAi(
     return Response.json({ vector }, { headers: { "Cache-Control": "no-store" } });
   }
   const model = options.model ?? "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
+  // コメントの性質（お疲れ様・校正）。答えの形が違えば 502（呼ぶ側は校正のまま）
+  if (new URL(request.url).pathname === "/internal/ai/nature") {
+    if (
+      typeof input.text !== "string" ||
+      !input.text.trim() ||
+      input.text.length > 20_000 ||
+      input.model !== model
+    )
+      return new Response(null, { status: 400 });
+    const result = await options.AI.run(model, {
+      messages: [
+        { role: "system", content: aiNaturePrompt },
+        { role: "user", content: `<コメント>\n${input.text}\n</コメント>` },
+      ],
+      max_tokens: 64,
+      response_format: { type: "json_object" },
+    });
+    const response = (result as { response?: unknown })?.response;
+    let answer: unknown;
+    try {
+      answer = typeof response === "string" ? JSON.parse(response) : response;
+    } catch {
+      return new Response(null, { status: 502 });
+    }
+    const nature = natureFromAiAnswer(answer);
+    if (!nature) return new Response(null, { status: 502 });
+    return Response.json(
+      { nature: nature === "note" ? "otsukare" : "proofreading" },
+      { headers: { "Cache-Control": "no-store" } },
+    );
+  }
   if (
     typeof input.text !== "string" ||
     input.text.length > 20_000 ||

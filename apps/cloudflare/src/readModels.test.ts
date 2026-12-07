@@ -193,7 +193,7 @@ describe("works:get（制作物詳細）", () => {
       JSON.parse(
         w.sql.exec("SELECT doc FROM revisions WHERE id = ?", revisionId)[0]!.doc as string,
       );
-    const hello = await comment(w, revisionId, "おつかれさまです");
+    const hello = await comment(w, revisionId, "お疲れ様です！");
     expect(stored()).toMatchObject({
       unresolvedCount: 0,
       openFindingCount: 0,
@@ -205,11 +205,22 @@ describe("works:get（制作物詳細）", () => {
       openFindingCount: 1,
       autoExcludedCount: 0,
     });
-    const thanks = await comment(w, revisionId, "ありがとう");
+    // 返信では変えない。校了者がお疲れ様に戻すと件数から外れる
+    const thanks = await comment(w, revisionId, "ありがとう！");
     await w.call("comments:reply", { threadId: thanks, body: "表紙も直してください" }, "u_creator");
-    expect(stored()).toMatchObject({ unresolvedCount: 2, openFindingCount: 2 });
+    expect(stored()).toMatchObject({
+      unresolvedCount: 1,
+      openFindingCount: 1,
+      autoExcludedCount: 1,
+    });
+    await w.call("commentNature:setNature", { threadId: hello, nature: "note" }, "u_approver");
+    expect(stored()).toMatchObject({
+      unresolvedCount: 0,
+      openFindingCount: 0,
+      autoExcludedCount: 1,
+    });
     const detail = await w.call("works:get", { workId }, "u_reviewer");
-    expect(detail.revisions[0]).toMatchObject({ unresolvedCount: 2, openFindingCount: 2 });
+    expect(detail.revisions[0]).toMatchObject({ unresolvedCount: 0, openFindingCount: 0 });
   });
 });
 
