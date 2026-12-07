@@ -17,11 +17,11 @@ import {
   type LatestReply,
   latestReplies,
   memberTeamIds,
+  notificationRecipients,
   plainTextOf,
   planReplyEdit,
   type Principal,
   recipientPrincipal,
-  replyRecipients,
   storedThreadActivity,
   THREAD_LATEST_REPLIES_SHOWN,
   THREAD_PARTICIPANTS_SHOWN,
@@ -42,7 +42,7 @@ import {
   listCommentFileViews,
   releaseCommentFiles,
 } from "./commentFiles.ts";
-import { about, excerpt, notify, personName } from "./notifications.ts";
+import { about, excerpt, notify, notifyEvent, personName } from "./notifications.ts";
 import {
   allMembersCanView,
   assertCanReactToComment,
@@ -185,20 +185,16 @@ export async function postComment(
       await markRevisionViewed(ctx, principal, revision.id);
       // メンションされた人には「メンション」だけを送る（制作者がメンションされたら新しいコメントの通知と重ねない）
       const who = await personName(ctx, principal.userId);
-      await notify(
-        ctx,
-        work.creatorIds.filter((id) => !mentions.includes(id)),
-        principal.userId,
-        {
-          kind: "comment_posted",
-          title: "新しいコメント",
-          body: `${about(work.title, revisionLabel(revision), who)}: ${excerpt(text)}`,
-          preview: text,
-          workId: work.id,
-          revisionId: revision.id,
-          threadId: thread.id,
-        },
-      );
+      const context = { actorId: principal.userId, work, mentioned: mentions };
+      await notifyEvent(ctx, { type: "comment_posted" }, context, {
+        kind: "comment_posted",
+        title: "新しいコメント",
+        body: `${about(work.title, revisionLabel(revision), who)}: ${excerpt(text)}`,
+        preview: text,
+        workId: work.id,
+        revisionId: revision.id,
+        threadId: thread.id,
+      });
       await notifyMentions(ctx, principal.userId, mentions, work.title, revisionLabel(revision), {
         body: text,
         workId: work.id,
@@ -280,19 +276,20 @@ export async function replyToThread(
   // スレッドの参加者（投稿者とこれまでに返信した人）と購読した人には「返信」を知らせる。メンションした人には「メンション」だけ。
   const teams = await ctx.teams.list();
   const subscribers = await ctx.threads.listSubscribers(thread.id);
-  const participants = replyRecipients(
-    thread,
-    events,
-    principal.userId,
-    mentions,
-    subscribers,
-  ).filter((id) =>
-    canSeeNotificationSubject("work", {
-      work,
-      grants,
-      principal: recipientPrincipal(id, memberTeamIds(teams, id)),
-    }),
-  );
+  const participants = notificationRecipients(
+    { type: "comment_replied" },
+    {
+      actorId: principal.userId,
+      thread: { ...thread, events, subscribers },
+      mentioned: mentions,
+      canSee: (id) =>
+        canSeeNotificationSubject("work", {
+          work,
+          grants,
+          principal: recipientPrincipal(id, memberTeamIds(teams, id)),
+        }),
+    },
+  ).map((r) => r.userId);
   if (participants.length) {
     const who = await personName(ctx, principal.userId);
     await notify(ctx, participants, principal.userId, {
@@ -515,15 +512,20 @@ async function notifyMentions(
 ) {
   if (!mentions.length) return;
   const who = await personName(ctx, actorId);
-  await notify(ctx, mentions, actorId, {
-    kind: "mentioned",
-    title: "メンションされました",
-    body: `${about(workTitle, label, who)}: ${excerpt(at.body)}`,
-    preview: at.body,
-    workId: at.workId,
-    revisionId: at.revisionId,
-    threadId: at.threadId,
-  });
+  await notifyEvent(
+    ctx,
+    { type: "mentioned" },
+    { actorId, mentioned: mentions },
+    {
+      kind: "mentioned",
+      title: "メンションされました",
+      body: `${about(workTitle, label, who)}: ${excerpt(at.body)}`,
+      preview: at.body,
+      workId: at.workId,
+      revisionId: at.revisionId,
+      threadId: at.threadId,
+    },
+  );
 }
 
 export interface DecideThreadInput {
@@ -570,10 +572,10 @@ export async function decideThread(
   await ctx.threads.appendEvent(event);
   const who = await personName(ctx, principal.userId);
   const label = resolutionLabels[input.action] ?? input.action;
-  await notify(
+  await notifyEvent(
     ctx,
-    [thread.authorId, ...(thread.assigneeId ? [thread.assigneeId] : [])],
-    principal.userId,
+    { type: "comment_decided" },
+    { actorId: principal.userId, thread },
     {
       kind: "comment_decided",
       title: "コメントの採否が決まりました",
@@ -617,15 +619,20 @@ export async function assignThread(
   });
   if (input.assigneeId) {
     const who = await personName(ctx, principal.userId);
-    await notify(ctx, [input.assigneeId], principal.userId, {
-      kind: "comment_assigned",
-      title: "コメントの対応担当になりました",
-      body: `${about(work.title, revisionLabel(revision), who ? `${who}から` : null)}: ${excerpt(threadText(thread))}`,
-      preview: threadText(thread),
-      workId: work.id,
-      revisionId: revision.id,
-      threadId: thread.id,
-    });
+    await notifyEvent(
+      ctx,
+      { type: "comment_assigned" },
+      { actorId: principal.userId, thread: next },
+      {
+        kind: "comment_assigned",
+        title: "コメントの対応担当になりました",
+        body: `${about(work.title, revisionLabel(revision), who ? `${who}から` : null)}: ${excerpt(threadText(thread))}`,
+        preview: threadText(thread),
+        workId: work.id,
+        revisionId: revision.id,
+        threadId: thread.id,
+      },
+    );
   }
   return next;
 }
@@ -911,15 +918,20 @@ export async function carryForwardThread(
     createdAt: now,
   });
   const who = await personName(ctx, principal.userId);
-  await notify(ctx, [source.authorId], principal.userId, {
-    kind: "comment_posted",
-    title: "コメントが次版へ持ち越されました",
-    body: `${about(work.title, revisionLabel(target), who)}: ${excerpt(threadText(source))}`,
-    preview: threadText(source),
-    workId: work.id,
-    revisionId: target.id,
-    threadId: created.id,
-  });
+  await notifyEvent(
+    ctx,
+    { type: "comment_carried" },
+    { actorId: principal.userId, thread: source },
+    {
+      kind: "comment_posted",
+      title: "コメントが次版へ持ち越されました",
+      body: `${about(work.title, revisionLabel(target), who)}: ${excerpt(threadText(source))}`,
+      preview: threadText(source),
+      workId: work.id,
+      revisionId: target.id,
+      threadId: created.id,
+    },
+  );
   return created;
 }
 

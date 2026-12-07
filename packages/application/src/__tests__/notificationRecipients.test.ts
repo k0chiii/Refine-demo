@@ -61,15 +61,6 @@ async function sent(ctx: InMemoryContext, act: () => Promise<unknown>): Promise<
 const rows = (kind: string, ...who: string[]) => who.map((w) => `${kind} ${w}`);
 const sorted = (...lists: string[][]) => lists.flat().sort();
 
-async function grant(
-  ctx: InMemoryContext,
-  workId: string,
-  who: Principal,
-  permission: "review" | "edit" | "manage",
-) {
-  await grantWorkPermission(ctx, sysadmin, { workId, userIds: [who.userId], permission });
-}
-
 /** 校正者の名簿を置き換える（受付中の版の割当も名簿にそろう）。名簿に入れる人には review を付ける */
 async function roster(ctx: InMemoryContext, workId: string, ids: string[]) {
   for (const id of ids)

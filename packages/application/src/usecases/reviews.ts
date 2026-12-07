@@ -4,7 +4,7 @@ import {
   formatDeadlineUntil,
   isDeadlineReached,
   isEndOfJstDayDeadline,
-  isUnresponded,
+  notificationRecipients,
   markResponded,
   markViewed,
   type Principal,
@@ -67,14 +67,18 @@ export async function remindUpcomingDeadlinesBatch(
     if (revision.deadlineAt - now > windowMs) continue;
     // 利用者合意（2026-10-30）: 締切当日だけ、まだ校正を完了していない人へ
     if (!isRevisionDeadlineDay(now, revision.deadlineAt)) continue;
-    const unresponded = (await ctx.assignments.listByRevision(revision.id)).filter(isUnresponded);
+    const unresponded = notificationRecipients(
+      { type: "deadline_approaching" },
+      { actorId: null, reviewers: await ctx.assignments.listByRevision(revision.id) },
+    );
     if (unresponded.length === 0) continue;
     const work = await ctx.works.findById(revision.workId);
     if (!work) continue;
-    for (const a of unresponded) {
-      const key = `${revision.id}:${a.reviewerId}`;
+    // 重複を防ぐ印が人ごとなので、表の結果を 1 人ずつ送る
+    for (const { userId } of unresponded) {
+      const key = `${revision.id}:${userId}`;
       if (await ctx.idempotency.get("deadlineReminder", key)) continue;
-      await notify(ctx, [a.reviewerId], null, {
+      await notify(ctx, [userId], null, {
         kind: "deadline_approaching",
         title: "校正の締切が近づいています",
         body: `${about(work.title, revisionLabel(revision))}・締切は ${formatDeadlineUntil(

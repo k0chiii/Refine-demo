@@ -15,7 +15,7 @@ import {
 } from "@mf100/domain";
 import type { AppContext } from "../ports.ts";
 import { loadAuthorizedWork } from "../shared.ts";
-import { about, excerpt, notify, personName } from "./notifications.ts";
+import { about, excerpt, notifyEvent, personName } from "./notifications.ts";
 
 export interface SetWorkReviewersInput {
   workId: string;
@@ -108,10 +108,10 @@ export async function syncRevisionToRoster(
     at: now,
   });
   const who = await personName(ctx, actorId);
-  await notify(
+  await notifyEvent(
     ctx,
-    sync.add.map((a) => a.reviewerId),
-    actorId,
+    { type: "review_assigned", reviewerIds: sync.add.map((a) => a.reviewerId) },
+    { actorId },
     {
       kind: "review_assigned",
       title: "校正を割り当てられました",

@@ -4,7 +4,6 @@ import {
   initialThreadActivity,
   COMMENT_UNREAD_TRACKED_SINCE,
   isThreadUnread,
-  replyRecipients,
   storedThreadActivity,
   withThreadActivity,
 } from "../comment/activity.ts";
@@ -121,41 +120,5 @@ describe("未読（FB と同じ規則: 読んだ時刻が無い、または最�
     expect(isThreadUnread(thread, old, "reviewer", null)).toBe(false);
     const fresh = { ...activity, lastActivityAt: COMMENT_UNREAD_TRACKED_SINCE + 1 };
     expect(isThreadUnread(thread, fresh, "reviewer", null)).toBe(true);
-  });
-});
-
-describe("返信の通知の宛先", () => {
-  const events = [
-    reply("e1", "creator", 200),
-    reply("e2", "manager", 300),
-    reply("e3", "approver", 400),
-    replyDeleted("e3"),
-  ];
-
-  it("投稿者とこれまでの返信者。返信した本人・メンションした人・削除した返信だけの人は除く", () => {
-    expect(replyRecipients(thread, events, "creator")).toEqual(["reviewer", "manager"]);
-    expect(replyRecipients(thread, events, "reviewer", ["manager"])).toEqual(["creator"]);
-    expect(replyRecipients(thread, [], "reviewer")).toEqual([]);
-    // 重複しない
-    expect(
-      replyRecipients(thread, [reply("a", "creator", 1), reply("b", "creator", 2)], "manager"),
-    ).toEqual(["reviewer", "creator"]);
-  });
-
-  it("自動校正の指摘の投稿者（システム）には送らない", () => {
-    expect(replyRecipients(botThread, [reply("a", "creator", 1)], "manager")).toEqual(["creator"]);
-  });
-
-  it("購読した人にも送る。返信した本人・メンションした人は除き、投稿者や返信者と重ねない", () => {
-    expect(replyRecipients(thread, events, "creator", [], ["watcher"])).toEqual([
-      "reviewer",
-      "manager",
-      "watcher",
-    ]);
-    expect(
-      replyRecipients(thread, events, "watcher", ["other"], ["watcher", "other", "reviewer"]),
-    ).toEqual(["reviewer", "creator", "manager"]);
-    expect(replyRecipients(thread, [], "reviewer", [], ["reviewer"])).toEqual([]);
-    expect(replyRecipients(botThread, [], "manager", [], ["creator"])).toEqual(["creator"]);
   });
 });

@@ -1,8 +1,10 @@
 import {
-  approversOf,
   canSeeNotificationSubject,
   DomainError,
   memberTeamIds,
+  type NotificationContext,
+  type NotificationEvent,
+  notificationRecipients,
   type Principal,
   recipientPrincipal,
   type Team,
@@ -193,6 +195,17 @@ export async function notify(
     }
   }
   return count;
+}
+
+/** 受け取る人の表（domain notificationRecipients）で宛先を決めて送る */
+export async function notifyEvent(
+  ctx: AppContext,
+  event: NotificationEvent,
+  context: NotificationContext,
+  input: NotifyInput,
+): Promise<number> {
+  const recipients = notificationRecipients(event, context).map((r) => r.userId);
+  return notify(ctx, recipients, context.actorId, input);
 }
 
 /** テスト通知の文面（§112） */
@@ -386,14 +399,4 @@ export async function markAllNotificationsRead(
   batchSize = MARK_ALL_READ_BATCH,
 ): Promise<MarkAllReadResult> {
   return markUnreadNotificationsRead(ctx, principal.userId, ctx.clock.now(), batchSize);
-}
-
-/** 作品の職責者（制作者・主管・校了者）。通知の既定の宛先。 */
-export function workStakeholders(work: {
-  creatorIds: readonly string[];
-  managerIds: readonly string[];
-  approverId: string;
-  approverIds?: readonly string[] | undefined;
-}): string[] {
-  return [...work.creatorIds, ...work.managerIds, ...approversOf(work)];
 }
