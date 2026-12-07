@@ -82,6 +82,7 @@ import { useCompareSession } from "@/features/compare/useCompareSession";
 import { formatDeadline, remaining } from "@/lib/format";
 import { UrgentReviewChip } from "@/features/review/UrgentReviewChip";
 import { workHint } from "@/lib/workHint";
+import { readWorksListFilter } from "@/lib/workspace";
 import {
   blockedReasonLabel,
   closedReasonLabel,
@@ -1798,7 +1799,7 @@ export function Editor({
         <AppBarSlot slot="leading">
           <M3eIconButton
             aria-label="制作物一覧へ戻る"
-            onClick={() => void navigate({ to: "/works" })}
+            onClick={() => void navigate({ to: "/works", search: readWorksListFilter(me?.id) })}
           >
             <M3eIcon name="arrow_back" className="icon--mirror" />
           </M3eIconButton>

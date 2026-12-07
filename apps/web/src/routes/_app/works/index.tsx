@@ -1,13 +1,15 @@
 import { api } from "@mf100/convex/api";
 import {
+  isEmptyWorkListFilter,
+  parseWorkListFilter,
+  serializeWorkListFilter,
   sortTeams,
   sortWorks,
-  workBelongsToTeam,
   workGenreLabels,
   workGenres,
   workStageOf,
   type Team,
-  type WorkGenre,
+  type WorkListFilter,
   type WorkSortDir,
   type WorkSortKey,
 } from "@mf100/domain";
@@ -22,8 +24,12 @@ import { WorksTable, type WorkRow } from "@/features/work/WorksTable";
 import { lifecycleLabel } from "@/lib/labels";
 import { useWindowClass } from "@/lib/useMedia";
 import { rememberWorkHint } from "@/lib/workHint";
+import { rememberWorksListFilter } from "@/lib/workspace";
 import { AppBarSlot } from "@/ui/AppBarSlot";
+import { M3eDialog } from "@/ui/LazyDialog";
 import { Loading } from "@/ui/Loading";
+import { UserPicker } from "@/ui/UserPicker";
+import { M3eButton } from "@m3e/react/button";
 import { M3eFilterChip, M3eFilterChipSet } from "@m3e/react/chips";
 import { M3eIcon } from "@m3e/react/icon";
 import { M3eIconButton } from "@m3e/react/icon-button";
@@ -40,28 +46,16 @@ const sortLabel: Record<WorkSortKey, string> = {
   production: "制作担当順",
 };
 const axisLabel: Record<TeamAxis, string> = { owner: "担当", production: "制作担当" };
+type PersonRole = "creator" | "approver";
+const personLabel: Record<PersonRole, string> = { creator: "制作者", approver: "校了者" };
 
 export const Route = createFileRoute("/_app/works/")({
+  // フィルターは domain の WorkListFilter（形の合わない値は捨てる。古いリンクの q も読む）。並べ替えと登録のダイアログは別
   validateSearch: (
     s: Record<string, unknown>,
-  ): {
-    q?: string;
-    new?: boolean;
-    owner?: string;
-    production?: string;
-    genre?: WorkGenre;
-    pinned?: boolean;
-    sort?: WorkSortKey;
-    dir?: "desc";
-  } => ({
-    ...(typeof s.q === "string" && s.q ? { q: s.q } : {}),
+  ): WorkListFilter & { new?: boolean; sort?: WorkSortKey; dir?: "desc" } => ({
+    ...parseWorkListFilter(s),
     ...(s.new === true || s.new === "true" ? { new: true } : {}),
-    ...((workGenres as readonly string[]).includes(s.genre as string)
-      ? { genre: s.genre as WorkGenre }
-      : {}),
-    ...(s.pinned === true || s.pinned === "true" ? { pinned: true } : {}),
-    ...(typeof s.owner === "string" && s.owner ? { owner: s.owner } : {}),
-    ...(typeof s.production === "string" && s.production ? { production: s.production } : {}),
     ...(SORT_KEYS.includes(s.sort as WorkSortKey) && s.sort !== "accepting"
       ? { sort: s.sort as WorkSortKey }
       : {}),
@@ -83,12 +77,19 @@ export const Route = createFileRoute("/_app/works/")({
  */
 function Works() {
   const search = Route.useSearch();
-  const { q, new: creating } = search;
+  const { new: creating } = search;
+  const filter = parseWorkListFilter(search);
+  const filterKey = serializeWorkListFilter(filter);
+  const q = filter.text;
   const sort = search.sort ?? "accepting";
   const navigate = useNavigate();
   const me = useQuery(api.me.me, {});
+  const meId = me?.id;
+  // 表示しているフィルターを覚える（ナビゲーション・「制作物一覧へ戻る」がこれで開く。解除して空になれば消える）
+  useEffect(() => {
+    if (meId) rememberWorksListFilter(meId, filter);
+  }, [meId, filterKey]);
   const teams = useQuery(api.teams.list, {});
-  const [lifecycle, setLifecycle] = useState<string>("");
   const cls = useWindowClass();
   const compact = cls === "compact";
   const twoColumns = cls === "expanded" || cls === "large";
@@ -97,14 +98,12 @@ function Works() {
   // 登録は works:create に加えて、校了者を決める権限（approvers:assign）も要る
   const canCreate = me?.canCreateWorks === true && me.canAssignApprovers;
   const dir: WorkSortDir = search.dir ?? "asc";
-  const setSearch = (patch: {
-    owner?: string;
-    production?: string;
-    genre?: WorkGenre | undefined;
-    pinned?: true | undefined;
-    sort?: WorkSortKey;
-    dir?: "desc" | undefined;
-  }) =>
+  const setSearch = (
+    patch: { [K in keyof WorkListFilter]?: WorkListFilter[K] | undefined } & {
+      sort?: WorkSortKey;
+      dir?: "desc" | undefined;
+    },
+  ) =>
     void navigate({
       to: "/works",
       search: (s) => {
@@ -115,12 +114,8 @@ function Works() {
       },
       replace: true,
     });
-  // 絞り込み（状態・ジャンル・検索）で引数が変わっても、新しい一覧が届くまで前の一覧を出す（骨組みへ戻さない）
-  const works = useWorkSummaries({
-    ...(q ? { text: q } : {}),
-    ...(lifecycle ? { lifecycle: lifecycle as "active" } : {}),
-    ...(search.genre ? { genre: search.genre } : {}),
-  });
+  // フィルターの判定はサーバー（application の filterWorkList）。引数が変わっても、新しい一覧が届くまで前の一覧を出す（骨組みへ戻さない）
+  const works = useWorkSummaries(filter);
   // 制作物の状況とピン留め（ダッシュボードの制作物の節）
   const dash = useQuery(api.dashboard.works, {});
   const pinnedIds = useMemo(() => new Set((dash?.pinned ?? []).map((p) => p.workId)), [dash]);
@@ -131,23 +126,16 @@ function Works() {
     !hasTeams && (sort === "owner" || sort === "production") ? "accepting" : sort;
   const shown = useMemo(() => {
     if (!works || !teams) return undefined;
-    const picked: WorkRow[] = works
-      .filter(
-        (w) =>
-          (!search.pinned || pinnedIds.has(w.id)) &&
-          (!owner || workBelongsToTeam(w, teams, "owner", owner)) &&
-          (!production || workBelongsToTeam(w, teams, "production", production)),
-      )
-      .map((w) => ({
-        ...w,
-        stage: workStageOf({
-          lifecycle: w.lifecycle,
-          accepting: w.acceptingRevisionId !== null,
-          hasRevision: w.latestRevisionLabel !== null,
-        }),
-      }));
-    return sortWorks(picked, teams, effectiveSort, dir);
-  }, [works, teams, owner, production, effectiveSort, dir, search.pinned, pinnedIds]);
+    const rows: WorkRow[] = works.map((w) => ({
+      ...w,
+      stage: workStageOf({
+        lifecycle: w.lifecycle,
+        accepting: w.acceptingRevisionId !== null,
+        hasRevision: w.latestRevisionLabel !== null,
+      }),
+    }));
+    return sortWorks(rows, teams, effectiveSort, dir);
+  }, [works, teams, effectiveSort, dir]);
   // 表の見出しを押す: 同じ列なら向きを逆に、別の列なら昇順で（URL の sort・dir。並べ替えのチップと同じ値）
   const onSortColumn = (key: WorkSortKey) =>
     setSearch(
@@ -155,7 +143,18 @@ function Works() {
         ? { dir: dir === "asc" ? "desc" : undefined }
         : { sort: key, dir: undefined },
     );
-  const filtered = Boolean(lifecycle || owner || production || search.genre || search.pinned);
+  const { text: _text, ...conditions } = filter;
+  const filtered = !isEmptyWorkListFilter(conditions);
+  // フィルターだけを外す（並べ替えは残す）。覚え書きは上の effect が消す
+  const clearFilter = () =>
+    void navigate({
+      to: "/works",
+      search: (s) => ({
+        ...(s.sort ? { sort: s.sort } : {}),
+        ...(s.dir ? { dir: s.dir } : {}),
+      }),
+      replace: true,
+    });
   const setCreating = (on: boolean) =>
     void navigate({
       to: "/works",
@@ -202,8 +201,8 @@ function Works() {
             {(["active", "finalized"] as const).map((k) => (
               <M3eFilterChip
                 key={k}
-                selected={lifecycle === k}
-                onClick={() => setLifecycle((cur) => (cur === k ? "" : k))}
+                selected={filter.lifecycle === k}
+                onClick={() => setSearch({ lifecycle: filter.lifecycle === k ? undefined : k })}
               >
                 {lifecycleLabel[k]}
               </M3eFilterChip>
@@ -224,6 +223,14 @@ function Works() {
               ))}
             </div>
           ) : null}
+          {(["creator", "approver"] as const).map((role) => (
+            <PersonFilterChip
+              key={role}
+              role={role}
+              userId={filter[role]}
+              onChange={(id) => setSearch({ [role]: id })}
+            />
+          ))}
           {/* 大ジャンル（Notion の制作物 DB の select）で絞る。利用者決定 2026-10-17 */}
           <MenuChip
             id="works-genre-menu"
@@ -250,6 +257,18 @@ function Works() {
               ))}
             </M3eMenuItemGroup>
           </MenuChip>
+          {isEmptyWorkListFilter(filter) ? null : (
+            // チップと同じ高さ（extra-small は 32dp）。出し入れで一覧が上下に動かない
+            <M3eButton
+              variant="text"
+              size="extra-small"
+              className="works__clear"
+              onClick={clearFilter}
+            >
+              <M3eIcon slot="icon" name="close" />
+              フィルターを解除
+            </M3eButton>
+          )}
           <MenuChip
             id="works-sort-menu"
             className="works__sort"
@@ -291,16 +310,7 @@ function Works() {
             teams={teams}
             sort={effectiveSort}
             dir={dir}
-            resetKey={[
-              q,
-              lifecycle,
-              search.genre,
-              search.pinned,
-              owner,
-              production,
-              effectiveSort,
-              dir,
-            ].join("|")}
+            resetKey={[filterKey, effectiveSort, dir].join("|")}
             compact={compact}
             canDuplicate={canCreate === true}
             onSort={onSortColumn}
@@ -360,7 +370,81 @@ function TeamFilterChip({
 }
 
 /**
+ * 制作者・校了者でのフィルター（1 人）: チップを押すと、ほかの画面と同じユーザー選択（UserPicker）をダイアログで開く。
+ * 選ぶとフィルターにして閉じる。選んだ人を外すとフィルターも外れる
+ */
+function PersonFilterChip({
+  role,
+  userId,
+  onChange,
+}: {
+  role: PersonRole;
+  userId: string | undefined;
+  onChange: (userId: string | undefined) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const picked = useQuery(api.users.byIds, userId ? { ids: [userId] } : "skip");
+  const name = userId ? (picked?.find((u) => u.id === userId)?.name ?? "…") : undefined;
+  const label = personLabel[role];
+  const id = `works-${role}-dialog`;
+  return (
+    <>
+      <MenuChip
+        id={id}
+        className={`works__person works__person--${role}`}
+        label={name ? `${label}: ${name}` : label}
+        ariaLabel={`${label}でフィルター: ${name ?? "指定なし"}（変更）`}
+        active={userId !== undefined}
+        onOpen={() => setOpen(true)}
+      />
+      <M3eDialog
+        id={id}
+        open={open}
+        onClosed={() => setOpen(false)}
+        // 開いたら中へ: 検索欄に（選んだ人がいて検索欄が無いときは「選択を解除」に）。M3E は開いた後に [autofocus] を focus する
+        onOpening={(e) =>
+          (e.currentTarget as HTMLElement)
+            .querySelector(".picker__input, .works__person-clear")
+            ?.setAttribute("autofocus", "")
+        }
+        closeLabel="閉じる"
+        className="dialog--full"
+      >
+        <span slot="header">{label}でフィルター</span>
+        <div className="dialog-body">
+          <UserPicker
+            label={label}
+            single
+            value={userId ? [userId] : []}
+            onChange={(ids) => {
+              onChange(ids[0]);
+              setOpen(false);
+            }}
+          />
+        </div>
+        {/* 選んだ人のチップの「外す」はキーボードで届かないので、外す操作をボタンでも置く */}
+        {userId ? (
+          <div slot="actions" className="row">
+            <M3eButton
+              variant="text"
+              className="works__person-clear"
+              onClick={() => {
+                onChange(undefined);
+                setOpen(false);
+              }}
+            >
+              選択を解除
+            </M3eButton>
+          </div>
+        ) : null}
+      </M3eDialog>
+    </>
+  );
+}
+
+/**
  * メニューを開くチップ（並べ替え・担当での絞り込み）。末尾に ▾ を付け、チップ全体でメニューを開く（M3 Chips）。
+ * `onOpen` を渡すと、メニューの代わりにダイアログを開くボタンになる（制作者・校了者）。
  * M3E の filter chip は押すと選択が反転するので、押した後に `active`（絞り込み中か）へ戻す。
  * 読み上げでは「メニューを開くボタン」にする（M3E は radio にするが、radio には aria-expanded を付けられない）
  */
@@ -372,6 +456,7 @@ function MenuChip({
   ariaLabel,
   active,
   children,
+  onOpen,
 }: {
   id: string;
   className: string;
@@ -379,7 +464,8 @@ function MenuChip({
   label: string;
   ariaLabel: string;
   active: boolean;
-  children: ReactNode;
+  children?: ReactNode;
+  onOpen?: () => void;
 }) {
   const ref = useRef<M3eFilterChipElement>(null);
   useEffect(() => {
@@ -404,18 +490,20 @@ function MenuChip({
         className={className}
         selected={active}
         aria-label={ariaLabel}
-        onClick={() =>
+        {...(onOpen ? { "aria-haspopup": "dialog" } : {})}
+        onClick={() => {
           requestAnimationFrame(() => {
             if (ref.current) ref.current.selected = active;
-          })
-        }
+          });
+          onOpen?.();
+        }}
       >
         {icon ? <M3eIcon slot="icon" name={icon} /> : null}
         {label}
         <M3eIcon slot="trailing-icon" name="arrow_drop_down" />
-        <M3eMenuTrigger htmlFor={id} />
+        {onOpen ? null : <M3eMenuTrigger htmlFor={id} />}
       </M3eFilterChip>
-      <M3eMenu id={id}>{children}</M3eMenu>
+      {onOpen ? null : <M3eMenu id={id}>{children}</M3eMenu>}
     </>
   );
 }

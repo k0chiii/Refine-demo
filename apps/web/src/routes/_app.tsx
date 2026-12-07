@@ -11,6 +11,7 @@ import { NotificationPrompt } from "@/features/notifications/NotificationPrompt"
 import { useNotificationSettingsAvailable } from "@/features/notifications/useNotificationSettings";
 import { disablePush } from "@/lib/push";
 import { useWindowClass } from "@/lib/useMedia";
+import { readWorksListFilter } from "@/lib/workspace";
 import { M3eAppBar } from "@m3e/react/app-bar";
 import { M3eFab } from "@m3e/react/fab";
 import { M3eIcon } from "@m3e/react/icon";
@@ -183,7 +184,12 @@ function AppShell() {
           it.to === "/check" && checkTodo > 0 ? `${it.label}（やること ${checkTodo} 件）` : it.label
         }
         title={it.label}
-        onClick={() => void navigate({ to: it.to })}
+        onClick={() =>
+          // 制作物一覧は、この端末で最後に使ったフィルターで開く
+          it.to === "/works"
+            ? void navigate({ to: "/works", search: readWorksListFilter(me?.id) })
+            : void navigate({ to: it.to })
+        }
       >
         {it.to === "/check" && checkTodo > 0 ? (
           <span slot="icon" className="nav-icon">
