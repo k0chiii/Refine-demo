@@ -93,7 +93,8 @@ export function InfoTab({
     work.revisions.find((r) => r.id === confirmation?.candidateRevisionId) ?? null;
   // 独立確認が要るのは、制作者本人でもある校了者が宣言するとき（ほかの校了者の宣言は止めない）
   const needsConfirmation = confirmation?.requiredForMe === true && confirmation.valid === null;
-  const candidate = work.revisions.find((r) => r.kind === "standard") ?? null; // 並び順は最新 standard が先頭
+  // 校了の対象はサーバーの校了候補（無効にした版を除く最新の通常版）。表示も送る版もこれで、画面では版を選ばない
+  const candidate = work.revisions.find((r) => r.id === approval.revisionId) ?? null;
   const accepting = work.revisions.find((r) => r.id === work.acceptingRevisionId) ?? null;
   const checks = revision?.checks ?? [];
   const reviewers = revision?.assignments ?? [];

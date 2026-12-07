@@ -235,6 +235,15 @@ export class App {
     await this.settle();
   }
 
+  /** 表示中の版を無効にする（「版」の引き出しから。理由が要る） */
+  async voidShownRevision(reason: string) {
+    await this.drawer("版");
+    await this.page.locator("m3e-button.versions__void").click();
+    await this.dialog().locator("textarea").fill(reason);
+    await this.dialog().locator("m3e-button", { hasText: "無効化する" }).click();
+    await this.page.waitForSelector("m3e-dialog[open]", { state: "detached" });
+  }
+
   /** 紙面をなぞって（範囲）その場の投稿欄からコメントする。座標は紙面の幅・高さに対する割合 */
   async commentOnRect(x0: number, y0: number, x1: number, y1: number, body: string) {
     const page = this.page;
