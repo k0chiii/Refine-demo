@@ -15,6 +15,7 @@ export * from "./work/metadata.ts";
 export * from "./work/submitTarget.ts";
 export * from "./work/bulkImport.ts";
 export * from "./work/workStats.ts";
+export * from "./work/listFilter.ts";
 export * from "./org/team.ts";
 export * from "./org/group.ts";
 export * from "./dashboard/overview.ts";
