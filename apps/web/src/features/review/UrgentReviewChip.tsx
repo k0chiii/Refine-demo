@@ -5,7 +5,7 @@ import { formatDeadline, remaining } from "@/lib/format";
 /** M3E の assist chip（絵文字は使わない） */
 export function UrgentReviewChip({ className }: { className?: string }) {
   return (
-    <M3eAssistChip className={className} variant="outlined" aria-label="緊急">
+    <M3eAssistChip className={className} variant="outlined">
       <M3eIcon slot="icon" name="priority_high" />
       緊急
     </M3eAssistChip>

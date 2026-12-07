@@ -88,7 +88,7 @@ function WorkDetailShell() {
             <M3eButton variant="tonal">校正画面を開く</M3eButton>
           </Link>
         </section>
-        <aside className="detail-shell__comments" aria-label="コメント">
+        <aside className="detail-shell__comments">
           <h2 className="title-small detail-shell__comments-h">コメント</h2>
           <DetailCommentList revisionId={(previewRev?.id as Id<"revisions"> | undefined) ?? null} />
         </aside>

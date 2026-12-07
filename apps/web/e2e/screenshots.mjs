@@ -569,7 +569,7 @@ async function main() {
       await page.locator("m3e-dialog[open] m3e-checkbox#declare-usesPhotos").click();
       await page.locator("m3e-dialog[open] m3e-checkbox#declare-usesMascot").click();
       await page
-        .locator('m3e-dialog[open] .submit-checklist[aria-label="提出前の確認"]')
+        .locator("m3e-dialog[open] .submit-checklist", { hasText: "提出前の確認" })
         .scrollIntoViewIfNeeded();
       await settle();
       await shot("71b-submit-checklist");
@@ -621,7 +621,7 @@ async function main() {
   await shot("15-work-edit");
   // 71 Notion の制作物 DB に揃えた節（§58）: 「日程と入稿」「リンク」まで送る
   await page
-    .locator('m3e-dialog[open] .form-section[aria-label="日程と入稿"]')
+    .locator("m3e-dialog[open] .form-section", { hasText: "日程と入稿" })
     .scrollIntoViewIfNeeded();
   await settle();
   await shot("71-work-edit-sections");
@@ -771,8 +771,14 @@ async function main() {
   await page.waitForSelector(".comments .thread");
   // 16 専門確認を完了（担当の校正者）: 引き出し「情報」
   await drawer("情報");
-  await page.locator('[aria-label="専門確認"] m3e-button', { hasText: "確認を完了" }).click();
-  await page.waitForSelector('[aria-label="専門確認"] .meta--success'); // 未完了が無くなると成功色の状態表示に替わる
+  await page
+    .locator('.info-tab__section:has(.info-tab__h:has-text("専門確認")) m3e-button', {
+      hasText: "確認を完了",
+    })
+    .click();
+  await page.waitForSelector(
+    '.info-tab__section:has(.info-tab__h:has-text("専門確認")) .meta--success',
+  ); // 未完了が無くなると成功色の状態表示に替わる
   await shot("16-required-check-done");
   await drawer("コメント");
 
@@ -1318,13 +1324,10 @@ async function lateScenes() {
   revision2Url = page.url();
   await pdfReady();
   await drawer("コメント");
-  await page.waitForSelector('[aria-label="前版の未解決コメント"]');
+  await page.waitForSelector(".carry-box");
   await shot("17-carry-forward");
   const threadsBeforeCarry = await page.locator(".comments .thread").count();
-  await page
-    .locator('[aria-label="前版の未解決コメント"] m3e-button', { hasText: "この版へ持ち越す" })
-    .first()
-    .click();
+  await page.locator(".carry-box m3e-button", { hasText: "この版へ持ち越す" }).first().click();
   await page.waitForFunction(
     (n) => document.querySelectorAll(".comments .thread").length > n,
     threadsBeforeCarry,
@@ -3238,7 +3241,7 @@ async function webFigmaScenes() {
   await page.waitForURL(/\/v\/3$/, { timeout: 15_000 });
   await pdfReady(); // PDF 互換の .ai が紙面に出る
   await drawer("情報");
-  const filesList = page.locator('[aria-label="この版のファイル"] m3e-list-item');
+  const filesList = page.locator(".revision-files m3e-list-item");
   expectTrue((await filesList.count()) === 2, "この版のファイルが 2 件並ばない");
   const [download] = await Promise.all([
     page.waitForEvent("download", { timeout: 10_000 }),

@@ -254,7 +254,7 @@ export function workFormReady(form: WorkFormState, mode: "create" | "edit" = "ed
 /** 画面の節（M3 のダイアログの中の見出し。質問は Google フォーム風に縦に並ぶ: §50） */
 export function FormSection({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="form-section" aria-label={title}>
+    <section className="form-section">
       <h3 className="form-section__h">{title}</h3>
       {children}
     </section>

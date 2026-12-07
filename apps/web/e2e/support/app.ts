@@ -574,7 +574,7 @@ export class App {
 
   /** 前版の未解決コメントの欄から、本文で選んで今の版へ持ち越す */
   async carryForward(text: string) {
-    const carry = this.page.locator('[aria-label="前版の未解決コメント"]');
+    const carry = this.page.locator(".carry-box");
     await carry
       .locator(".carry", { hasText: text })
       .locator("m3e-button", { hasText: "この版へ持ち越す" })
@@ -633,7 +633,9 @@ export class App {
 
   /** 「情報」の校了履歴の行と、そこに出る一言 */
   approvalHistory() {
-    const section = this.page.locator('[aria-label="校了履歴"]');
+    const section = this.page.locator(".info-tab__section", {
+      has: this.page.locator(".info-tab__h", { hasText: "校了履歴" }),
+    });
     return { rows: section.locator("li"), notes: section.locator(".info-tab__note") };
   }
 

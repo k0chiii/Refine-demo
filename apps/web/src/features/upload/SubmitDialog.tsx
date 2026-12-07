@@ -706,7 +706,7 @@ export function SubmitDialog({
               />
             </Field>
             {/* 提出前の確認（Notion の版 DB のチェックボックス）と申告。文章だけの項目は文章の制作物にだけ出す */}
-            <section className="submit-checklist" aria-label="提出前の確認">
+            <section className="submit-checklist">
               <h3 className="submit-checklist__h">
                 提出前の確認
                 <span className="muted small">
@@ -725,7 +725,7 @@ export function SubmitDialog({
                 />
               ))}
             </section>
-            <section className="submit-checklist" aria-label="この版の申告">
+            <section className="submit-checklist">
               <h3 className="submit-checklist__h">この版の申告</h3>
               {revisionDeclarationItems.map((it) => (
                 <Checkbox

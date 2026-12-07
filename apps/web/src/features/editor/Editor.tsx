@@ -871,7 +871,7 @@ export function Editor({
             onScroll={(e) => setListScrolled(e.currentTarget.scrollTop > 0)}
           >
             {carryCandidates && carryCandidates.length > 0 ? (
-              <div className="carry-box" aria-label="前版の未解決コメント">
+              <div className="carry-box">
                 <div className="label-large">前版の未解決コメント {carryCandidates.length}</div>
                 {carryCandidates.map((c) => (
                   <div key={c.id} className="carry">

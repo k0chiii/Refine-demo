@@ -92,7 +92,7 @@ try {
     const tab = page.locator(".drawer .pane-tabs m3e-tab", { hasText: "情報" }).first();
     if ((await tab.getAttribute("selected")) === null) await tab.click();
   }
-  await page.waitForSelector('[aria-label="この版のファイル"] m3e-list-item');
+  await page.waitForSelector(".revision-files m3e-list-item");
   const [download] = await Promise.all([
     page.waitForEvent("download", { timeout: 10_000 }),
     page.locator('m3e-icon-button[aria-label="big.psd をダウンロード"]').click(),
