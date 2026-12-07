@@ -29,6 +29,8 @@ export const LONG_TITLE = "100nc_デザインガイドライン";
 /** 小ジャンル「スライド」の提出（PDF + 共有 URL） */
 export const SLIDE_DECK = "企画説明会スライド";
 export const WEB_SITE = "公式サイト トップページ";
+export const POSTER = "EVE 企画ポスター";
+export const PROMO_VIDEO = "MF100 告知動画";
 /** 提出前の確認（§58）。提出は止めないが、ふだんの提出に合わせて印を付けておく */
 export const SELF_CHECKS = ["theme_font", "balance", "committee_output"] as const;
 
@@ -472,6 +474,24 @@ export class App {
   /** 下のツールバーの、文字の選択を「コメント」と「文字（コピーなど）」で切り替えるトグル（aria-pressed が文字か） */
   selectModeToggle() {
     return this.page.locator(".ws__toolbar m3e-icon-button.ws__select-mode");
+  }
+
+  /** 画像の紙面が描かれるまで待つ */
+  imageReady() {
+    return this.page.waitForFunction(
+      () => (document.querySelector<HTMLImageElement>(".viewer__page img")?.naturalWidth ?? 0) > 0,
+      null,
+      { timeout: 30_000 },
+    );
+  }
+
+  /** 動画の長さが分かるまで待つ */
+  videoReady() {
+    return this.page.waitForFunction(
+      () => (document.querySelector<HTMLVideoElement>(".vplayer video")?.readyState ?? 0) >= 1,
+      null,
+      { timeout: 30_000 },
+    );
   }
 
   /** 紙面に出す添付を選ぶ（下部ツールバーのクリップのボタンのメニュー。SNS の版は「投稿のプレビュー」も並ぶ） */
