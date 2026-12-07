@@ -250,6 +250,14 @@ export function ThreadPanel({
       aria-label={`コメント${index ? ` ${index}` : ""}のスレッド`}
       data-thread-panel={t.id}
       tabIndex={-1}
+      // Esc で一覧へ戻る。入力欄・メニュー・ダイアログの中の Esc はそちらに任せる（書きかけを消さない）
+      onKeyDown={(e) => {
+        if (e.key !== "Escape" || e.defaultPrevented || e.nativeEvent.isComposing) return;
+        const el = e.target as Element;
+        if (el.closest("textarea, input, [contenteditable='true'], m3e-menu, m3e-dialog")) return;
+        e.preventDefault();
+        onBack();
+      }}
     >
       <header className="thread-panel__bar">
         <M3eIconButton

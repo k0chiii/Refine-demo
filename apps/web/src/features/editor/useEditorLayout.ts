@@ -19,13 +19,11 @@ function readLayout(): Layout {
   return "panel";
 }
 
-/** スレッドを開いたときの引き出しの幅（一覧 330 + スレッド 410）と、これ未満しか取れなければ広げない幅（一覧に重ねて出す） */
-const THREAD_PANE_W = 740;
-const THREAD_PANE_MIN = 720;
-
 /**
  * 画面の配置: 広い画面の引き出し（コメント／版／情報）とその幅、狭い画面のボトムシート、コメントの並べ方、compact かどうか。
- * スレッドを開いたら引き出しを広げ、選んだコメントの一覧を見せるのもここ（どのスレッドかはスレッドの持ち主から受け取る）
+ * 選んだコメントの一覧を見せるのもここ（どのスレッドかはスレッドの持ち主から受け取る）。
+ * スレッドを開いても引き出しの幅は変えない（変えると紙面が幅に合わせ直されて縮む。利用者の指摘）。一覧とスレッドが並ぶのは、
+ * 利用者が引き出しをその幅まで広げたときだけ（CSS の container query。狭ければスレッドは一覧に重なる）
  */
 export function useEditorLayout({
   tab,
@@ -147,23 +145,6 @@ export function useEditorLayout({
       sheetRef.current = null;
     };
   }, []);
-
-  // 広い画面でスレッドを開いたら、引き出しを一覧とスレッドが並ぶ幅まで広げる（閉じたら元の幅へ）。入りきらない狭さでは広げず、
-  // スレッドは一覧に重ねて出る（CSS の container query）
-  const paneBeforeThread = useRef<{ w: number | null } | null>(null);
-  const wantWidePane = openThreadId !== null && drawer === "comments" && !mobile;
-  useEffect(() => {
-    if (wantWidePane) {
-      if (!paneBeforeThread.current) paneBeforeThread.current = { w: paneW };
-      const room = Math.max(240, bodyW - 24 - 360);
-      const want = Math.min(THREAD_PANE_W, room);
-      if (want >= THREAD_PANE_MIN && (paneW ?? defaultPane) < want) setPaneW(want);
-    } else if (paneBeforeThread.current) {
-      const before = paneBeforeThread.current.w;
-      paneBeforeThread.current = null;
-      setPaneW(drawer === null ? null : before);
-    }
-  }, [wantWidePane]);
 
   // コメントを選んだら（紙面のピン・範囲、URL の ?thread=、通知）、一覧が見える状態にしてからそのカードまでスクロールする。
   // 一覧の位置合わせは features/review/revealThread。ここでは「一覧を見せる」ところまで（狭い画面はシートを開き、広い画面は
