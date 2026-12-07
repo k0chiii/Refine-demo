@@ -7,6 +7,7 @@ import {
   reopenWork,
 } from "../usecases/approvals.ts";
 import { decideThread, postComment } from "../usecases/comments.ts";
+import { listMyNotifications } from "../usecases/notifications.ts";
 import { createInMemoryContext } from "../testing/inMemory.ts";
 import {
   HOUR,
@@ -314,5 +315,79 @@ describe("独立確認（D2。決定前に保存された自己校了の行だ�
     expect(await getConfirmationStatus(ctx, principals.manager, { workId: work.id })).toMatchObject(
       { required: false, canConfirm: false },
     );
+  });
+});
+
+describe("校了に添える一言（おつかれさま・校了しますをコメントにしない）", () => {
+  it("宣言（人数に届かない）にも校了にも一言が残る。前後の空白を除き、空なら残さない", async () => {
+    const ctx = createInMemoryContext();
+    const work = await seedWork(ctx, {
+      approverIds: [principals.approver.userId, principals.reviewer.userId],
+      approvalQuorum: 2,
+    });
+    const rev = await submitRevision(ctx, work.id);
+    const first = await finalizeWork(ctx, principals.approver, {
+      workId: work.id,
+      revisionId: rev.id,
+      note: "  内容を確認しました  ",
+    });
+    expect(first.finalized).toBe(false);
+    expect(first.event).toMatchObject({ action: "declared", note: "内容を確認しました" });
+    const second = await finalizeWork(ctx, principals.reviewer, {
+      workId: work.id,
+      revisionId: rev.id,
+      note: " ",
+    });
+    expect(second.finalized).toBe(true);
+    expect(second.event).not.toHaveProperty("note");
+  });
+
+  it("校了の通知の本文と端末の抜粋に一言が入る", async () => {
+    const ctx = createInMemoryContext();
+    const work = await seedWork(ctx);
+    const rev = await submitRevision(ctx, work.id);
+    const note = "おつかれさまでした。校了します";
+    await finalizeWork(ctx, principals.approver, { workId: work.id, revisionId: rev.id, note });
+    const n = (await listMyNotifications(ctx, principals.creator)).find(
+      (x) => x.kind === "work_finalized",
+    );
+    expect(n?.body).toContain(note);
+    expect(n?.preview).toBe(note);
+  });
+
+  it("一言は例外校了の理由にならない: 重大な未解決が残ると、一言だけでは校了できない", async () => {
+    const ctx = createInMemoryContext();
+    const work = await seedWork(ctx);
+    const rev = await submitRevision(ctx, work.id);
+    await grantWorkPermission(ctx, principals.sysadmin, {
+      workId: work.id,
+      userIds: [principals.reviewer.userId],
+      permission: "review",
+    });
+    await postComment(ctx, principals.reviewer, {
+      revisionId: rev.id,
+      body: "団体名が誤り",
+      kind: "correction",
+      severity: "critical",
+    });
+    await expect(
+      finalizeWork(ctx, principals.approver, {
+        workId: work.id,
+        revisionId: rev.id,
+        note: "訂正シールで対応するので校了します",
+      }),
+    ).rejects.toThrow(code("approval_blocking_threads_remain"));
+    expect(await ctx.approvals.listByWork(work.id)).toEqual([]);
+    const { event } = await finalizeWork(ctx, principals.approver, {
+      workId: work.id,
+      revisionId: rev.id,
+      exceptionReason: "訂正シールで対応",
+      note: "おつかれさまでした",
+    });
+    expect(event).toMatchObject({
+      action: "exception_finalized",
+      exceptionReason: "訂正シールで対応",
+      note: "おつかれさまでした",
+    });
   });
 });

@@ -8,6 +8,7 @@ import {
   isIndependentOf,
   latestStandardRevision,
   normalizeConfirmationNote,
+  normalizeShortNote,
   requiresIndependentConfirmation,
   requiresIndependentConfirmationFor,
   approvalSetupOf,
@@ -39,6 +40,8 @@ export interface FinalizeWorkInput {
    * 既存の校了条件（重大な指摘・専門確認・自己校了）はこれで緩めない。
    */
   autoProofreadNote?: string;
+  /** 宣言・校了に添える一言（任意）。記録と校了の通知に載せるだけで、例外校了の理由・自動校正の確認メモの代わりにならない */
+  note?: string;
 }
 
 export interface FinalizeOutcome {
@@ -90,6 +93,7 @@ export async function finalizeWork(
     const outcome = evaluateFinalization(req);
 
     const now = ctx.clock.now();
+    const note = normalizeShortNote(input.note);
     const declared = outcome.declaredApproverIds.length;
     if (!outcome.reached) {
       // 人数に届かない宣言: 宣言を記録するだけ（校了にはまだ進まない）
@@ -103,6 +107,7 @@ export async function finalizeWork(
       };
       if (outcome.usedException && input.exceptionReason !== undefined)
         event.exceptionReason = input.exceptionReason;
+      if (note !== undefined) event.note = note;
       await ctx.approvals.append(event);
       await ctx.audit.record({
         entityType: "work",
@@ -134,6 +139,7 @@ export async function finalizeWork(
       createdAt: now,
     };
     if (usedException && exceptionReason !== undefined) event.exceptionReason = exceptionReason;
+    if (note !== undefined) event.note = note;
     const openBot = threads.filter(
       (t) =>
         t.origin?.kind === "bot" && (t.resolution === "open" || t.resolution === "acknowledged"),
@@ -162,7 +168,8 @@ export async function finalizeWork(
       title: exception ? "制作物が例外校了しました" : "制作物が校了しました",
       body: `「${work.title}」${revisionLabel(outcome.revision)}を${who}が${exception ? "例外校了" : "校了"}しました${
         exception && event.exceptionReason ? `（理由: ${excerpt(event.exceptionReason, 80)}）` : ""
-      }`,
+      }${note !== undefined ? `: ${excerpt(note, 80)}` : ""}`,
+      ...(note !== undefined ? { preview: note } : {}),
       workId: work.id,
       revisionId: outcome.revision.id,
     });

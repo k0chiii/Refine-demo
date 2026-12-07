@@ -1,7 +1,7 @@
 import { DomainError } from "../shared/DomainError.ts";
 import type { Artifact } from "../revision/Artifact.ts";
 import type { WorkLifecycle } from "../work/Work.ts";
-import { type Anchor, anchorFitsArtifact } from "./Anchor.ts";
+import { type Anchor, anchorFitsArtifact, validateAnchor } from "./Anchor.ts";
 import type { CommentThread } from "./CommentThread.ts";
 import { assertThreadNotDeleted } from "./deletion.ts";
 
@@ -88,6 +88,70 @@ export function canConfirmCarriedAnchor(
 ): boolean {
   return (
     thread.anchorCarried === true &&
+    (who.isAuthor || who.canDecide) &&
+    lifecycle !== "finalized" &&
+    thread.deletedAt === undefined
+  );
+}
+
+/** 置き直し先の添付（コメントの版の添付か、種類が合うかを見る項目） */
+export type ReplaceArtifact = Pick<
+  Artifact,
+  "id" | "revisionId" | "type" | "role" | "fileName" | "externalUrl" | "size"
+>;
+
+/** 置き直してよいコメントか: 持ち越したもので、前版の位置の印があるか、位置を置けずに持ち越したもの */
+function awaitsPlacement(
+  thread: Pick<CommentThread, "carriedFromThreadId" | "anchorCarried" | "anchor">,
+): boolean {
+  return (
+    thread.carriedFromThreadId !== undefined &&
+    (thread.anchorCarried === true || thread.anchor === undefined)
+  );
+}
+
+/**
+ * 持ち越したコメントの位置を置き直す（「位置を変更」。前版の位置がずれた・置けなかったときに紙面で選び直す）。
+ * 人と状態は「位置を確認」と同じ。位置は次版でも同じ座標で指せる種類（PDF・画像・動画）で、コメントの版の添付に合うものだけ。
+ * 位置と添付を置き換え、前版の位置の印を外す。本文・返信・性質・採否は変えない
+ */
+export function replaceCarriedAnchor(
+  thread: CommentThread,
+  anchor: Anchor,
+  artifact: ReplaceArtifact | null,
+  who: CarriedAnchorConfirmer,
+  lifecycle: WorkLifecycle,
+): CommentThread {
+  if (!who.isAuthor && !who.canDecide) throw new DomainError("forbidden", { threadId: thread.id });
+  if (lifecycle === "finalized")
+    throw new DomainError("work_already_finalized", { threadId: thread.id });
+  assertThreadNotDeleted(thread);
+  if (!awaitsPlacement(thread)) throw new DomainError("forbidden", { threadId: thread.id });
+  if (!carriedAnchorTypes.has(anchor.type)) throw new DomainError("anchor_invalid", { anchor });
+  validateAnchor(anchor);
+  if (
+    !artifact ||
+    artifact.id !== anchor.artifactId ||
+    artifact.revisionId !== thread.revisionId ||
+    !anchorFitsArtifact(anchor, artifact)
+  )
+    throw new DomainError("anchor_artifact_mismatch", {
+      artifactId: anchor.artifactId,
+      revisionId: thread.revisionId,
+    });
+  const { anchorCarried: _, ...rest } = thread;
+  void _;
+  return { ...rest, anchor, artifactId: anchor.artifactId };
+}
+
+/** 閲覧者に「位置を変更」を出すか: 置き直してよいコメントで、置き直せる人で、校了前・削除前 */
+export function canReplaceCarriedAnchor(
+  thread: Pick<CommentThread, "carriedFromThreadId" | "anchorCarried" | "anchor" | "deletedAt">,
+  who: CarriedAnchorConfirmer,
+  lifecycle: WorkLifecycle,
+): boolean {
+  return (
+    awaitsPlacement(thread) &&
     (who.isAuthor || who.canDecide) &&
     lifecycle !== "finalized" &&
     thread.deletedAt === undefined
