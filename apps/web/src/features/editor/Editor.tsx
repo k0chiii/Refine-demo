@@ -40,12 +40,12 @@ import { useArtifactBlob } from "@/features/annotation/useArtifactBlob";
 import { mayPersist } from "@/lib/fileCachePolicy";
 import { defaultArtifactId } from "./defaultArtifact";
 import { cannotCompare, viewerKindOf, viewers, type Draft } from "./viewers";
+import { useDraft } from "./useDraft";
 import { authoringFor } from "@/features/writing/authoring";
 import { documentView } from "@/features/writing/documentView";
 import { CommentBody } from "@/features/review/CommentBody";
 import { StoredComposePopover } from "@/features/review/ComposePopover";
 import { preloadRichComment } from "@/features/review/RichCommentField";
-import { createComposeStore } from "@/features/review/composeStore";
 import {
   activeMentions,
   createMentionDirectory,
@@ -62,7 +62,6 @@ import { PaneTabs } from "@/ui/PaneTabs";
 import { ProposeDialog } from "@/features/notation/ProposeDialog";
 import { AutoProofreadStatus } from "@/features/proofread/AutoProofreadStatus";
 import { useAutoProofread } from "@/features/proofread/useAutoProofread";
-import { setMarkArmed, useMarkArmed } from "@/features/annotation/markArm";
 import { CompareButton } from "@/features/compare/CompareButton";
 import { CrossWorkPicker } from "@/features/compare/CrossWorkPicker";
 import { ImageSwipe } from "@/features/compare/ImageSwipe";
@@ -288,9 +287,6 @@ export function Editor({
   /** コメントを選んだ要求（選ぶたびに n が増える）。一覧をそのカードまでスクロールする（features/review/revealThread） */
   const [reveal, setReveal] = useState<{ id: string; n: number } | null>(null);
   const requestReveal = (id: string) => setReveal((r) => ({ id, n: (r?.n ?? 0) + 1 }));
-  /** 「コメントを追加」を押した直後（次のクリック・ドラッグ 1 回だけ印を付ける。置くか Esc で戻る） */
-  const armed = useMarkArmed();
-  useEffect(() => () => setMarkArmed(false), []);
   /** コメントの印（ピン・範囲・文字の強調・動画の印）を一時的に隠している（コメントそのものは消さない・一覧も隠さない） */
   const [marksHidden, setMarksHidden] = useState(() => marksHiddenFor === workId);
   useEffect(() => {
@@ -299,7 +295,11 @@ export function Editor({
       marksHiddenFor = null;
     };
   }, [marksHidden, workId]);
-  const [draft, setDraft] = useState<Draft | null>(null);
+  const { draft, dispatchDraft, setDraft, resetCompose, composeStore } = useDraft({
+    artifactId,
+    canComment: data?.can.comment ?? false,
+    setMarksHidden,
+  });
   /** SNS のプレビューでコメントの位置へ移して強調する合図（カード・印を押すたびに増える） */
   const [postReveal, setPostReveal] = useState(0);
   /** 動画の再生位置を移す（コメントのカードを押したとき）。key が変わるたびに移す */
@@ -317,8 +317,6 @@ export function Editor({
     artifactId: string;
     revisionId: string;
   } | null>(null);
-  // 投稿欄の書きかけ（本文・メンション）。Editor の state に置かず、投稿欄だけが購読する（1 文字ごとに全体を描き直さない）
-  const [composeStore] = useState(createComposeStore);
   // メンションの検索先（候補は「@」に続けて打った文字でサーバーに探させる。名簿は購読しない。§60）
   const mentionDirectory = useMemo(() => createMentionDirectory(workId), [workId]);
   const [requestId, setRequestId] = useState(newRequestId);
@@ -344,8 +342,6 @@ export function Editor({
   useEffect(() => {
     setScale(1);
     pdfLimits.current = null;
-    // SNS のプレビューで選んだ位置は、他の添付に切り替えたら破棄する（その添付の紙面には投稿欄が出ないため）
-    setDraft((d) => (d?.anchor ? null : d));
   }, [artifactId]);
 
   // 回転ボタンは利用者判断で外した（2026-10-14）。原稿は正位置で校正する。ビューアの回転機能自体は残す
@@ -423,7 +419,7 @@ export function Editor({
     setArtifactId(null);
     setPage(1);
     setCompareWith(revisionId ? (search.compare ?? null) : null);
-    setDraft(null);
+    dispatchDraft({ type: "revisionChanged" });
     setActiveThreadId(revisionId ? (search.thread ?? null) : null);
     setOpenThreadId(revisionId ? (search.thread ?? null) : null);
     if (revisionId && search.thread) {
@@ -468,18 +464,6 @@ export function Editor({
       sheetRef.current = null;
     };
   }, []);
-  // 紙面で範囲を選んだだけ（まだ書いていない）なら Esc で選択をやめる。書きかけのコメントは消さない（§35 I-07）。
-  // メニュー・ダイアログを閉じる Esc（defaultPrevented）と IME の変換中は何もしない
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || e.isComposing || e.defaultPrevented) return;
-      if (composeStore.get().body.trim()) return;
-      setDraft(null);
-      composeStore.reset();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [composeStore]);
 
   const artifact = data?.artifacts.find((a) => a.id === artifactId) ?? null;
   // 文章は倍率をそのまま表示（PDF・画像はビューアが実寸比を返す）
@@ -552,10 +536,6 @@ export function Editor({
   const [mappingOpen, setMappingOpen] = useState(false);
   const [swipe, setSwipe] = useState(false);
 
-  const resetCompose = () => {
-    setDraft(null);
-    composeStore.reset();
-  };
   const doPost = useAction(async (fileIds: string[] = []) => {
     if (!data || !draft || !revisionId) return;
     const { body, mentions } = composeStore.get();
@@ -563,19 +543,26 @@ export function Editor({
     if (draft.anchor && !draft.free) anchor = draft.anchor;
     else if (artifact && !draft.free)
       anchor = viewers[viewerKindOf(artifact)].anchor?.(artifact.id, draft, text);
-    // 投稿者は分類しない。内部では「修正提案・重要」で保存し、未解決が残れば理由なしの校了を拒否する（安全側）
-    await post({
-      revisionId: revisionId as Id<"revisions">,
-      body,
-      bodyFormat: "markdown",
-      kind: "correction",
-      severity: "major",
-      requestId,
-      ...(anchor ? { anchor } : {}),
-      mentions: activeMentions(body, mentions, mentionDirectory),
-      ...(fileIds.length ? { fileIds } : {}),
-    });
-    resetCompose();
+    dispatchDraft({ type: "sendStarted" });
+    try {
+      // 投稿者は分類しない。内部では「修正提案・重要」で保存し、未解決が残れば理由なしの校了を拒否する（安全側）
+      await post({
+        revisionId: revisionId as Id<"revisions">,
+        body,
+        bodyFormat: "markdown",
+        kind: "correction",
+        severity: "major",
+        requestId,
+        ...(anchor ? { anchor } : {}),
+        mentions: activeMentions(body, mentions, mentionDirectory),
+        ...(fileIds.length ? { fileIds } : {}),
+      });
+    } catch (e) {
+      dispatchDraft({ type: "sendFailed" });
+      throw e;
+    }
+    dispatchDraft({ type: "sent" });
+    composeStore.reset();
     setRequestId(newRequestId());
   });
   const doDecide = useAction(async (threadId: string, action: string, reason: string) => {
@@ -731,25 +718,7 @@ export function Editor({
   const canComment = can?.comment ?? false;
   // 比較中も表示中の版（右＝新しい版）には範囲・ピン・位置なしでコメントできる。左の版は見るだけ
   // 紙面のクリック・タップはいつもふつうの操作で、なぞる（範囲）・長押し（ピン）だけがコメントになる（features/annotation/AnchorOverlay）。
-  // 書き込みのモードはない。「コメントを追加」は、次の 1 回だけクリックでも印を付ける（armed）
-  // コメントを書き始めたら（位置つきの下書きができたら）印を付ける状態は戻し、隠していた印も出す
-  useEffect(() => {
-    if (draft && !draft.free) {
-      setMarkArmed(false);
-      setMarksHidden(false);
-    }
-  }, [draft]);
-  useEffect(() => {
-    if (!canComment) setMarkArmed(false);
-  }, [canComment]);
-  useEffect(() => {
-    if (!armed) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setMarkArmed(false);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [armed]);
+  // 書き込みのモードはない。「コメントを追加」は、次の 1 回だけクリックでも印を付ける（armed。useDraft）
   // 隠していても、コメントを選んだ（一覧のカード・URL・通知）ら印を出す（その印へ移れるように）
   useEffect(() => {
     if (activeThreadId) setMarksHidden(false);
@@ -1184,7 +1153,7 @@ export function Editor({
                 variant="tonal"
                 className="comments__free"
                 onClick={() => {
-                  setDraft({ free: true });
+                  dispatchDraft({ type: "placed", draft: { free: true } });
                   setActiveThreadId(null);
                 }}
               >
