@@ -182,8 +182,12 @@ export interface Notification {
 
 export interface NotificationRepository {
   insert(notification: Omit<Notification, "id">): Promise<Notification>;
-  /** 既読を含む新しい順 */
-  listForUser(userId: UserId, limit: number): Promise<Notification[]>;
+  /** 既読を含む新しい順（unreadOnly なら未読だけ。未読の索引で読む） */
+  listForUser(
+    userId: UserId,
+    limit: number,
+    opts?: { unreadOnly?: boolean },
+  ): Promise<Notification[]>;
   /** 未読（readAt なし）で createdAt <= createdAtOrBefore のものを古い順に最大 limit 件（未読の索引で読む） */
   listUnreadForUser(
     userId: UserId,

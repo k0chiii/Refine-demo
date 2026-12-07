@@ -6,6 +6,7 @@ import {
   type NotificationEvent,
   notificationRecipients,
   notificationSubject,
+  notificationSubjectKey,
   type NotificationSubjectRef,
   type Principal,
   recipientPrincipal,
@@ -254,6 +255,69 @@ async function relinkFeedbackNotification(ctx: AppContext, n: Notification): Pro
   const { workId, revisionId, threadId, ...rest } = n;
   void [workId, revisionId, threadId];
   return rest;
+}
+
+/** 通知の一覧の 1 項目: 主題（notificationSubject）ごとに 1 つ。中身は主題のいちばん新しい通知 */
+export interface NotificationItem extends Notification {
+  /** 頼んだ窓の中の、この主題の通知の数 */
+  count: number;
+  /** 窓の中のこの主題に、未読が 1 件でもあるか */
+  unread: boolean;
+}
+
+export interface NotificationFeed {
+  items: NotificationItem[];
+  /** 窓より古い通知があるか */
+  hasMore: boolean;
+}
+
+/**
+ * 通知の一覧を主題ごとにまとめて返す。新しい順に limit 件の窓を読み、窓の中だけでまとめる（unreadOnly なら未読だけの窓）。
+ * 見られるかの判定と伏せ方（presentNotifications）は 1 件ずつ先に行い、伏せた通知は主題でまとめない（中身も ID も混ぜない）
+ */
+export async function listNotificationFeed(
+  ctx: AppContext,
+  principal: Principal,
+  opts: { limit: number; unreadOnly?: boolean },
+): Promise<NotificationFeed> {
+  const rows = await ctx.notifications.listForUser(principal.userId, opts.limit + 1, {
+    unreadOnly: opts.unreadOnly === true,
+  });
+  const window = rows.slice(0, opts.limit);
+  const shown = await presentNotifications(ctx, principal, window);
+  const groups = new Map<string, NotificationItem>();
+  window.forEach((raw, i) => {
+    const n = shown[i]!;
+    const hidden = raw.workId !== undefined && n.workId === undefined;
+    const key = notificationSubjectKey(
+      hidden ? { level: "notification", id: raw.id } : notificationSubject(raw),
+    );
+    const group = groups.get(key);
+    if (!group) groups.set(key, { ...n, count: 1, unread: n.readAt === undefined });
+    else {
+      group.count++;
+      if (n.readAt === undefined) group.unread = true;
+    }
+  });
+  return { items: [...groups.values()], hasMore: rows.length > opts.limit };
+}
+
+/**
+ * 未読に戻す。一覧の項目の ID（＝その主題のいちばん新しい通知）を渡す。
+ * 既読の印を外すだけなので、通知は増えず、端末にも送らない（送るのは通知を作ったときだけ）
+ */
+export async function markNotificationUnread(
+  ctx: AppContext,
+  principal: Principal,
+  id: string,
+): Promise<void> {
+  const n = await ctx.notifications.findById(id);
+  if (!n || n.recipientId !== principal.userId)
+    throw new DomainError("forbidden", { notificationId: id });
+  if (n.readAt === undefined) return;
+  const { readAt, ...unread } = n;
+  void readAt;
+  await ctx.notifications.update(unread);
 }
 
 export async function listMyNotifications(

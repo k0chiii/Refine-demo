@@ -381,10 +381,12 @@ export function createInMemoryContext(now = Date.UTC(2026, 10, 1)): InMemoryCont
     },
     notifications: {
       insert: async (n) => state.notifications.insert(n),
-      listForUser: async (userId, limit) =>
+      // 同じ時刻なら後に作った方が先（Convex の索引の並びと同じ）
+      listForUser: async (userId, limit, opts) =>
         state.notifications
           .all()
-          .filter((n) => n.recipientId === userId)
+          .filter((n) => n.recipientId === userId && (!opts?.unreadOnly || n.readAt === undefined))
+          .reverse()
           .sort((a, b) => b.createdAt - a.createdAt)
           .slice(0, limit),
       listUnreadForUser: async (userId, { createdAtOrBefore, limit }) =>

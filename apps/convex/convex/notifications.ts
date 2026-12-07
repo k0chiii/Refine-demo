@@ -1,7 +1,9 @@
 import {
   listMyNotifications,
+  listNotificationFeed,
   markAllNotificationsRead,
   markNotificationRead,
+  markNotificationUnread,
   markSubjectRead,
   markUnreadNotificationsRead,
 } from "@mf100/application";
@@ -28,6 +30,23 @@ export const list = query({
   },
 });
 
+/**
+ * ベルの一覧: 主題（スレッド → 版 → 制作物）ごとに 1 項目（件数と、未読が残っているか）。新しい順に limit 件の窓でまとめる。
+ * 見られない制作物の通知は 1 件ずつ伏せた項目にする（listNotificationFeed）。窓より古い通知があれば hasMore
+ */
+export const feed = query({
+  args: { limit: v.optional(v.number()), unreadOnly: v.optional(v.boolean()) },
+  handler: async (ctx, { limit, unreadOnly }) => {
+    const { principal } = await requireUser(ctx);
+    return runUseCase(() =>
+      listNotificationFeed(createReadContext(ctx.db), principal, {
+        limit: Math.max(1, Math.min(limit ?? 20, 1000)),
+        unreadOnly: unreadOnly === true,
+      }),
+    );
+  },
+});
+
 export const unreadCount = query({
   args: {},
   handler: async (ctx) => {
@@ -46,6 +65,18 @@ export const markRead = mutation({
     );
     if (r.hasMore) await continueSubject(ctx, principal.userId, r.subject, r.asOf);
     return null;
+  },
+});
+
+/** 未読に戻す（一覧の項目＝その主題のいちばん新しい通知）。通知は作らず、端末にも送らない */
+export const markUnread = mutation({
+  args: { notificationId: v.id("notifications") },
+  handler: async (ctx, { notificationId }) => {
+    const { principal } = await requireUser(ctx);
+    return runUseCase(async () => {
+      await markNotificationUnread(createAppContext(ctx), principal, notificationId);
+      return null;
+    });
   },
 });
 

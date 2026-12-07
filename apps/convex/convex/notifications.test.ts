@@ -221,3 +221,60 @@ describe("Convex 統合: スレッドを読むと、そのスレッドの通知�
     expect(await unreadByThread(t, cast.creator.id)).toEqual([b]);
   });
 });
+
+describe("Convex 統合: ベルの一覧は主題ごと", () => {
+  it("1 つのスレッドへの返信 3 件は 1 項目（件数 3）。窓より古い通知があれば hasMore", async () => {
+    vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
+    const t = createHarness();
+    const cast = await createCast(t);
+    const workId = await setupWork(t, cast);
+    const { revisionId } = await submitFiles(cast, workId, pdf);
+    await cast.admin.as.mutation(api.acl.grant, {
+      workId,
+      principalType: "user",
+      principalId: cast.reviewer.id,
+      permission: "review",
+    });
+    const threadId = (await cast.reviewer.as.mutation(api.comments.post, {
+      revisionId: revisionId as Id<"revisions">,
+      body: "指摘",
+      kind: "correction",
+      severity: "info",
+    })) as Id<"commentThreads">;
+    for (let i = 0; i < 3; i++) {
+      vi.setSystemTime(NOW + (i + 1) * 1000);
+      await cast.creator.as.mutation(api.comments.reply, { threadId, body: `返信 ${i}` });
+    }
+    const feed = await cast.reviewer.as.query(api.notifications.feed, { limit: 20 });
+    expect(feed.hasMore).toBe(false);
+    expect(feed.items).toHaveLength(1);
+    expect(feed.items[0]).toMatchObject({ threadId, count: 3, unread: true });
+    const window = await cast.reviewer.as.query(api.notifications.feed, { limit: 2 });
+    expect(window).toMatchObject({ hasMore: true, items: [{ threadId, count: 2 }] });
+
+    // 開くと主題ごと既読、未読に戻すといちばん新しい 1 件だけ未読
+    await cast.reviewer.as.mutation(api.notifications.markRead, {
+      notificationId: feed.items[0]!.id as Id<"notifications">,
+    });
+    expect(await cast.reviewer.as.query(api.notifications.unreadCount, {})).toBe(0);
+    expect(
+      await cast.reviewer.as.query(api.notifications.feed, { limit: 20, unreadOnly: true }),
+    ).toEqual({ items: [], hasMore: false });
+    await cast.reviewer.as.mutation(api.notifications.markUnread, {
+      notificationId: feed.items[0]!.id as Id<"notifications">,
+    });
+    expect(await cast.reviewer.as.query(api.notifications.unreadCount, {})).toBe(1);
+    const unreadOnly = await cast.reviewer.as.query(api.notifications.feed, {
+      limit: 20,
+      unreadOnly: true,
+    });
+    expect(unreadOnly.items).toEqual([
+      expect.objectContaining({ id: feed.items[0]!.id, count: 1, unread: true }),
+    ]);
+    await expect(
+      cast.creator.as.mutation(api.notifications.markUnread, {
+        notificationId: feed.items[0]!.id as Id<"notifications">,
+      }),
+    ).rejects.toThrow();
+  });
+});

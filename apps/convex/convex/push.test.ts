@@ -105,6 +105,33 @@ describe("Convex 統合: 端末への通知（Web Push）", () => {
     expect(fetch).toHaveBeenCalledTimes(2);
   });
 
+  it("未読に戻しても通知は増えず、端末への送信も予約しない", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout"] });
+    await vapidEnv();
+    const t = createHarness();
+    const cast = await createCast(t);
+    await cast.reviewer.as.mutation(api.push.subscribe, await device(1));
+    const workId = await setupWork(t, cast);
+    const { revisionId } = await submitFiles(cast, workId, pdf);
+    await cast.manager.as.mutation(api.reviews.assign, {
+      revisionId,
+      reviewerIds: [cast.reviewer.id],
+      reviewType: "general",
+    });
+    const [scheduled] = await scheduledDeliveries(t);
+    const notificationId = (scheduled!.args[0] as { notificationId: string }).notificationId;
+    await cast.reviewer.as.mutation(api.notifications.markRead, {
+      notificationId: notificationId as never,
+    });
+    const rows = (await cast.reviewer.as.query(api.notifications.list, {})).length;
+    await cast.reviewer.as.mutation(api.notifications.markUnread, {
+      notificationId: notificationId as never,
+    });
+    expect(await scheduledDeliveries(t)).toHaveLength(1);
+    expect(await cast.reviewer.as.query(api.notifications.list, {})).toHaveLength(rows);
+    expect(await cast.reviewer.as.query(api.notifications.unreadCount, {})).toBe(1);
+  });
+
   it("止めた分類の通知は端末に送らない（アプリ内の通知は残る）", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout"] });
     await vapidEnv();

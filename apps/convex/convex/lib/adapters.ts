@@ -560,12 +560,20 @@ export function createAppContext(
         }
         return { ...n, id } as Notification;
       },
-      async listForUser(userId, limit) {
-        const docs = await db
-          .query("notifications")
-          .withIndex("by_recipient", (q) => q.eq("recipientId", userId))
-          .order("desc")
-          .take(limit);
+      async listForUser(userId, limit, opts) {
+        const docs = opts?.unreadOnly
+          ? await db
+              .query("notifications")
+              .withIndex("by_recipient_read_created", (q) =>
+                q.eq("recipientId", userId).eq("readAt", undefined),
+              )
+              .order("desc")
+              .take(limit)
+          : await db
+              .query("notifications")
+              .withIndex("by_recipient", (q) => q.eq("recipientId", userId))
+              .order("desc")
+              .take(limit);
         return docs.map((d) => fromDoc(d) as Notification);
       },
       async listUnreadForUser(userId, { createdAtOrBefore, limit }) {
