@@ -312,6 +312,47 @@ export class App {
     return this.page.locator(".comments .thread");
   }
 
+  /** 開いているスレッドのパネルから返信する */
+  async reply(body: string) {
+    const page = this.page;
+    const field = page.locator(".thread-panel__composer .rt__content");
+    await field.fill(body);
+    await page.locator(".thread-panel__composer .rt__send").click();
+    await expect(field).toHaveText("");
+    await this.settle();
+  }
+
+  /**
+   * アプリバーのベルから通知の一覧を開く（広い画面は Menu、compact は Bottom sheet）。
+   * 返す部品: 項目（主題ごと。件数は data-count）、未読の項目、未読に戻す、未読のみ、閉じる
+   */
+  async openNotifications() {
+    const page = this.page;
+    const compact = (page.viewportSize()?.width ?? 1440) < 600;
+    await page.locator('.bell m3e-icon-button[aria-label^="通知"]').click();
+    const scope = page.locator(compact ? "m3e-bottom-sheet.notif-sheet[open]" : "#notif-menu");
+    if (compact) await scope.waitFor();
+    else await page.waitForSelector("#notif-menu .notif-menu__header:visible");
+    await this.settle();
+    return {
+      items: scope.locator(".notif"),
+      unread: scope.locator(".notif--unread"),
+      /** 件数が n の項目 */
+      withCount: (n: number) => scope.locator(`.notif[data-count="${n}"]`),
+      /** 件数が n の項目の「未読に戻す」（既読の項目だけにある） */
+      undoWithCount: (n: number) =>
+        scope.locator(`.notif-row:has(> .notif[data-count="${n}"]) .notif__undo`),
+      unreadOnly: scope.locator(
+        compact ? "m3e-filter-chip" : "m3e-menu-item-checkbox.notif__filter",
+      ),
+      close: async () => {
+        await page.keyboard.press("Escape");
+        await (compact ? scope.waitFor({ state: "detached" }) : this.settle());
+        await this.settle();
+      },
+    };
+  }
+
   /** 一覧のカードの下の行を押してスレッドのパネルを開く */
   async openPanel(card: Locator) {
     await card.locator(".thread__footer").click();

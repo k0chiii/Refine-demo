@@ -16,7 +16,7 @@ test.describe("通知の続き", { tag: "@core" }, () => {
     const bell = page.locator('.bell m3e-icon-button[aria-label^="通知"]');
     const items = page.locator("#notif-menu .notif");
     const unreadItems = page.locator("#notif-menu .notif--unread");
-    const markAll = page.locator("#notif-menu m3e-menu-item:not(.notif)");
+    const markAll = page.locator("#notif-menu m3e-menu-item:not(.notif, .notif__undo)");
     const more = page.locator("#notif-menu .notif__more m3e-button");
 
     // 新しい 20 件を開いて既読にする（いちばん古い 1 件だけ未読で残る）

@@ -165,12 +165,14 @@ export function ThreadPanel({
     opened.current = { threadId: t.id, readAt: data.readAt };
   const readAtOnOpen = opened.current?.threadId === t.id ? opened.current.readAt : null;
   const markRead = useMutation(api.comments.markRead);
+  // 採否・担当の通知はスレッドの未読にならない。未読の通知があれば開いたときに既読にする（スレッドの通知も既読になる）
+  const unreadNotes = (useQuery(api.notifications.unreadCount, {}) ?? 0) > 0;
   // 開いたとき・開いている間に新しい返信が来たとき（unread になったとき）に既読にする。読み済みなら呼ばない
   const loaded = data !== undefined;
   useEffect(() => {
-    if (!loaded || !t.unread) return;
+    if (!loaded || (!t.unread && !unreadNotes)) return;
     void markRead({ threadId: t.id as Id<"commentThreads"> }).catch(() => undefined);
-  }, [loaded, t.id, t.unread, replyCount]);
+  }, [loaded, t.id, t.unread, replyCount, unreadNotes]);
 
   const timeline = useMemo(() => {
     if (!data) return [];

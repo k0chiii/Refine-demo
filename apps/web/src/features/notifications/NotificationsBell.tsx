@@ -12,10 +12,11 @@ import { useAction } from "@/lib/useAction";
 import { useStableQuery } from "@/lib/useStableQuery";
 import { M3eBottomSheet } from "@m3e/react/bottom-sheet";
 import { M3eButton } from "@m3e/react/button";
+import { M3eFilterChip } from "@m3e/react/chips";
 import { M3eIcon } from "@m3e/react/icon";
 import { M3eIconButton } from "@m3e/react/icon-button";
 import { M3eActionList, M3eListAction } from "@m3e/react/list";
-import { M3eMenu, M3eMenuItem, M3eMenuTrigger } from "@m3e/react/menu";
+import { M3eMenu, M3eMenuItem, M3eMenuItemCheckbox, M3eMenuTrigger } from "@m3e/react/menu";
 
 const icon: Record<string, string> = {
   revision_submitted: "upload_file",
@@ -41,7 +42,7 @@ function useUnread() {
   return useQuery(api.notifications.unreadCount, {}) ?? 0;
 }
 
-/** 一覧に一度に足す数と、続きを読める深さ（サーバーの notifications.list の上限と同じ） */
+/** 一覧に一度に足す数と、続きを読める深さ（サーバーの notifications.feed の上限と同じ） */
 const PAGE = 20;
 const MAX = 1000;
 
@@ -49,15 +50,19 @@ const MAX = 1000;
 function useNotifications() {
   const navigate = useNavigate();
   const [limit, setLimit] = useState(PAGE);
-  // 続きを読むあいだも、届くまで今の一覧を出しておく
-  const list = useStableQuery(api.notifications.list, { limit });
+  const [unreadOnly, setUnreadOnly] = useState(false);
+  // 続きを読むあいだも、届くまで今の一覧を出しておく。一覧は主題（スレッド → 版 → 制作物）ごとの 1 項目
+  const feed = useStableQuery(api.notifications.feed, { limit, unreadOnly });
+  const list = feed?.items;
   const markRead = useMutation(api.notifications.markRead);
+  const markUnread = useMutation(api.notifications.markUnread);
   const markAllRead = useMutation(api.notifications.markAllRead);
   const doMarkAll = useAction(async () => {
     await markAllRead({});
   });
   const openOne = useAction(async (n: NonNullable<typeof list>[number]) => {
-    if (n.readAt === undefined) await markRead({ notificationId: n.id as Id<"notifications"> });
+    // 中身の通知が既読でも、同じ主題に未読があればまとめて既読にする
+    if (n.unread) await markRead({ notificationId: n.id as Id<"notifications"> });
     // 旧 FB の通知は、サーバーが移し先のコメント（版とスレッド）に付け替えて返す。移していないものは行き先を持たない
     if (n.revisionId)
       void navigate({
@@ -71,9 +76,15 @@ function useNotifications() {
   });
   // 「すべて既読」は、出している分ではなくサーバーの未読数で出す（古い未読が残っていても消えないように）
   const unread = useUnread();
-  // 頼んだ数だけ返ってきたなら、まだ古い通知がある
-  const more = list && list.length >= limit && limit < MAX ? () => setLimit((l) => l + PAGE) : null;
-  return { list, unread, doMarkAll, openOne, more };
+  const undoRead = useAction(async (n: NonNullable<typeof list>[number]) => {
+    await markUnread({ notificationId: n.id as Id<"notifications"> });
+  });
+  const more = feed?.hasMore && limit < MAX ? () => setLimit((l) => l + PAGE) : null;
+  const toggleUnreadOnly = () => {
+    setUnreadOnly((v) => !v);
+    setLimit(PAGE);
+  };
+  return { list, unread, doMarkAll, openOne, undoRead, more, unreadOnly, toggleUnreadOnly };
 }
 
 /**
@@ -121,17 +132,34 @@ function Bell({ menuId, onOpen }: { menuId?: string; onOpen?: () => void }) {
   );
 }
 
+/** 主題にまとめた通知の数（1 件なら出さない） */
+function Count({ n }: { n: number }) {
+  return n > 1 ? <span className="notif__count">・{n} 件</span> : null;
+}
+
 /**
  * medium 以上の通知パネル（F-11 最小通知 / D8）。M3 の Scaffold では「浮遊する一時的なペイン」。幅は推奨値 360。
  * 押した通知は既読にして、対象（その版のエディタ）へ飛ぶ。
  */
 function Menu({ id }: { id: string }) {
-  const { list, unread, doMarkAll, openOne, more } = useNotifications();
+  const { list, unread, doMarkAll, openOne, undoRead, more, unreadOnly, toggleUnreadOnly } =
+    useNotifications();
   return (
     <M3eMenu id={id} positionX="before" className="notif-menu">
       <div className="notif-menu__header">
         <span className="label-large">通知</span>
       </div>
+      {/* 絞り込み・未読に戻すではメニューを閉じない（既定は押すと閉じる） */}
+      <M3eMenuItemCheckbox
+        className="notif__filter"
+        checked={unreadOnly}
+        onClickCapture={(e) => {
+          e.preventDefault();
+          toggleUnreadOnly();
+        }}
+      >
+        未読のみ
+      </M3eMenuItemCheckbox>
       {unread > 0 ? (
         <M3eMenuItem disabled={doMarkAll.pending} onClick={() => void doMarkAll.run()}>
           <M3eIcon slot="icon" name="done_all" />
@@ -142,21 +170,39 @@ function Menu({ id }: { id: string }) {
         <p className="muted small notif-menu__empty">通知はありません</p>
       ) : (
         list.map((n) => (
-          <M3eMenuItem
-            key={n.id}
-            className={`notif ${n.readAt === undefined ? "notif--unread" : ""}`}
-            onClick={() => void openOne.run(n)}
-          >
-            <M3eIcon slot="icon" name={icon[n.kind] ?? "notifications"} />
-            <span className="notif__body">
-              <span className="notif__title">
-                {n.readAt === undefined ? <span className="sr-only">未読 </span> : null}
-                {n.title}
+          <div key={n.id} className="notif-row">
+            <M3eMenuItem
+              className={`notif ${n.unread ? "notif--unread" : ""}`}
+              data-count={n.count}
+              onClick={() => void openOne.run(n)}
+            >
+              <M3eIcon slot="icon" name={icon[n.kind] ?? "notifications"} />
+              <span className="notif__body">
+                <span className="notif__title">
+                  {n.unread ? <span className="sr-only">未読 </span> : null}
+                  {n.title}
+                </span>
+                <span className="notif__sub">{n.body}</span>
+                <span className="notif__time">
+                  {formatJstShort(n.createdAt)}
+                  <Count n={n.count} />
+                </span>
               </span>
-              <span className="notif__sub">{n.body}</span>
-              <span className="notif__time">{formatJstShort(n.createdAt)}</span>
-            </span>
-          </M3eMenuItem>
+            </M3eMenuItem>
+            {n.unread ? null : (
+              <M3eMenuItem
+                className="notif__undo"
+                aria-label="未読に戻す"
+                disabled={undoRead.pending}
+                onClickCapture={(e) => {
+                  e.preventDefault();
+                  void undoRead.run(n);
+                }}
+              >
+                <M3eIcon slot="icon" name="mail" />
+              </M3eMenuItem>
+            )}
+          </div>
         ))
       )}
       {more ? (
@@ -175,7 +221,8 @@ function Menu({ id }: { id: string }) {
  * 下部バーの「通知」から開き、外側を押す・下へ払う・通知を押すと閉じる。
  */
 function Sheet({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { list, unread, doMarkAll, openOne, more } = useNotifications();
+  const { list, unread, doMarkAll, openOne, undoRead, more, unreadOnly, toggleUnreadOnly } =
+    useNotifications();
   const ref = useRef<HTMLElement>(null);
   useEffect(() => {
     const el = ref.current as
@@ -202,6 +249,10 @@ function Sheet({ open, onClose }: { open: boolean; onClose: () => void }) {
     >
       <div slot="header" className="notif-sheet__header">
         <span className="title-small">通知</span>
+        {/* 切り替えのボタン（aria-pressed）として読ませる */}
+        <M3eFilterChip role="button" selected={unreadOnly} onClick={toggleUnreadOnly}>
+          未読のみ
+        </M3eFilterChip>
         <span className="spacer" />
         {unread > 0 ? (
           <M3eButton
@@ -218,24 +269,41 @@ function Sheet({ open, onClose }: { open: boolean; onClose: () => void }) {
       ) : (
         <M3eActionList className="list notif-list" aria-label="通知">
           {list.map((n) => (
-            <M3eListAction
-              key={n.id}
-              className={`list__item notif ${n.readAt === undefined ? "notif--unread" : ""}`}
-              onClick={() => {
-                onClose();
-                void openOne.run(n);
-              }}
-            >
-              <M3eIcon slot="leading" name={icon[n.kind] ?? "notifications"} />
-              <span className="list__headline notif__title">
-                {n.readAt === undefined ? <span className="sr-only">未読 </span> : null}
-                {n.title}
-              </span>
-              <span slot="supporting-text">
-                {n.body}
-                <span className="notif__time">　{formatJstShort(n.createdAt)}</span>
-              </span>
-            </M3eListAction>
+            // 行を一覧の項目にし、開く操作と「未読に戻す」をその中に並べる（一覧の直下にボタンを置かない）
+            <div key={n.id} role="listitem" className="notif-row">
+              <M3eListAction
+                role="none"
+                className={`list__item notif ${n.unread ? "notif--unread" : ""}`}
+                data-count={n.count}
+                onClick={() => {
+                  onClose();
+                  void openOne.run(n);
+                }}
+              >
+                <M3eIcon slot="leading" name={icon[n.kind] ?? "notifications"} />
+                <span className="list__headline notif__title">
+                  {n.unread ? <span className="sr-only">未読 </span> : null}
+                  {n.title}
+                </span>
+                <span slot="supporting-text">
+                  {n.body}
+                  <span className="notif__time">
+                    　{formatJstShort(n.createdAt)}
+                    <Count n={n.count} />
+                  </span>
+                </span>
+              </M3eListAction>
+              {n.unread ? null : (
+                <M3eIconButton
+                  className="notif__undo"
+                  aria-label="未読に戻す"
+                  disabled={undoRead.pending}
+                  onClick={() => void undoRead.run(n)}
+                >
+                  <M3eIcon name="mail" />
+                </M3eIconButton>
+              )}
+            </div>
           ))}
         </M3eActionList>
       )}

@@ -2279,6 +2279,27 @@ m3e-dialog {
   min-height: 56px;
   padding-block: 4px;
 }
+/* 通知の行: 開く項目と、既読の項目だけ「未読に戻す」 */
+.notif-row {
+  display: flex;
+  align-items: stretch;
+}
+.notif-row > .notif {
+  flex: 1;
+  min-width: 0;
+}
+#notif-menu .notif__undo {
+  flex: none;
+  --m3e-menu-item-container-height: auto;
+}
+.notif-sheet .notif__undo {
+  flex: none;
+  align-self: center;
+  margin-inline-end: 8px;
+}
+.notif__count {
+  white-space: nowrap;
+}
 .notif-menu__header {
   display: flex;
   align-items: center;
