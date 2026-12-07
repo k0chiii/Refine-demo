@@ -1041,7 +1041,7 @@ async function main() {
   }
 
   // 78 スレッドのパネル（利用者決定 2026-10-20「Slackみたいに別タブで開く感じ？横に開く感じ？」）: 一覧のカードの「返信」の行を押すと、
-  // 一覧の隣にスレッドが開く（引き出しが広がり、一覧は見えたまま）。元のコメントの下に返信の流れ、一番下に返信欄。
+  // スレッドが開く（引き出しの幅は変えない。既定の幅では一覧に重なり、利用者が広げたときだけ一覧と並ぶ）。元のコメントの下に返信の流れ、一番下に返信欄。
   // 同じ人が続けて書いた返信はまとめる。79 別の人には未読の点が付き、開くと消え、「ここから未読」の線が引かれる
   {
     const n0 = await page.locator(".comments .thread").count();
@@ -1066,22 +1066,23 @@ async function main() {
       (await page.locator(".thread-panel").count()) === 0,
       "カードを押しただけでパネルが開く",
     );
+    const drawerWidth = () =>
+      page.evaluate(() => document.querySelector(".drawer").getBoundingClientRect().width);
+    const w0 = await drawerWidth();
     const panel = await openPanel(card);
-    // 広い画面では一覧と並ぶ（一覧のカードは見えたまま・パネルは一覧の右）
+    // 開いても引き出しの幅は変えない（変えると紙面が縮む）。既定の幅ではスレッドは一覧に重なる
     const sides = await page.evaluate(() => {
-      const list = document.querySelector(".comments__list").getBoundingClientRect();
-      const panel = document.querySelector(".thread-panel").getBoundingClientRect();
+      const panel = document.querySelector(".thread-panel");
       const composer = document.querySelector(".thread-panel__composer").getBoundingClientRect();
       return {
-        listRight: list.right,
-        panelLeft: panel.left,
-        listVisible: getComputedStyle(document.querySelector(".comments__main")).visibility,
-        composerInside: composer.bottom <= innerHeight && composer.top >= panel.top,
+        overList: getComputedStyle(panel).position === "absolute",
+        composerInside:
+          composer.bottom <= innerHeight && composer.top >= panel.getBoundingClientRect().top,
       };
     });
     expectTrue(
-      sides.panelLeft >= sides.listRight - 1 && sides.listVisible === "visible",
-      "広い画面でスレッドが一覧の隣に開かない",
+      (await drawerWidth()) === w0 && sides.overList,
+      "広い画面でスレッドを開くと引き出しの幅が変わる・スレッドが一覧に重ならない",
     );
     expectTrue(sides.composerInside, "返信欄が見えていない");
     for (const text of ["一件目の返信です。", "続けて書いた返信です。"]) {
@@ -1315,7 +1316,8 @@ async function lateScenes() {
     "正式名称は「五月祭常任委員会」で正しいことを規約で確認済み",
   );
   await decisionPanel.locator("m3e-button", { hasText: "不採用にする" }).click();
-  await page.waitForSelector(".comments .thread--closed");
+  // スレッドは一覧に重なって開いたまま（下の一覧のカードは見えない）
+  await page.waitForSelector(".comments .thread--closed", { state: "attached" });
   await shot("09-decision");
 
   // 17 第 2 版を提出（引き出し「版」）し、前版の未解決コメントを持ち越す（制作者）

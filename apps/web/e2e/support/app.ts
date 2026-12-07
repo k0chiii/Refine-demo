@@ -470,11 +470,101 @@ export class App {
     return this.page.locator(".thread-panel");
   }
 
-  /** スレッドのパネルを閉じる（一覧だけに戻る） */
+  /** スレッドのパネルを閉じる（一覧だけに戻る）。一覧に重なっているときは「戻る」、一覧の隣に並んでいるときは「閉じる」 */
   async closePanel() {
-    await this.page.locator(".thread-panel__close").click();
+    await this.page.locator(".thread-panel__back:visible, .thread-panel__close:visible").click();
     await this.page.waitForSelector(".thread-panel", { state: "detached" });
     await this.settle();
+  }
+
+  /** コメントの一覧（スレッドのパネルが一覧に重なると隠れる） */
+  threadList() {
+    return this.page.locator(".comments__main");
+  }
+
+  /** フォーカスのある一覧のカードのスレッドの ID（カードの外なら null） */
+  focusedThreadCard() {
+    return this.page.evaluate(
+      () =>
+        document.activeElement?.closest(".comments .thread")?.getAttribute("data-thread-id") ??
+        null,
+    );
+  }
+
+  /** 引き出しの幅を、紙面との間のハンドルをドラッグして変える */
+  async resizeDrawer(width: number) {
+    const page = this.page;
+    const handle = await page.locator(".ws__handle").boundingBox();
+    const from = (await this.editorGeometry()).drawerWidth;
+    if (!handle || from === null) throw new Error("引き出しが開いていない");
+    const x = handle.x + handle.width / 2;
+    const y = handle.y + handle.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x - (width - from), y, { steps: 8 });
+    await page.mouse.up();
+    await expect.poll(async () => (await this.editorGeometry()).drawerWidth).toBe(width);
+  }
+
+  /** 引き出しを閉じる（紙面との間のハンドルを押す） */
+  async closeDrawer() {
+    await this.page.locator(".ws__handle").click();
+    await this.page.waitForSelector(".drawer", { state: "detached" });
+    await this.settle();
+  }
+
+  /** 紙面（PDF の 1 ページ目・画像・動画）の表示の大きさ */
+  paperSize() {
+    return this.page.evaluate(() => {
+      const r = document
+        .querySelector(".viewer__page canvas, .viewer__page img, .vplayer video")
+        ?.getBoundingClientRect();
+      return { width: r?.width ?? 0, height: r?.height ?? 0 };
+    });
+  }
+
+  /**
+   * コメントの入力位置を選ぶ（ツールバーの「コメントの表示」のメニュー。狭い画面で倍率のメニューがあればそちら）。
+   * page = 紙面上、pane = サイドパネル
+   */
+  async composeAt(where: "page" | "pane") {
+    const more = this.page.locator('.ws__toolbar m3e-icon-button[aria-label="コメントの表示"]');
+    await ((await more.count()) ? more : this.page.locator(".ws__toolbar .ws__zoom")).click();
+    await this.settle();
+    await this.page
+      .locator('m3e-menu-item-group[aria-label="コメントの入力位置"] m3e-menu-item-radio:visible')
+      .nth(where === "page" ? 0 : 1)
+      .click();
+    await this.settle();
+  }
+
+  /** 投稿欄（書きかけは 1 つだけのはず） */
+  composers() {
+    return this.page.locator(".compose-pop");
+  }
+
+  /** 投稿欄のある場所。pane = コメントの一覧の上、page = それ以外（紙面のそば・画面下・シートの下） */
+  composerPlace() {
+    return this.page.evaluate(() => {
+      const el = document.querySelector(".compose-pop");
+      return el ? (el.closest(".comments") ? "pane" : "page") : null;
+    });
+  }
+
+  /** 紙面の上の印の位置（紙面の幅・高さに対する割合）。書いている位置は ".anchor-draft"、付いたコメントの範囲は ".anchor-rect" */
+  markBox(selector: ".anchor-draft" | ".anchor-rect") {
+    return this.page.evaluate((sel) => {
+      const svg = document.querySelector(".viewer__overlay")?.getBoundingClientRect();
+      const r = document.querySelector(`.viewer__overlay ${sel}`)?.getBoundingClientRect();
+      if (!svg || !r) return null;
+      const n = (v: number) => Math.round(v * 100) / 100;
+      return {
+        x: n((r.x - svg.x) / svg.width),
+        y: n((r.y - svg.y) / svg.height),
+        w: n(r.width / svg.width),
+        h: n(r.height / svg.height),
+      };
+    }, selector);
   }
 
   /** パネルで開いているスレッドの ID（開いていなければ null） */

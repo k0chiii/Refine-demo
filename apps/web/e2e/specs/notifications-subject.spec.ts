@@ -25,6 +25,8 @@ test.describe("通知の主題", { tag: "@core" }, () => {
       await app.drawer("コメント");
       await app.openPanel(thread());
       for (let i = 1; i <= n; i++) await app.reply(`${i} 回目の返信。`);
+      // スレッドは一覧に重なるので、次のスレッドのカードを押す前に一覧へ戻る（同じ版へ移ってもパネルは開いたまま）
+      await app.closePanel();
     }
 
     await app.signInAs("mock-nogiku-reviewer");
