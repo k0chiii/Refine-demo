@@ -1,30 +1,17 @@
-import { api } from "@mf100/convex/api";
-import type { Id } from "@mf100/convex/dataModel";
 import {
-  compareTargetLabel,
-  comparisonScope,
   formatFigmaPlace,
   formatWebPlace,
   isBeforeDeadline,
-  isFigmaUrl,
-  isReviewableArtifact,
-  type MediaType,
   formatVideoSpan,
-  pickCompareArtifact,
   toViewportRect,
   type Anchor,
   type Viewport,
-  type WebAnchorState,
-  POST_MANIFEST_NAME,
 } from "@mf100/domain";
 import { useNavigate } from "@tanstack/react-router";
-import { useMutation, useQuery } from "convex/react";
 import {
   lazy,
   Suspense,
-  useCallback,
   useEffect,
-  useMemo,
   useRef,
   useState,
   type CSSProperties,
@@ -33,24 +20,18 @@ import {
 import { AlignedGutter, type GutterItem } from "@/features/annotation/AlignedGutter";
 import type { OverlayThread } from "@/features/annotation/AnchorOverlay";
 import { anchorPage } from "@/features/annotation/anchorPage";
-import { preloadViewers, ViewerLoading } from "@/features/annotation/lazyViewers";
+import { ViewerLoading } from "@/features/annotation/lazyViewers";
 import { setSelectionMode, useSelectionMode } from "@/features/annotation/selectionMode";
-import { useArtifactBlob } from "@/features/annotation/useArtifactBlob";
-import { mayPersist } from "@/lib/fileCachePolicy";
-import { defaultArtifactId } from "./defaultArtifact";
 import { useDraft } from "./useDraft";
+import { useEditorData } from "./useEditorData";
+import { useEditorLayout, layouts } from "./useEditorLayout";
 import { useEditorView } from "./useEditorView";
+import { useThreadActions } from "./useThreadActions";
 import { cannotCompare, viewerOf, type Draft } from "./viewers";
 import { authoringFor } from "@/features/writing/authoring";
-import { documentView } from "@/features/writing/documentView";
 import { CommentBody } from "@/features/review/CommentBody";
 import { StoredComposePopover, type ComposePlacement } from "@/features/review/ComposePopover";
-import { preloadRichComment } from "@/features/review/RichCommentField";
-import {
-  activeMentions,
-  createMentionDirectory,
-  MentionProvider,
-} from "@/features/review/mentions";
+import { MentionProvider } from "@/features/review/mentions";
 import { CreatorNoteCard, hasCreatorNote } from "@/features/review/CreatorNoteCard";
 import { ThreadCard, isClosed, type Thread } from "@/features/review/ThreadCard";
 import { ThreadPanel, type ThreadNav } from "@/features/review/ThreadPanel";
@@ -60,7 +41,6 @@ import { PaneHandle } from "@/features/editor/PaneHandle";
 import { Loading } from "@/ui/Loading";
 import { PaneTabs } from "@/ui/PaneTabs";
 import { AutoProofreadStatus } from "@/features/proofread/AutoProofreadStatus";
-import { useAutoProofread } from "@/features/proofread/useAutoProofread";
 import { CompareButton } from "@/features/compare/CompareButton";
 import { useCompareSession } from "@/features/compare/useCompareSession";
 import { formatDeadline, remaining } from "@/lib/format";
@@ -73,11 +53,7 @@ import {
   resolutionLabel,
   reviewStateLabel,
 } from "@/lib/labels";
-import { newRequestId, useAction } from "@/lib/useAction";
-import { useMedia, useWindowClass } from "@/lib/useMedia";
 import { ActionSheet } from "@/ui/ActionSheet";
-import { prepareBottomSheet } from "@/ui/bottomSheet";
-import { useRevealThread } from "@/features/review/revealThread";
 import type { Drawer, EditorSearch } from "./search";
 import { AppBarSlot } from "@/ui/AppBarSlot";
 import { M3eBottomSheet } from "@m3e/react/bottom-sheet";
@@ -118,21 +94,6 @@ const PageMappingDialog = lazy(() =>
 );
 
 export type { Drawer, EditorSearch } from "./search";
-
-type Layout = "panel" | "aligned" | "pins";
-const LAYOUT_KEY = "mf100.workspace.layout";
-const layouts: Array<{ id: Layout; icon: string; label: string }> = [
-  { id: "panel", icon: "view_sidebar", label: "横に一覧" },
-  { id: "aligned", icon: "view_agenda", label: "ピンの高さに並べる" },
-  { id: "pins", icon: "location_on", label: "ピンだけ" },
-];
-function readLayout(): Layout {
-  try {
-    const v = localStorage.getItem(LAYOUT_KEY);
-    if (v === "panel" || v === "aligned" || v === "pins") return v;
-  } catch {}
-  return "panel";
-}
 
 const COMPOSE_W = 300;
 /** 紙面の描き終わりの通知が届かなくても、ファイルが届いてからこの時間で読み込み中の表示を終える */
@@ -203,120 +164,30 @@ export function Editor({
   search: EditorSearch;
 }) {
   const navigate = useNavigate();
-  const workData = useQuery(api.works.get, { workId });
-  const me = useQuery(api.me.me, {});
-  const revisions = useMemo(
-    () => (workData?.revisions ?? []).filter((r) => r.reviewState !== "void"),
-    [workData],
-  );
-  const target = useMemo(() => {
-    if (!workData) return null;
-    if (version === null)
-      return (
-        revisions.find((r) => r.id === workData.acceptingRevisionId) ??
-        [...revisions].sort((a, b) => b.submittedAt - a.submittedAt)[0] ??
-        null
-      );
-    if (version === 0)
-      return (
-        revisions.filter((r) => r.kind === "rough").sort((a, b) => b.sequence - a.sequence)[0] ??
-        null
-      );
-    return revisions.find((r) => r.kind === "standard" && r.sequence === version) ?? null;
-  }, [workData, revisions, version]);
-  const revisionId = target?.id ?? null;
-  // 媒体が分かったら、その紙面のビューア（PDF.js など）を版・ファイルの取得と並行して読み込み始める
-  // 一覧・ホームで押した行から分かる媒体（workHint）で、works.get が届く前から読み込み始める
-  const mediaType = workData?.work.mediaType ?? workHint(workId)?.mediaType;
-  useEffect(() => {
-    if (mediaType) preloadViewers(mediaType as MediaType);
-  }, [mediaType]);
-  // 書式つきの入力欄（TipTap）は、画面が落ち着いてから読み込んでおく（最初の読み込みは増やさない。初めて開くときの待ちを短くする）
-  useEffect(() => {
-    // データ節約の設定のときは先読みしない（初めて開くときに読み込む）
-    if ((navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return;
-    const idle = window.requestIdleCallback;
-    if (idle) {
-      const h = idle(() => preloadRichComment(), { timeout: 4000 });
-      return () => window.cancelIdleCallback(h);
-    }
-    const h = window.setTimeout(preloadRichComment, 2000);
-    return () => window.clearTimeout(h);
-  }, []);
-  const dataRaw = useQuery(api.revisions.get, revisionId ? { revisionId } : "skip");
-  // 版を切り替えた直後に前の版の結果が残ることがあるので、表示中の版のものだけを使う
-  const data = dataRaw && revisionId && dataRaw.revision.id === revisionId ? dataRaw : undefined;
-
-  const markViewed = useMutation(api.revisions.markViewed);
-  const post = useMutation(api.comments.post);
-  const decide = useMutation(api.comments.decide);
-  const reply = useMutation(api.comments.reply);
-  const complete = useMutation(api.reviews.complete);
-  const assignThread = useMutation(api.comments.assign);
-  const editThread = useMutation(api.comments.edit);
-  const removeThread = useMutation(api.comments.remove);
-  const removeReply = useMutation(api.comments.removeReply);
-  const carryForward = useMutation(api.comments.carryForward);
-
-  // M3 の compact/medium（839 以下）: 補助ペインは置けないので、引き出しはツールバーから開くボトムシート（普段は閉じて紙面を全面に）
-  const mobile = useMedia("(max-width: 839px)");
-  /** 指で操作する端末（長押しで範囲選択。AnchorOverlay） */
-  const touch = useMedia("(pointer: coarse)");
-  // compact（<600）: 添付の切り替えはボトムシート、ツールバーの文字（ページ・倍率の −／＋）を省く
-  const compact = useWindowClass() === "compact";
-  const [layoutPref, setLayoutPref] = useState<Layout>(readLayout);
-  const layout: Layout = mobile ? "panel" : layoutPref;
-  const [drawer, setDrawer] = useState<Drawer | null>(
-    search.tab ?? (readLayout() === "panel" ? "comments" : null),
-  );
-  const [showResolved, setShowResolved] = useState(false);
-  /** コメントの一覧がスクロールされているか（上の見出しの行の下に区切り線を出す） */
-  const [listScrolled, setListScrolled] = useState(false);
-  /** コメントの絞り込み: 人のコメントだけ / 自動校正だけ */
-  const [who, setWho] = useState<"all" | "human" | "bot">("all");
-  /** 利用者が選んだ添付（選んでいなければ既定の添付。下の artifactId） */
-  const [pickedArtifactId, setArtifactId] = useState<string | null>(null);
-  // 紙面に出す添付。選んでいなければ、提出の順番によらず PDF → 画像 → 文章 → 動画（動画の制作物は動画を先に。.ai などの原本は
-  // 情報 › この版のファイル から落とす）。state に写さず描画のなかで決める（写すと、版が届いてから 1 回余計に描かれ、
-  // 「添付がありません」が一瞬出ていた。§65）
-  const artifactId: string | null = data
-    ? pickedArtifactId && data.artifacts.some((a) => a.id === pickedArtifactId)
-      ? pickedArtifactId
-      : defaultArtifactId(data.artifacts, data.work.mediaType)
-    : null;
-  const [artifactSheet, setArtifactSheet] = useState(false);
-  // 固定ペイン（引き出し）の幅。supporting pane は temporary resizing: 閉じたら既定（expanded 360 / large 412）に戻す
-  const [paneW, setPaneW] = useState<number | null>(null);
-  const [lastDrawer, setLastDrawer] = useState<Drawer>("comments");
-  const defaultPane = useMedia("(min-width: 1200px)") ? 412 : 360;
-  const [bodyEl, setBodyEl] = useState<HTMLDivElement | null>(null); // 本体は読み込み後に現れるので callback ref
-  const [bodyW, setBodyW] = useState(0);
-  useEffect(() => {
-    if (!bodyEl) return;
-    const ro = new ResizeObserver(() => setBodyW(bodyEl.clientWidth));
-    ro.observe(bodyEl);
-    return () => ro.disconnect();
-  }, [bodyEl]);
-  const [activeThreadId, setActiveThreadId] = useState<string | null>(null);
-  // スレッドを開いたら、そのスレッドの通知はまとめて既読にする（同じ人からの続けてのコメントの通知が残らない。利用者指示 2026-11-05）
-  const markThreadRead = useMutation(api.notifications.markThreadRead);
-  useEffect(() => {
-    if (!activeThreadId) return;
-    void markThreadRead({ threadId: activeThreadId }).catch(() => undefined);
-  }, [activeThreadId]);
-  /** スレッドのパネルで開いているコメント（一覧のカードは選ぶだけ。開くとスレッドが一覧・シートを差し替える） */
-  const [openThreadId, setOpenThreadId] = useState<string | null>(null);
-  /** 一覧のカードの「反映しない」「次の版で対応」から開いたスレッドと、開いておく理由の欄 */
-  const [openThreadMode, setOpenThreadMode] = useState<{
-    id: string;
-    mode: "rejected" | "deferred";
-  } | null>(null);
-  /** コメントを選んだ要求（選ぶたびに n が増える）。一覧をそのカードまでスクロールする（features/review/revealThread） */
-  const [reveal, setReveal] = useState<{ id: string; n: number } | null>(null);
-  const requestReveal = (id: string) => setReveal((r) => ({ id, n: (r?.n ?? 0) + 1 }));
-  /** 指で文字を選んだとき、コメントにするか端末の選択（コピーなど）に任せるか（§106） */
-  const textSelect = useSelectionMode() === "text";
-  const artifact = data?.artifacts.find((a) => a.id === artifactId) ?? null;
+  const {
+    workData,
+    me,
+    target,
+    revisionId,
+    data,
+    artifactId,
+    setArtifactId,
+    artifact,
+    blob,
+    text,
+    carryCandidates,
+    switchable,
+    choiceOf,
+    compareWith,
+    setCompareWith,
+    other,
+    crossWork,
+    otherLabel,
+    otherArtifact,
+    otherBlob,
+    cmp,
+    auto,
+  } = useEditorData({ workId, version });
   const {
     marksHidden,
     setMarksHidden,
@@ -344,88 +215,105 @@ export function Editor({
     artifactId,
     setMarksHidden,
   });
-  /** ライブ表示での再アンカーの結果（カードに「位置が外れました」を出す） */
-  const [webStates, setWebStates] = useState<ReadonlyMap<string, WebAnchorState>>(new Map());
+  const {
+    showResolved,
+    setShowResolved,
+    who,
+    setWho,
+    activeThreadId,
+    setActiveThreadId,
+    openThreadId,
+    setOpenThreadId,
+    openThreadMode,
+    setOpenThreadMode,
+    reveal,
+    requestReveal,
+    webStates,
+    setWebStates,
+    mentionDirectory,
+    doPost,
+    doComplete,
+    doCarry,
+    allThreads,
+    threads,
+    busy,
+    openFreeComment,
+    jumpTo,
+    threadActions,
+  } = useThreadActions({
+    workId,
+    data,
+    revisionId,
+    artifact,
+    artifactId,
+    setArtifactId,
+    text,
+    draft,
+    dispatchDraft,
+    setDraft,
+    composeStore,
+    view: { setMarksHidden, setPostReveal, setPage, setVideoSeek, setWebFocus },
+  });
+  const {
+    mobile,
+    touch,
+    compact,
+    layout,
+    setLayout,
+    drawer,
+    setDrawer,
+    openDrawer,
+    desktopDrawer,
+    sheetTab,
+    paneW,
+    setPaneW,
+    lastDrawer,
+    defaultPane,
+    setBodyEl,
+    bodyW,
+    sheetOpen,
+    attachSheet,
+    toggleSheet,
+    showSheet,
+    sheetComposeHost,
+    setSheetComposeHost,
+  } = useEditorLayout({
+    tab: search.tab,
+    openThreadId,
+    setOpenThreadId,
+    reveal,
+    allThreads,
+    who,
+    setWho,
+  });
+
+  /** 指で文字を選んだとき、コメントにするか端末の選択（コピーなど）に任せるか（§106） */
+  const textSelect = useSelectionMode() === "text";
+  /** コメントの一覧がスクロールされているか（上の見出しの行の下に区切り線を出す） */
+  const [listScrolled, setListScrolled] = useState(false);
+  const [artifactSheet, setArtifactSheet] = useState(false);
   const [proposeFrom, setProposeFrom] = useState<{
     quote: string;
     surrounding: string;
     artifactId: string;
     revisionId: string;
   } | null>(null);
-  // メンションの検索先（候補は「@」に続けて打った文字でサーバーに探させる。名簿は購読しない。§60）
-  const mentionDirectory = useMemo(() => createMentionDirectory(workId), [workId]);
-  const [requestId, setRequestId] = useState(newRequestId);
-
-  const [compareWith, setCompareWith] = useState<string | null>(null);
   /** 「別の制作物と比べる」の相手を選ぶダイアログ */
   const [pickerOpen, setPickerOpen] = useState(false);
   const [pickerMounted, setPickerMounted] = useState(false);
   const [submitOpen, setSubmitOpen] = useState(false);
   const [submitMounted, setSubmitMounted] = useState(false);
   const [now, setNow] = useState(Date.now());
-  const sheetRef = useRef<HTMLElement | null>(null);
-  // 狭い画面の引き出し（ボトムシート）が開いているか。ツールバーのボタンの選択状態に使う
-  const [sheetOpen, setSheetOpen] = useState(false);
-  // シートの下の、投稿欄を埋め込む場所（シートが開いているあいだの新規コメント）
-  const [sheetComposeHost, setSheetComposeHost] = useState<HTMLDivElement | null>(null);
-
-  const setLayout = (l: Layout) => {
-    setLayoutPref(l);
-    try {
-      localStorage.setItem(LAYOUT_KEY, l);
-    } catch {}
-    if (l === "panel") setDrawer("comments");
-    else if (drawer === "comments") setDrawer(null);
-  };
-  useEffect(() => {
-    if (drawer === null) setPaneW(null);
-    else setLastDrawer(drawer);
-  }, [drawer]);
-  /** 狭い画面: 引き出しのシートを開く（同じものが開いていれば閉じる） */
-  const toggleSheet = (d: Drawer) => {
-    const el = sheetRef.current as
-      | (HTMLElement & { show?: (detent?: number) => void; hide?: () => void })
-      | null;
-    if (!el) return;
-    if (sheetOpen && drawer === d) {
-      el.hide?.();
-      setSheetOpen(false);
-      return;
-    }
-    setDrawer(d);
-    if (!sheetOpen) el.show?.(0);
-    setSheetOpen(true);
-  };
-  /** 狭い画面: 引き出しのシートを指定の高さ（0: 半分・1: いっぱい）で開く（開いていれば高さだけ変える） */
-  const showSheet = (d: Drawer, detent: number) => {
-    const el = sheetRef.current as (HTMLElement & { show?: (detent?: number) => void }) | null;
-    if (!el) return;
-    setDrawer(d);
-    el.show?.(detent);
-    setSheetOpen(true);
-  };
-  const openDrawer = (d: Drawer) => {
-    if (drawer === d) setDrawer(null);
-    else {
-      setDrawer(d);
-      if (d === "comments" && layout !== "panel") setLayout("panel");
-    }
-  };
-
-  useEffect(() => {
-    if (search.tab) setDrawer(search.tab);
-  }, [search.tab]);
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 30_000);
     return () => clearInterval(t);
   }, []);
-  // 校正者が版を開いたら「確認済み」にする。割当が未確認（pending）のときだけ呼ぶ
-  // （割当のない人や確認済みの人が版を開くたびに、何も変わらない mutation を打たない）
-  const needsViewMark = data?.myAssignment?.state === "pending";
-  useEffect(() => {
-    if (revisionId && needsViewMark)
-      void markViewed({ revisionId: revisionId as Id<"revisions"> }).catch(() => undefined);
-  }, [revisionId, needsViewMark]);
+  /** 最初の 1 枚を描き終えた添付（PDF・画像・動画のビューアが知らせる。下の paperDone） */
+  const [paintedFor, setPaintedFor] = useState<string | null>(null);
+  const [mappingOpen, setMappingOpen] = useState(false);
+  const [swipe, setSwipe] = useState(false);
+
+  // 版が替わったら、版ごとの選択（添付・ページ・比較・書きかけの位置・スレッド）をやり直す。URL の ?thread= ?compare= はここで読む
   useEffect(() => {
     setArtifactId(null);
     setPage(1);
@@ -448,224 +336,6 @@ export function Editor({
       });
     // search.compare は版が変わった時だけ読む
   }, [revisionId]);
-  useEffect(() => {
-    if (!data) return;
-    // 添付の種類が確定したら、媒体の見込みが外れていてもその種類のビューアを読み込み始める（ファイルの取得と並行）
-    for (const a of data.artifacts) if (isReviewableArtifact(a)) preloadViewers(a.type);
-  }, [data]);
-  // ボトムシート（狭い画面）: 普段は閉じて紙面を画面いっぱいに使い、ツールバーの「コメント・版・情報」で開く
-  // （利用者指示 2026-10-15。以前は下にタブだけの覗き見を常に出していた）。半分 → 全部、下に払うと閉じる。
-  // 止まる高さとハンドルは属性でしか渡せないので、シートが DOM に入った時点で ref で設定する
-  // （以前は effect で detents だけ設定していた。シートが後から現れると設定されず、ハンドルも出ず上下に動かせなかった）
-  const attachSheet = useCallback((el: HTMLElement | null) => {
-    sheetRef.current = el;
-    if (!el) return;
-    prepareBottomSheet(el);
-    const onOpened = () => setSheetOpen(true);
-    // シートを閉じたら、開いていたスレッドも閉じる（開き直すと一覧から。書きかけの返信は残る）
-    const onClosed = () => {
-      setSheetOpen(false);
-      setOpenThreadId(null);
-    };
-    el.addEventListener("opened", onOpened);
-    el.addEventListener("closed", onClosed);
-    return () => {
-      el.removeEventListener("opened", onOpened);
-      el.removeEventListener("closed", onClosed);
-      sheetRef.current = null;
-    };
-  }, []);
-
-  const persistFiles = mayPersist();
-  const blob = useArtifactBlob(artifact && artifact.role !== "external" ? artifact.id : null, {
-    persist: persistFiles,
-  });
-  // 文章添付は版スナップショットとして UTF-8 テキストに復号して保持する（F-12）
-  // 文章エディタから提出した HTML は書式付きで表示し、範囲指摘のオフセットは本文の平文で数える
-  const [text, setText] = useState<{ artifactId: string; body: string; html?: string } | null>(
-    null,
-  );
-  useEffect(() => {
-    if (!artifact || artifact.type !== "document" || !blob.blob) return;
-    let cancelled = false;
-    void blob.blob
-      .text()
-      .then((t) => documentView(artifact, t))
-      .then((view) => {
-        if (!cancelled) setText({ artifactId: artifact.id, ...view });
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [artifact?.id, artifact?.type, blob.blob]);
-  const carryCandidates = useQuery(
-    api.comments.carryCandidates,
-    data?.can.carryForward && revisionId ? { revisionId: revisionId as Id<"revisions"> } : "skip",
-  );
-  // 「添付を切り替え」には紙面に出せる添付（と外部リンク）だけを並べる。.ai などは 情報 › この版のファイル から落とす
-  // SNS 投稿の版は、投稿のプレビュー（台帳）を先頭に置く。画像・本文を 1 つずつ開いたあとも、プレビューへ戻れるように
-  const switchable = [
-    ...(data?.artifacts ?? []).filter((a) => a.fileName === POST_MANIFEST_NAME),
-    ...(data?.artifacts ?? []).filter((a) => isReviewableArtifact(a) || a.role === "external"),
-  ];
-  /** 添付の切り替えの項目（アイコンと名前）。投稿のプレビューはファイル名でなく、端末のアイコンで見分ける */
-  const choiceOf = (a: (typeof switchable)[number]) =>
-    a.fileName === POST_MANIFEST_NAME
-      ? { icon: "smartphone", label: "投稿のプレビュー" }
-      : {
-          icon: "draft",
-          label: `${a.role === "external" ? (a.externalUrl && isFigmaUrl(a.externalUrl) ? "Figma: " : "外部: ") : ""}${a.fileName}`,
-        };
-  // 版比較: 同じ制作物の他の版、または別の制作物の版（利用者指示 2026-10-17）。閲覧権限は revisions.get が確かめる
-  const otherRaw = useQuery(api.revisions.get, compareWith ? { revisionId: compareWith } : "skip");
-  // 相手を替えた直後に前の相手の結果が残ることがあるので、いま比べている版のものだけを使う
-  const other =
-    otherRaw && compareWith && otherRaw.revision.id === compareWith ? otherRaw : undefined;
-  const scope = other ? comparisonScope(other.work.id, workId) : "same_work";
-  const crossWork = scope === "cross_work";
-  /** 左（比べる相手）の見出し。別の制作物なら「題名・版」 */
-  const otherLabel = other
-    ? compareTargetLabel(
-        { workId: other.work.id, workTitle: other.work.title, revisionLabel: other.revision.label },
-        workId,
-      )
-    : null;
-  const otherArtifact = other ? pickCompareArtifact(other.artifacts, artifact, scope) : null;
-  const otherBlob = useArtifactBlob(compareWith && otherArtifact ? otherArtifact.id : null, {
-    persist: mayPersist(),
-  });
-  // 高度な版比較: ページの自動対応・スクロール同期・文章差分（features/compare）
-  const cmp = useCompareSession({
-    active: compareWith !== null,
-    left: otherArtifact,
-    right: artifact,
-    leftBlob: otherBlob.blob ?? null,
-    rightText: artifact && text?.artifactId === artifact.id ? text.body : null,
-  });
-  /** 最初の 1 枚を描き終えた添付（PDF・画像・動画のビューアが知らせる。下の paperDone） */
-  const [paintedFor, setPaintedFor] = useState<string | null>(null);
-  const [mappingOpen, setMappingOpen] = useState(false);
-  const [swipe, setSwipe] = useState(false);
-
-  const doPost = useAction(async (fileIds: string[] = []) => {
-    if (!data || !draft || !revisionId) return;
-    const { body, mentions } = composeStore.get();
-    let anchor: Anchor | undefined;
-    if (draft.anchor && !draft.free) anchor = draft.anchor;
-    else if (artifact && !draft.free)
-      anchor = viewerOf(artifact)?.anchor?.(artifact.id, draft, text);
-    // 投稿者は分類しない。内部では「修正提案・重要」で保存し、未解決が残れば理由なしの校了を拒否する（安全側）
-    await post({
-      revisionId: revisionId as Id<"revisions">,
-      body,
-      bodyFormat: "markdown",
-      kind: "correction",
-      severity: "major",
-      requestId,
-      ...(anchor ? { anchor } : {}),
-      mentions: activeMentions(body, mentions, mentionDirectory),
-      ...(fileIds.length ? { fileIds } : {}),
-    });
-    dispatchDraft({ type: "sent" });
-    composeStore.reset();
-    setRequestId(newRequestId());
-  });
-  const doDecide = useAction(async (threadId: string, action: string, reason: string) => {
-    await decide({
-      threadId: threadId as Id<"commentThreads">,
-      action: action as "accepted",
-      ...(reason.trim() ? { reason: reason.trim() } : {}),
-    });
-  });
-  const doReply = useAction(
-    async (threadId: string, b: string, ids: string[], fileIds: string[] = []) => {
-      await reply({
-        threadId: threadId as Id<"commentThreads">,
-        body: b,
-        bodyFormat: "markdown",
-        mentions: activeMentions(b, ids, mentionDirectory),
-        ...(fileIds.length ? { fileIds } : {}),
-      });
-      return true;
-    },
-  );
-  const doAssignThread = useAction(async (threadId: string, ids: string[]) => {
-    await assignThread({ threadId: threadId as Id<"commentThreads">, assigneeId: ids[0] ?? null });
-  });
-  const doEditThread = useAction(async (threadId: string, b: string) => {
-    await editThread({
-      threadId: threadId as Id<"commentThreads">,
-      body: b,
-      bodyFormat: "markdown",
-    });
-  });
-  const editReply = useMutation(api.comments.editReply);
-  const doEditReply = useAction(async (threadId: string, replyEventId: string, b: string) => {
-    await editReply({
-      threadId: threadId as Id<"commentThreads">,
-      replyEventId,
-      body: b,
-      bodyFormat: "markdown",
-    });
-  });
-  const doDeleteThread = useAction(async (threadId: string) => {
-    await removeThread({ threadId: threadId as Id<"commentThreads"> });
-    setActiveThreadId((cur) => (cur === threadId ? null : cur));
-    setOpenThreadId((cur) => (cur === threadId ? null : cur));
-  });
-  const doDeleteReply = useAction(async (threadId: string, replyEventId: string) => {
-    await removeReply({ threadId: threadId as Id<"commentThreads">, replyEventId });
-  });
-  const doComplete = useAction(async () => {
-    if (revisionId) await complete({ revisionId: revisionId as Id<"revisions"> });
-  });
-  const doCarry = useAction(async (threadId: string) => {
-    if (!revisionId) return;
-    await carryForward({
-      threadId: threadId as Id<"commentThreads">,
-      targetRevisionId: revisionId as Id<"revisions">,
-    });
-  });
-
-  const allThreads = useMemo(
-    () => (data ? data.threads.map((t, i) => ({ ...t, index: i + 1 })) : []),
-    [data],
-  );
-  const threads = useMemo(
-    () =>
-      allThreads.filter(
-        (t) =>
-          (showResolved || !isClosed(t) || t.id === activeThreadId) &&
-          (who === "all" || (who === "bot") === Boolean(t.origin)),
-      ),
-    [allThreads, showResolved, activeThreadId, who],
-  );
-  const auto = useAutoProofread(revisionId ?? null, data?.artifacts ?? []);
-  // 開いているスレッドが版のデータから消えた（削除された・別の版を開いた）ら、パネルを閉じる
-  useEffect(() => {
-    if (openThreadId && data && !allThreads.some((t) => t.id === openThreadId))
-      setOpenThreadId(null);
-  }, [openThreadId, data, allThreads]);
-
-  // コメントを選んだら（紙面のピン・範囲、URL の ?thread=、通知）、一覧が見える状態にしてからそのカードまでスクロールする。
-  // 一覧の位置合わせは features/review/revealThread。ここでは「一覧を見せる」ところまで（狭い画面はシートを開き、広い画面は
-  // 引き出しをコメントに切り替える）。選ぶたびに 1 回だけで、ライブ更新で動かさない
-  const revealHandled = useRef<number | null>(null);
-  useEffect(() => {
-    if (!reveal || revealHandled.current === reveal.n) return;
-    const t = allThreads.find((x) => x.id === reveal.id);
-    if (!t) return; // 版のデータが届いたら、もう一度ここへ来る
-    revealHandled.current = reveal.n;
-    // 絞り込みで隠れているときは外す（解決済みは選択中の分だけ下の threads が出す）
-    if (who !== "all" && (who === "bot") !== Boolean(t.origin)) setWho("all");
-    if (mobile) {
-      // スレッドを開くときはシートいっぱいに、一覧だけのときは半分に開く
-      if (openThreadId === reveal.id) showSheet("comments", 1);
-      else if (!(sheetOpen && drawer === "comments")) toggleSheet("comments");
-    } else if ((layout === "panel" || openThreadId === reveal.id) && drawer !== "comments")
-      setDrawer("comments");
-  }, [reveal, allThreads]);
-  useRevealThread(reveal, drawer === "comments" && (!mobile || sheetOpen));
   // 通知などで同じ版の別のコメントへ URL だけが変わったとき
   useEffect(() => {
     if (!revisionId || !search.thread) return;
@@ -712,10 +382,6 @@ export function Editor({
   }, [draft, mobile]);
   // 比較中も表示中の版（右＝新しい版）には範囲・ピン・全体へのコメントできる。左の版は見るだけ
   // 紙面の位置はなぞる（範囲）・長押し（ピン）だけ（features/annotation/AnchorOverlay）。全体へのコメントはツールバー・C
-  const openFreeComment = () => {
-    setDraft({ free: true });
-    setActiveThreadId(null);
-  };
   // C で「全体へのコメント」（動画も同じ。時点へのコメントは VideoViewer の T）。入力中は何もしない
   const commentKey = canComment;
   useEffect(() => {
@@ -725,66 +391,15 @@ export function Editor({
       if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
       if ((e.key === "c" || e.key === "C") && commentKey) {
         e.preventDefault();
-        setDraft({ free: true });
-        setActiveThreadId(null);
+        openFreeComment();
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [commentKey]);
-  // 隠していても、コメントを選んだ（一覧のカード・URL・通知）ら印を出す（その印へ移れるように）
-  useEffect(() => {
-    if (activeThreadId) setMarksHidden(false);
-  }, [activeThreadId]);
-  const busy =
-    doPost.pending ||
-    doDecide.pending ||
-    doReply.pending ||
-    doAssignThread.pending ||
-    doEditThread.pending ||
-    doDeleteThread.pending ||
-    doDeleteReply.pending;
   const goVersion = (r: { kind: string; sequence: number }) =>
     void navigate({ to: "/works/$workId/v/$n", params: { workId, n: String(versionOf(r)) } });
 
-  /**
-   * SNS 投稿のプレビューを見ているとき、本文・画像の位置のコメントは添付を切り替えず、プレビューの上でその位置を開く
-   * （本文の添付の text_range・画像の添付の image_rect / image_pin）
-   */
-  const staysInPostPreview = (a: Anchor) =>
-    artifact?.fileName === POST_MANIFEST_NAME &&
-    (a.type === "text_range" || a.type === "image_rect" || a.type === "image_pin") &&
-    (data?.artifacts ?? []).some((x) => x.id === a.artifactId);
-  /**
-   * コメントを選ぶ。`reveal: false` は一覧のカードそのものを押したとき: 利用者が今そのカードを見て押しているので、一覧を
-   * 動かさない（動かすと押した先のカードが指の下から動き、続けて押す「⋮」などが外れる・開いたメニューが祖先のスクロールで閉じる）。
-   * 紙面のピン・範囲、URL、通知など、一覧の外から選ぶときだけカードまでスクロールする
-   */
-  const jumpTo = (t: Thread, opts?: { reveal?: boolean }) => {
-    setActiveThreadId(t.id);
-    setMarksHidden(false);
-    if (opts?.reveal !== false) requestReveal(t.id);
-    setPostReveal((n) => n + 1);
-    if (t.anchor) {
-      if (t.anchor.artifactId !== artifactId && !staysInPostPreview(t.anchor as Anchor))
-        setArtifactId(t.anchor.artifactId);
-      const p = anchorPage(t.anchor as Anchor);
-      if (p) setPage(p);
-      if (t.anchor.type === "video_time") setVideoSeek({ t: t.anchor.start, key: Date.now() });
-      if (t.anchor.type === "web_element") setWebFocus({ anchor: t.anchor, key: Date.now() });
-    }
-  };
-  /** カード・パネルに渡す、コメント 1 件への操作（どちらも同じ操作） */
-  const threadActions = (t: Thread) => ({
-    onResolve: () => doDecide.run(t.id, "resolved", ""),
-    onDecide: (a: "rejected" | "deferred", r: string) => doDecide.run(t.id, a, r),
-    onReply: (b: string, ids: string[], fileIds: string[]) => doReply.run(t.id, b, ids, fileIds),
-    onAssign: (ids: string[]) => doAssignThread.run(t.id, ids),
-    onEdit: (b: string) => doEditThread.run(t.id, b),
-    onDelete: () => doDeleteThread.run(t.id),
-    onDeleteReply: (replyEventId: string) => doDeleteReply.run(t.id, replyEventId),
-    onEditReply: (replyEventId: string, b: string) => doEditReply.run(t.id, replyEventId, b),
-  });
   /**
    * スレッドのパネルを開く（コメントを選んで紙面のピンへ移り、パネルを開く）。広い画面は引き出しの「コメント」に、狭い画面は
    * シートをいっぱいに開いて。開いたら既読にする（パネルが行う）
@@ -1325,10 +940,8 @@ export function Editor({
     ) : d === "info" && workData ? (
       <InfoTab work={workData} revision={data ?? null} shownArtifactId={artifactId} />
     ) : null;
-  const desktopDrawer = drawer !== null && !mobile;
   // 「ピンの高さに並べる」では紙面の横にコメントの列（補助ペインと同じ 360 / 412）＋間隔 24 が並ぶので、幅合わせから除く
   const besideWidth = layout === "aligned" && !compareWith ? defaultPane + 24 : 0;
-  const sheetTab: Drawer = drawer ?? "comments";
   /** 狭い画面: 引き出し（コメント・版・情報）をシートで開くボタン。紙面のツールバーが無いとき（まだ版が無い・外部リンク）も出す */
   const sheetButtons = (
     [
