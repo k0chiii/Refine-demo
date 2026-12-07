@@ -573,6 +573,82 @@ export class App {
     await this.settle();
   }
 
+  /** パネルで開いているスレッドの ID（開いていなければ null） */
+  openedThread() {
+    return this.page.evaluate(
+      () =>
+        document.querySelector("[data-thread-panel]")?.getAttribute("data-thread-panel") ?? null,
+    );
+  }
+
+  /** 一覧のカードのスレッドの ID（上から順） */
+  threadIds() {
+    return this.threads().evaluateAll((els) => els.map((e) => e.getAttribute("data-thread-id")!));
+  }
+
+  /** 紙面をなぞって範囲を選び、投稿欄が出るまで待つ（投稿はしない）。座標は紙面に対する割合 */
+  async markRect(x0: number, y0: number, x1: number, y1: number) {
+    await this.drawRect(x0, y0, x1, y1);
+    await this.page.waitForSelector(".compose-pop .rt__content");
+  }
+
+  /** 投稿欄に書く（投稿はしない）。空にするのはキーで（fill("") は書きかけに届かないことがある） */
+  async write(body: string) {
+    const field = this.page.locator(".compose-pop .rt__content");
+    if (body) await field.fill(body);
+    else {
+      await field.click();
+      await this.page.keyboard.press("ControlOrMeta+a");
+      await this.page.keyboard.press("Backspace");
+    }
+    await this.settle();
+  }
+
+  /** 投稿欄に書いてある文字（投稿欄が無ければ null） */
+  draftText() {
+    return this.page.evaluate(
+      () => document.querySelector(".compose-pop .rt__content")?.textContent ?? null,
+    );
+  }
+
+  /** 引き出しの幅・紙面（PDF の 1 ページ目）の大きさ・紙面のスクロール位置 */
+  editorGeometry() {
+    return this.page.evaluate(() => {
+      const drawer = document.querySelector(".drawer")?.getBoundingClientRect();
+      const paper = document.querySelector(".viewer__page canvas")?.getBoundingClientRect();
+      const stage = document.querySelector<HTMLElement>(".viewer__stage");
+      return {
+        drawerWidth: drawer?.width ?? null,
+        paperWidth: paper?.width ?? null,
+        paperHeight: paper?.height ?? null,
+        scrollTop: stage?.scrollTop ?? null,
+        scrollLeft: stage?.scrollLeft ?? null,
+      };
+    });
+  }
+
+  /** いまの PDF のビューアと 1 ページ目の canvas を覚える（作り直されたかを sameViewer で見る） */
+  rememberViewer() {
+    return this.page.evaluate(() => {
+      (globalThis as { __viewerNodes?: Element[] }).__viewerNodes = [
+        document.querySelector(".ws__viewer .viewer")!,
+        document.querySelector(".viewer__page canvas")!,
+      ];
+    });
+  }
+
+  /** rememberViewer で覚えたビューアと canvas が、そのまま画面にあるか */
+  sameViewer() {
+    return this.page.evaluate(() => {
+      const nodes = (globalThis as { __viewerNodes?: Element[] }).__viewerNodes ?? [];
+      return (
+        nodes.length === 2 &&
+        nodes[0] === document.querySelector(".ws__viewer .viewer") &&
+        nodes[1] === document.querySelector(".viewer__page canvas")
+      );
+    });
+  }
+
   /** 引き出し「コメント」の枠（一覧と、開いたスレッドのパネルが入る） */
   commentsDrawer() {
     return this.page.locator(".comments");
