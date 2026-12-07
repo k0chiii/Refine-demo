@@ -7,6 +7,7 @@ import {
   remindUpcomingDeadlinesBatch,
 } from "@mf100/application";
 import {
+  canConfirmCarriedAnchor,
   DomainError,
   isAccepting,
   isAllowed,
@@ -57,17 +58,19 @@ export const get = query({
       const mayPost = isAllowed("comment.post", authz);
       const threads = stored.map((t) => {
         const view = presentThread(t, principal.userId, work.lifecycle, principal);
-        const n = presentNature(
-          t,
-          { isAuthor: t.authorId === principal.userId && mayPost, canDecide: mayDecide },
-          work.lifecycle,
-        );
+        const who = { isAuthor: t.authorId === principal.userId && mayPost, canDecide: mayDecide };
+        const n = presentNature(t, who, work.lifecycle);
         return {
           ...view,
           nature: n.nature,
           natureSource: n.natureSource,
           reasonRequired: n.reasonRequired,
-          can: { ...view.can, decide: n.canDecide, changeNature: n.canChangeNature },
+          can: {
+            ...view.can,
+            decide: n.canDecide,
+            changeNature: n.canChangeNature,
+            confirmAnchor: canConfirmCarriedAnchor(t, who, work.lifecycle),
+          },
         };
       });
       // 返信の件数・参加者・最後の動きと、自分にとっての未読（スレッドごと）

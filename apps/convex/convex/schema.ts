@@ -476,6 +476,8 @@ export default defineSchema({
     nature: v.optional(vCommentNature),
     natureSource: v.optional(vNatureSource),
     anchor: v.optional(anchorValidator),
+    /** 位置を前版から引き継いだ印（持ち越しで付け、「位置を確認」で外す）。無い行は確かめた位置（移行しない） */
+    anchorCarried: v.optional(v.boolean()),
     resolution,
     createdAt: v.number(),
     carriedFromThreadId: v.optional(v.string()),
