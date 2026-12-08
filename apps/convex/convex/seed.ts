@@ -498,6 +498,8 @@ async function seedPlanInfoMismatchFixture(
       threadCount: 0,
       unresolvedCount: 0,
       openBotCount: 0,
+      openFindingCount: 0,
+      autoExcludedCount: 0,
     });
     revision = (await ctx.db.get(revisionId))!;
   }

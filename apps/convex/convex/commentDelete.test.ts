@@ -239,7 +239,10 @@ describe("Convex 統合: コメントの削除（投稿者・システム管理�
 
     // 削除できるのは管理者と本人だけ。削除は常に返信ごと
     const flags = async (who: Cast["admin"]) =>
-      (await who.as.query(api.revisions.get, { revisionId: rid })).threads.map((x) => x.can);
+      (await who.as.query(api.revisions.get, { revisionId: rid })).threads.map((x) => ({
+        delete: x.can.delete,
+        edit: x.can.edit,
+      }));
     expect(await flags(cast.admin)).toEqual([
       { delete: true, edit: false },
       { delete: true, edit: false },

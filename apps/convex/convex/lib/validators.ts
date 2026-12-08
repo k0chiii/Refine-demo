@@ -197,6 +197,17 @@ export const vSeverity = v.union(
   v.literal("minor"),
   v.literal("info"),
 );
+/** コメントの性質（domain の CommentNature）: 校正・お疲れ様 */
+export const vCommentNature = v.union(v.literal("finding"), v.literal("note"));
+/** 保存された性質（domain の StoredCommentNature）。discussion は前の 3 分類の相談（校正として読む。移行しない） */
+export const vStoredCommentNature = v.union(vCommentNature, v.literal("discussion"));
+/** 性質を決めたもの（domain の NatureSource） */
+export const vNatureSource = v.union(
+  v.literal("default"),
+  v.literal("rule"),
+  v.literal("ai"),
+  v.literal("user"),
+);
 export const vDecision = v.union(
   v.literal("acknowledged"),
   v.literal("accepted"),

@@ -6,6 +6,17 @@ import type { BotOrigin } from "../notation/autoProofread.ts";
 import type { ReactionEntry } from "../shared/reactions.ts";
 import type { WorkLifecycle } from "../work/Work.ts";
 import { type CommentBodyFormat, validateCommentBody } from "./body.ts";
+import { type CarryArtifact, carryAnchor } from "./carryAnchor.ts";
+import {
+  type CommentNature,
+  type CommentNaturePolicy,
+  defaultCommentNaturePolicy,
+  initialNature,
+  type NatureSource,
+  natureOf,
+  natureRules,
+  type StoredCommentNature,
+} from "./nature.ts";
 
 /** スレッド種別（§9.1 設計案） */
 export const threadKinds = ["correction", "question", "discussion", "decision"] as const;
@@ -37,7 +48,13 @@ export interface CommentThread {
   bodyFormat?: CommentBodyFormat;
   kind: ThreadKind;
   severity: Severity;
+  /** 性質（comment/nature.ts）。無い行・前の相談は校正として読む（natureOf。移行しない） */
+  nature?: StoredCommentNature;
+  /** 性質を決めたもの */
+  natureSource?: NatureSource;
   anchor?: Anchor;
+  /** 位置を前版から引き継いだ印（持ち越しで付け、人が「位置を確認」したら外す。carryAnchor.ts）。無い行は確かめた位置 */
+  anchorCarried?: boolean;
   resolution: Resolution;
   createdAt: Instant;
   /** 前版からの引き継ぎ元 */
@@ -92,8 +109,9 @@ const allowed: Record<Resolution, readonly Resolution[]> = {
   resolved: ["accepted"], // 誤って解決済みにした場合の差し戻し
 };
 
-export function requiresReason(action: DecisionAction): boolean {
-  return action === "rejected" || action === "deferred";
+/** 理由が要るか: 不採用・持ち越しで、性質の表が理由を求めるとき（指摘） */
+export function requiresReason(action: DecisionAction, nature: CommentNature): boolean {
+  return natureRules[nature].reasonOnDecline && (action === "rejected" || action === "deferred");
 }
 
 export function decideThread(
@@ -101,13 +119,16 @@ export function decideThread(
   action: DecisionAction,
   reason: string | undefined,
 ): CommentThread {
+  const nature = natureOf(thread);
+  if (natureRules[nature].decision === "none")
+    throw new DomainError("comment_nature_no_decision", { threadId: thread.id });
   if (!allowed[thread.resolution].includes(action)) {
     throw new DomainError("comment_invalid_resolution_transition", {
       from: thread.resolution,
       to: action,
     });
   }
-  if (requiresReason(action) && (reason === undefined || reason.trim() === "")) {
+  if (requiresReason(action, nature) && (reason === undefined || reason.trim() === "")) {
     throw new DomainError("comment_reason_required", { action });
   }
   return { ...thread, resolution: action };
@@ -115,10 +136,12 @@ export function decideThread(
 
 /** 校了をブロックする「未対応の重大な指摘」か。閾値はポリシーで差し替え可能（D6）。 */
 export function isBlockingForApproval(
-  thread: CommentThread,
+  thread: Pick<CommentThread, "kind" | "nature" | "origin" | "severity" | "resolution">,
   blockingSeverities: readonly Severity[],
 ): boolean {
-  if (thread.kind === "discussion") return false;
+  if (!natureRules[natureOf(thread)].canBlockFinalization) return false;
+  // 性質を保存していない種別 discussion の古い行は、性質を入れる前から校了を止めない（そのまま）
+  if (thread.nature === undefined && thread.kind === "discussion") return false;
   if (!blockingSeverities.includes(thread.severity)) return false;
   return (
     thread.resolution === "open" ||
@@ -134,6 +157,8 @@ export type CommentEventType =
   | "edited"
   | "carried_forward"
   | "assigned"
+  /** 性質の変更（payload.from / payload.to。人が直したときだけ。規則の判定はスレッドの natureSource に残る） */
+  | "nature_changed"
   /** スレッドの削除（投稿者のみ。論理削除） */
   | "deleted"
   /** 返信の削除（payload.replyEventId が削除した返信。返信の本文は元のイベントに残す） */
@@ -161,12 +186,15 @@ export function canEditThreadBody(
 /**
  * 投稿者本人のみ、未判断（open/acknowledged）の間だけ訂正できる。訂正前の本文は呼び出し側がイベントに残す。
  * 書式は訂正後の本文の書式に置き換わる（指定が無ければ平文）。
+ * 本文が変われば、規則・未判定の性質は投稿と同じく訂正後の本文で決め直す。
+ * 性質を保存していない古い行も訂正した本文で決め、以後は性質を保存する。人が決めた性質はそのまま。
  */
 export function editThreadBody(
   thread: CommentThread,
   actorId: UserId,
   body: string,
   bodyFormat?: string,
+  policy: CommentNaturePolicy = defaultCommentNaturePolicy,
 ): CommentThread {
   if (thread.authorId !== actorId)
     throw new DomainError("comment_edit_not_author", { threadId: thread.id });
@@ -180,22 +208,28 @@ export function editThreadBody(
   const format = validateCommentBody(body, bodyFormat);
   const { bodyFormat: _previous, ...rest } = thread;
   void _previous;
-  return {
+  const next: CommentThread = {
     ...rest,
     body,
     ...(format ? { bodyFormat: format } : {}),
     editCount: (thread.editCount ?? 0) + 1,
   };
+  if (thread.natureSource === "user") return next;
+  if (thread.natureSource !== undefined && body === thread.body) return next;
+  return { ...next, ...initialNature(next, policy) };
 }
 
 /**
  * 前版の未解決指摘を次版へ引き継ぐ（F-07 / §3.2 の人手版）。
- * 原指摘は書き換えず deferred にし、新版に carriedFromThreadId 付きの新スレッドを作る。位置は次版で再指定する。
+ * 原指摘は書き換えず deferred にし、新版に carriedFromThreadId 付きの新スレッドを作る。
+ * 前版・次版の添付を渡すと、位置を次版に置けるとき（carryAnchor）だけ次版の添付に付け替えて引き継ぎ、前版の位置の印を付ける
+ * （§3.2「人が確認するまでは確定しない」）。置けなければ位置なし（次版で付け直す）。
  */
 export function planCarryForward(
   source: CommentThread,
   targetRevisionId: RevisionId,
   now: Instant,
+  artifacts?: { from: readonly CarryArtifact[]; to: readonly CarryArtifact[] },
 ): { target: Omit<CommentThread, "id">; sourceAfter: CommentThread } {
   if (source.carriedToThreadId)
     throw new DomainError("comment_already_carried", { threadId: source.id });
@@ -214,20 +248,28 @@ export function planCarryForward(
     ...(source.bodyFormat ? { bodyFormat: source.bodyFormat } : {}),
     kind: source.kind,
     severity: source.severity,
+    ...(source.nature ? { nature: source.nature } : {}),
+    ...(source.natureSource ? { natureSource: source.natureSource } : {}),
     resolution: "open",
     createdAt: now,
     carriedFromThreadId: source.id,
   };
+  const anchor = artifacts ? carryAnchor(source.anchor, artifacts.from, artifacts.to) : null;
+  if (anchor) {
+    target.anchor = anchor;
+    target.artifactId = anchor.artifactId;
+    target.anchorCarried = true;
+  }
   if (source.assigneeId !== undefined) target.assigneeId = source.assigneeId;
   // 自動校正の指摘は持ち越しても自動校正の指摘として表示する（根拠のルールと版も引き継ぐ）
   if (source.origin !== undefined) target.origin = source.origin;
   return { target, sourceAfter };
 }
 
-/** 次版へ持ち越す候補: 未対応・持越・採用済み未反映の指摘（反映済み・不採用は対象外）。 */
+/** 次版へ持ち越す候補: 性質の表の carryWhile（指摘は未対応・持越・採用済み未反映。反映済み・不採用は対象外）。 */
 export function isCarryCandidate(thread: CommentThread): boolean {
   if (thread.carriedToThreadId) return false;
-  return ["open", "acknowledged", "accepted", "deferred"].includes(thread.resolution);
+  return natureRules[natureOf(thread)].carryWhile.includes(thread.resolution);
 }
 
 export interface CommentEvent {

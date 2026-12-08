@@ -31,7 +31,9 @@ export function workSummaryFromDoc(doc: Doc<"workSummaries">): WorkSummary | nul
 /** 呼び出し側がこのトランザクションで読み終えた、ある版の削除されていないスレッド */
 export interface KnownRevisionThreads {
   revisionId: Id<"revisions">;
-  liveThreads: ReadonlyArray<Pick<Doc<"commentThreads">, "resolution" | "createdAt">>;
+  liveThreads: ReadonlyArray<
+    Pick<Doc<"commentThreads">, "resolution" | "createdAt" | "origin" | "kind" | "nature">
+  >;
 }
 
 /**

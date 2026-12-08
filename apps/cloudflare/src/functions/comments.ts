@@ -1,6 +1,7 @@
 import {
   assignThread,
   carryForwardThread,
+  confirmThreadAnchor,
   decideThread,
   deleteReply,
   deleteThread,
@@ -20,7 +21,13 @@ import {
   threadCapabilities,
   toggleCommentReaction,
 } from "@mf100/application";
-import { DomainError, groupMentionToken, projectThreadEvents, revisionLabel } from "@mf100/domain";
+import {
+  DomainError,
+  groupMentionToken,
+  isAiNatureCandidate,
+  projectThreadEvents,
+  revisionLabel,
+} from "@mf100/domain";
 import { z } from "zod";
 import { mutation, query, type FnDef } from "./define.ts";
 import { loadGroupNames, mentionViews, reactionViews } from "./threadView.ts";
@@ -161,6 +168,8 @@ export const comments = {
     }),
     handler: async (ctx, args) => {
       const thread = await postComment(ctx.db, ctx.principal!, args);
+      // 規則で決まらなかったものは、AI の設定があれば AI に聞く（積むかは jobs の schedulerOf が設定で決める）
+      if (isAiNatureCandidate(thread)) ctx.schedule({ kind: "commentNature", threadId: thread.id });
       return thread.id;
     },
   }),
@@ -263,7 +272,8 @@ export const comments = {
     auth: "user",
     args: object({ threadId: vId, body: z.string(), bodyFormat: z.string().optional() }),
     handler: async (ctx, args) => {
-      await editThread(ctx.db, ctx.principal!, args);
+      const next = await editThread(ctx.db, ctx.principal!, args);
+      if (isAiNatureCandidate(next)) ctx.schedule({ kind: "commentNature", threadId: next.id });
       return null;
     },
   }),
@@ -290,6 +300,14 @@ export const comments = {
     handler: async (ctx, args) => {
       const created = await carryForwardThread(ctx.db, ctx.principal!, args);
       return created.id;
+    },
+  }),
+  "comments:confirmAnchor": mutation({
+    auth: "user",
+    args: object({ threadId: vId }),
+    handler: async (ctx, args) => {
+      await confirmThreadAnchor(ctx.db, ctx.principal!, args);
+      return null;
     },
   }),
 } satisfies Record<string, FnDef>;

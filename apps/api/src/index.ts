@@ -36,7 +36,11 @@ export async function handleRequest(
   ctx: ExecutionContext,
   processing?: (request: Request, token: string) => Promise<Response>,
 ): Promise<Response> {
-  if (["/internal/ai/proofread", "/internal/ai/embed"].includes(new URL(request.url).pathname))
+  if (
+    ["/internal/ai/proofread", "/internal/ai/embed", "/internal/ai/nature"].includes(
+      new URL(request.url).pathname,
+    )
+  )
     return workersAi(request, {
       ...(env.AI ? { AI: env.AI } : {}),
       ...(env.WORKERS_AI_SECRET ? { secret: env.WORKERS_AI_SECRET } : {}),

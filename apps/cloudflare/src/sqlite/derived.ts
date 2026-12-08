@@ -64,7 +64,10 @@ export function summaryFromRow(row: SummaryRow): WorkSummary | null {
 /** 呼び出し側がこのトランザクションで読み終えた、ある版の削除されていないスレッド */
 interface KnownRevisionThreads {
   revisionId: string;
-  liveThreads: readonly Pick<CommentThread, "resolution" | "createdAt">[];
+  liveThreads: readonly Pick<
+    CommentThread,
+    "resolution" | "createdAt" | "origin" | "kind" | "nature"
+  >[];
 }
 
 /** 元の行（works・revisions・threads・approvals）から要約を作る。表を作り直すときと、行が無いときの読みが同じ計算を使う */
@@ -228,11 +231,15 @@ export function threadCountsMayChange(before: CommentThread, after: CommentThrea
     before.deletedAt !== after.deletedAt ||
     before.resolution !== after.resolution ||
     before.createdAt !== after.createdAt ||
-    before.origin?.kind !== after.origin?.kind
+    before.origin?.kind !== after.origin?.kind ||
+    before.kind !== after.kind ||
+    before.severity !== after.severity ||
+    before.nature !== after.nature ||
+    before.natureSource !== after.natureSource
   );
 }
 
-/** スレッドを書いたあと、版の unresolvedCount / openBotCount / threadCount と、制作物の要約を数え直す */
+/** スレッドを書いたあと、版の件数（unresolvedCount ほか。dashboard/overview.ts）と、制作物の要約を数え直す */
 export function syncRevisionThreadStats(sql: Sql, revisionId: string): void {
   const [rev] = sql.exec(
     "SELECT json_extract(doc, '$.workId') AS workId, doc FROM revisions WHERE id = ?",
@@ -249,13 +256,17 @@ export function syncRevisionThreadStats(sql: Sql, revisionId: string): void {
   if (
     revision.unresolvedCount !== stats.unresolved ||
     revision.openBotCount !== stats.openBot ||
-    revision.threadCount !== stats.total
+    revision.threadCount !== stats.total ||
+    revision.openFindingCount !== stats.openFinding ||
+    revision.autoExcludedCount !== stats.autoExcluded
   )
     sql.exec(
-      "UPDATE revisions SET doc = json_set(doc, '$.unresolvedCount', ?, '$.openBotCount', ?, '$.threadCount', ?) WHERE id = ?",
+      "UPDATE revisions SET doc = json_set(doc, '$.unresolvedCount', ?, '$.openBotCount', ?, '$.threadCount', ?, '$.openFindingCount', ?, '$.autoExcludedCount', ?) WHERE id = ?",
       stats.unresolved,
       stats.openBot,
       stats.total,
+      stats.openFinding,
+      stats.autoExcluded,
       revisionId,
     );
   syncWorkSummary(sql, revision.workId, { revisionId, liveThreads: live });

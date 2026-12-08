@@ -62,6 +62,7 @@ describe("AI Workflow", () => {
     vi.spyOn(provider, "createProvider").mockResolvedValue({
       name: "Test",
       model: "test",
+      classifyNature: async () => null,
       proofread: async () => [],
     });
     await t.action(internal.aiWorkflow.execute, { jobId });
@@ -80,6 +81,7 @@ describe("AI Workflow", () => {
     vi.spyOn(provider, "createProvider").mockResolvedValue({
       name: "Test",
       model: "test",
+      classifyNature: async () => null,
       proofread: async () => {
         await c.creator.as.mutation(api.documents.save, {
           workId,
@@ -112,6 +114,7 @@ describe("AI Workflow の一時結果の削除", () => {
       vi.spyOn(provider, "createProvider").mockResolvedValue({
         name: "Test",
         model: "test",
+        classifyNature: async () => null,
         proofread: async () => [],
       });
       const jobId = (await c.creator.as.mutation(api.aiWorkflow.start, {

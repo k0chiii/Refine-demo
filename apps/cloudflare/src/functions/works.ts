@@ -16,6 +16,7 @@ import {
   revisionLabel,
   revisionThreadStatsFromRevision,
   revisionThreadStatsOf,
+  type RevisionThreadStats,
   type DirectoryUser,
 } from "@mf100/domain";
 import { z } from "zod";
@@ -241,8 +242,7 @@ export const works = {
         ...revisions.map((r) => r.submittedBy),
         ...approvals.map((a) => a.actorId),
       ]);
-      const openCounts = new Map<string, number>();
-      const openBotCounts = new Map<string, number>();
+      const counts = new Map<string, RevisionThreadStats>();
       const pendingChecks = new Map<string, string[]>();
       // 指摘件数は版の派生フィールドを優先し、無い古い行だけスレッドを読む（Convex と同じ）
       for (const r of revisions) {
@@ -254,8 +254,7 @@ export const works = {
         const stats =
           revisionThreadStatsFromRevision(r) ??
           revisionThreadStatsOf(await ctx.db.threads.listByRevision(r.id));
-        openCounts.set(r.id, stats.unresolved);
-        openBotCounts.set(r.id, stats.openBot);
+        counts.set(r.id, stats);
       }
       // 既定で開く版（受付中、無ければ最新の有効な版）の添付の要約。画面がファイルの先取りを 1 回早く始められる（web の EditorPrefetch）
       const openRevision =
@@ -310,8 +309,10 @@ export const works = {
           label: revisionLabel(r),
           submitter: users.get(r.submittedBy),
           proxyReason: proxyReasons.get(r.id) ?? null,
-          unresolvedCount: openCounts.get(r.id) ?? 0,
-          openBotCount: openBotCounts.get(r.id) ?? 0,
+          unresolvedCount: counts.get(r.id)?.unresolved ?? 0,
+          openBotCount: counts.get(r.id)?.openBot ?? 0,
+          openFindingCount: counts.get(r.id)?.openFinding ?? 0,
+          autoExcludedCount: counts.get(r.id)?.autoExcluded ?? 0,
           pendingChecks: pendingChecks.get(r.id) ?? [],
         })),
         acceptingRevisionId: revisions.find(isAccepting)?.id ?? null,

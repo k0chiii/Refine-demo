@@ -1,5 +1,5 @@
 import { expect, test, type App } from "../support/app";
-import { reviewerComments, submitFirstRevision } from "../support/scenarios";
+import { reviewerComments, submitFirstRevision, submitNextRevision } from "../support/scenarios";
 
 // 旧 screenshots.mjs の 10・11（校了）。未解決のコメントが残るときは理由が要る（docs/REQUIREMENTS.md）
 /**
@@ -24,6 +24,49 @@ test.describe("校了", { tag: "@smoke" }, () => {
     await app.btn("校了を宣言").click();
     await app.dialog().locator("m3e-button", { hasText: "校了を確定する" }).click();
     await expect(app.dialog()).toHaveCount(0, { timeout: 15_000 });
+    await expectFinalizedForCreator(app);
+  });
+
+  test("お疲れ様コメントは校了を止めず、理由なしで校了できる", async ({ app }) => {
+    const { workPath, revisionPath } = await submitFirstRevision(app);
+    await reviewerComments(app, revisionPath, "おつかれさまです！ありがとうございます✨");
+
+    await app.signInAs("mock-nogiku-approver");
+    await app.go(workPath);
+    await app.pdfReady();
+    await app.drawer("情報");
+    await app.btn("校了を宣言").click();
+    const dialog = app.dialog();
+    await expect(dialog.locator(".alert--warn")).toHaveCount(0);
+    // 自動判定のお疲れ様コメントの件数は、校了の前に見える
+    await expect(dialog.getByTestId("finalize-auto-excluded")).toBeVisible();
+    await dialog.locator("m3e-button", { hasText: "校了を確定する" }).click();
+    await expect(dialog).toHaveCount(0, { timeout: 15_000 });
+    await expectFinalizedForCreator(app);
+  });
+
+  test("第2版を無効にすると、校了の確認は第1版（サーバーの校了候補）を見せ、その版で校了できる", async ({
+    app,
+  }) => {
+    const { workPath, revisionPath } = await submitFirstRevision(app);
+    await reviewerComments(app, revisionPath, "おつかれさまです！");
+
+    await app.signInAs("mock-nogiku-creator");
+    await app.go(revisionPath);
+    await app.pdfReady();
+    await submitNextRevision(app, 2);
+    await app.voidShownRevision("別の制作物のファイルを提出した");
+
+    await app.signInAs("mock-nogiku-approver");
+    await app.go(workPath);
+    await app.pdfReady();
+    await app.drawer("情報");
+    await app.btn("校了を宣言").click();
+    const dialog = app.dialog();
+    // 第1版のお疲れ様コメント（自動判定）が数えられている = 第1版を見せている
+    await expect(dialog.getByTestId("finalize-auto-excluded")).toBeVisible();
+    await dialog.locator("m3e-button", { hasText: "校了を確定する" }).click();
+    await expect(dialog).toHaveCount(0, { timeout: 15_000 });
     await expectFinalizedForCreator(app);
   });
 

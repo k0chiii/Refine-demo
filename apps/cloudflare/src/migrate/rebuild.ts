@@ -13,7 +13,7 @@ import type { Sql } from "../sqlite/sql.ts";
  * derived.ts は 1 件ずつ同期する関数しか持たないので、全件の入口はここ。何度呼んでも同じ（元の行から導くだけ）。
  *
  * 順序:
- * 1. 版のスレッド件数（revisions.unresolvedCount / openBotCount / threadCount。要約も作る）
+ * 1. 版のスレッド件数（revisions.unresolvedCount / openBotCount / threadCount / openFindingCount / autoExcludedCount。要約も作る）
  * 2. 制作物ごとに 職責 → 検索 → 要約（syncWorkRoles が 3 つとも呼ぶ。Convex の syncWorkRoles と同じ並び）
  * 3. 未読の数
  *

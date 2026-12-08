@@ -90,8 +90,9 @@ export function ThreadCard({
   const pressing = useRef(false);
   // 操作（採否・返信・開く）は選んだカードだけ。ほかのカードは読むだけの見た目にする
   const selected = active || focused;
-  const showDecide = canDecide && !closed && selected;
-  const showResolve = canResolve && !canDecide && !closed && selected;
+  // お疲れ様は採否の対象外（サーバーが返すスレッドごとの可否に従う）
+  const showDecide = canDecide && t.can.decide && !closed && selected;
+  const showResolve = canResolve && !canDecide && t.nature !== "note" && !closed && selected;
   const repliesText =
     hidden > 0 ? `ほか ${hidden} 件の返信` : t.replyCount > 0 ? `${t.replyCount}件の返信` : null;
   return (

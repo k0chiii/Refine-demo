@@ -42,4 +42,21 @@ test.describe("コメントの反映するかどうか", { tag: "@smoke" }, () =
     await card.locator(".thread__decide m3e-button", { hasText: "反映しない" }).click();
     await expect(page.locator(".thread-panel textarea")).toBeFocused();
   });
+
+  test("お疲れ様コメントには採否のボタンが出ず、制作者が校正コメントに変更すると出て、戻すと消える", async ({
+    app,
+  }) => {
+    const { revisionPath } = await submitFirstRevision(app);
+    await reviewerComments(app, revisionPath, "おつかれさまです！");
+
+    await app.signInAs("mock-nogiku-creator");
+    await app.go(revisionPath);
+    await app.drawer("コメント");
+    const panel = await app.openPanel(app.threads().filter({ hasText: "おつかれさま" }));
+    await expect(panel.locator(".thread__decide")).toHaveCount(0);
+    await app.changeNature(panel, "校正コメントに変更");
+    await expect(panel.locator(".thread__decide")).toHaveCount(1);
+    await app.changeNature(panel, "お疲れ様コメントに変更");
+    await expect(panel.locator(".thread__decide")).toHaveCount(0);
+  });
 });

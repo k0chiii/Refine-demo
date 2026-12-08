@@ -86,15 +86,16 @@ export function InfoTab({
     work.revisions.find((r) => r.id === confirmation?.candidateRevisionId) ?? null;
   // 独立確認が要るのは、制作者本人でもある校了者が宣言するとき（ほかの校了者の宣言は止めない）
   const needsConfirmation = confirmation?.requiredForMe === true && confirmation.valid === null;
-  const candidate = work.revisions.find((r) => r.kind === "standard") ?? null; // 並び順は最新 standard が先頭
+  // 校了の対象はサーバーの校了候補（無効にした版を除く最新の通常版）。表示も送る版もこれで、画面では版を選ばない
+  const candidate = work.revisions.find((r) => r.id === approval.revisionId) ?? null;
   const checks = revision?.checks ?? [];
   const reviewers = revision?.assignments ?? [];
   const reviewersDone = reviewers.filter(
     (a) => a.state === "responded" || a.state === "excused",
   ).length;
   const pendingChecks = checks.filter((c) => c.state === "pending").length;
-  // 人の未対応のコメント（自動校正は校了を止めないので別に数える）
-  const blocking = Math.max(0, (candidate?.unresolvedCount ?? 0) - (candidate?.openBotCount ?? 0));
+  // 校了を止める未対応の指摘（サーバーの校了の判定と同じ数え方。お疲れ様・自動校正は入らない）
+  const blocking = candidate?.openFindingCount ?? 0;
 
   // SNS 投稿の制作物: どのアカウント（本体の設定）で投稿するか
   const profiles = useQuery(api.social.list, workKindOf(w.mediaType).socialProfile ? {} : "skip");
@@ -544,7 +545,13 @@ export function InfoTab({
           ) : null}
           {blocking > 0 ? (
             <div className="alert--warn alert">
-              <span>未対応のコメント {blocking} 件</span>
+              <span>未対応の指摘 {blocking} 件</span>
+            </div>
+          ) : null}
+          {/* 規則・AI がお疲れ様にしたもの（校了を止めない）。誤りが無いか校了者が見られるように件数を出す */}
+          {candidate && candidate.autoExcludedCount > 0 ? (
+            <div className="alert--info alert" data-testid="finalize-auto-excluded">
+              <span>自動判定のお疲れ様コメント {candidate.autoExcludedCount} 件</span>
             </div>
           ) : null}
           {candidate && candidate.openBotCount > 0 ? (

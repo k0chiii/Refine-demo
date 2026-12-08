@@ -12,7 +12,10 @@ import type { RevisionId } from "../shared/ids.ts";
 import type { Instant } from "../shared/time.ts";
 import { approvalSetupOf } from "../work/approvers.ts";
 import type { Work } from "../work/Work.ts";
-import { isUnresolvedResolution } from "./overview.ts";
+import { isUnresolvedThread } from "./overview.ts";
+
+/** 要約の指摘の数が読むスレッドの項目（メッセージは未解決に数えない） */
+type TalliedThread = Pick<CommentThread, "resolution" | "createdAt" | "origin" | "kind" | "nature">;
 
 /**
  * 制作物ごとの要約（一覧・ダッシュボード・提出先が、版とスレッドを全部読まずに使う値）。
@@ -81,13 +84,11 @@ export function focusRevisionIdOf(heads: RevisionHeads): RevisionId | null {
   return heads.accepting?.id ?? (heads.latest?.lapsed ? heads.latest.id : null);
 }
 
-export function threadTallyOf(
-  threads: Iterable<Pick<CommentThread, "resolution" | "createdAt">>,
-): ThreadTally {
+export function threadTallyOf(threads: Iterable<TalliedThread>): ThreadTally {
   const tally: ThreadTally = { unresolved: 0, total: 0, lastCreatedAt: null };
   for (const t of threads) {
     tally.total++;
-    if (isUnresolvedResolution(t.resolution)) tally.unresolved++;
+    if (isUnresolvedThread(t)) tally.unresolved++;
     tally.lastCreatedAt = Math.max(tally.lastCreatedAt ?? t.createdAt, t.createdAt);
   }
   return tally;
@@ -102,7 +103,7 @@ export function workSummaryOf(input: {
   work: Work;
   revisions: readonly Revision[];
   /** {@link focusRevisionIdOf} の版の、削除されていない指摘 */
-  focusThreads: Iterable<Pick<CommentThread, "resolution" | "createdAt">>;
+  focusThreads: Iterable<TalliedThread>;
   approvalEvents: readonly ApprovalEvent[];
 }): WorkSummary {
   const { work, revisions } = input;

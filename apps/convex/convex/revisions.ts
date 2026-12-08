@@ -10,7 +10,7 @@ import {
   remindUpcomingDeadlinesBatch,
   revisionCapabilities,
 } from "@mf100/application";
-import { DomainError, presentThread, revisionLabel } from "@mf100/domain";
+import { DomainError, isAllowed, presentThread, revisionLabel } from "@mf100/domain";
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import { internalMutation, mutation, query } from "./_generated/server";
@@ -48,8 +48,14 @@ export const get = query({
       const artifacts = await app.artifacts.listByRevision(revision.id);
       // 削除されたコメントは出さない（listByRevision は削除済みを含めない。deletedKeepsReplies の古い行も同じ）
       const stored = await app.threads.listByRevision(revision.id);
+      // 採否・性質の変更・持ち越した位置の確認はスレッドごとに決まる（お疲れ様は採否の対象外）
+      const rights = {
+        mayPost: isAllowed("comment.post", authz),
+        mayDecide: isAllowed("comment.decide", authz),
+        mayClassify: isAllowed("comment.classify", authz),
+      };
       const threads = stored.map((t) =>
-        presentThread(t, principal.userId, work.lifecycle, principal),
+        presentThread(t, principal.userId, work.lifecycle, principal, rights),
       );
       // 返信の件数・参加者・最後の動きと、自分にとっての未読（スレッドごと）
       const activity = await presentThreadActivity(app, principal, stored);

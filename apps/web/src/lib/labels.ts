@@ -23,6 +23,11 @@ export const kindLabel: Record<string, string> = {
   discussion: "議論",
   decision: "合意事項",
 };
+/** コメントの性質（書く人は選ばない。規則・AI が決め、制作者・統括・校了者・管理者が変更できる） */
+export const natureLabel: Record<string, string> = {
+  finding: "校正コメント",
+  note: "お疲れ様コメント",
+};
 export const severityLabel: Record<string, string> = {
   critical: "重大",
   major: "重要",

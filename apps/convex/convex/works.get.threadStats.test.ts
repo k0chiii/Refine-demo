@@ -85,6 +85,8 @@ describe("works.get thread stats (perf)", () => {
       unresolved: THREADS,
       openBot: 0,
       total: THREADS,
+      openFinding: 0,
+      autoExcluded: 0,
     });
 
     const detail = await cast.reviewer.as.query(api.works.get, { workId });

@@ -174,7 +174,7 @@ describe("元のコメントの can.edit は、訂正が受け付けられると
     const admin = { isSystemAdmin: true };
     const can = (resolution: Resolution, viewer: string, lifecycle: WorkLifecycle) =>
       presentThread(makeThread({ resolution }), viewer, lifecycle).can.edit;
-    expect(presentThread(makeThread(), "reviewer", "active").can).toEqual({
+    expect(presentThread(makeThread(), "reviewer", "active").can).toMatchObject({
       delete: true,
       edit: true,
     });
@@ -182,7 +182,7 @@ describe("元のコメントの can.edit は、訂正が受け付けられると
     expect(can("accepted", "reviewer", "active")).toBe(false);
     expect(can("open", "reviewer", "finalized")).toBe(false);
     expect(can("open", "creator", "active")).toBe(false);
-    expect(presentThread(makeThread(), "admin", "active", admin).can).toEqual({
+    expect(presentThread(makeThread(), "admin", "active", admin).can).toMatchObject({
       delete: true,
       edit: false,
     });

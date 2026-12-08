@@ -41,11 +41,14 @@ export interface Revision {
   selfChecks?: readonly SubmissionCheckId[];
   /**
    * 指摘の件数（投稿・採否・削除と同じ transaction で更新。無い古い行は works.get がスレッドから数える）。
-   * unresolved = 未対応・確認済み・採用済み未反映。openBot = 自動校正の未確認（open / acknowledged）。
+   * unresolved = 未対応・確認済み・採用済み未反映（メッセージを除く）。openBot = 自動校正の未確認（open / acknowledged）。
+   * openFinding = 校了を止める未対応の指摘。autoExcluded = 規則で指摘から外れたもの（dashboard/overview.ts）。
    */
   unresolvedCount?: number;
   openBotCount?: number;
   threadCount?: number;
+  openFindingCount?: number;
+  autoExcludedCount?: number;
 }
 
 export function isAccepting(revision: Revision): boolean {
@@ -129,6 +132,8 @@ export function createRevision(input: NewRevisionInput, plan: RevisionPlan): New
     unresolvedCount: 0,
     openBotCount: 0,
     threadCount: 0,
+    openFindingCount: 0,
+    autoExcludedCount: 0,
   };
   if (input.snapshotHash !== undefined) revision.snapshotHash = input.snapshotHash;
   if (input.declarations !== undefined) revision.declarations = { ...input.declarations };
