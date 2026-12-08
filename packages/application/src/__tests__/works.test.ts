@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vite-plus/test";
 import { changeWorkLifecycle, createWork, importWorks, updateWork } from "../usecases/works.ts";
 import { createInMemoryContext } from "../testing/inMemory.ts";
-import { principals, seedLegacyCreatorApproverWork, seedWork } from "../testing/scenario.ts";
+import { grantWorkPermission } from "../usecases/acl.ts";
+import {
+  principals,
+  seedLegacyCreatorApproverWork,
+  seedWork,
+  submitRevision,
+} from "../testing/scenario.ts";
 
 const invalid = (field: string, reason: string) =>
   expect.objectContaining({
@@ -223,5 +229,73 @@ describe("changeWorkLifecycle: 中止は統括・校了者・管理者だけ（�
     await expect(
       changeWorkLifecycle(ctx, principals.manager, { workId: work.id, to: "on_hold" }),
     ).rejects.toMatchObject({ code: "work_invalid_lifecycle_transition" });
+  });
+});
+
+describe("制作者の変更は、ほかの項目と一緒に送っても canChangeCreators が要る", () => {
+  // ACL の manage は work.edit を通るが、制作者を変えられる人（統括・校了者・管理者）ではない
+  async function seedWithEditor() {
+    const ctx = createInMemoryContext();
+    const work = await seedWork(ctx);
+    await grantWorkPermission(ctx, principals.sysadmin, {
+      workId: work.id,
+      userIds: [principals.stranger.userId],
+      permission: "manage",
+    });
+    return { ctx, work };
+  }
+  const creators = [principals.reviewer.userId];
+
+  it("編集できるだけの人が題名と制作者を一緒に変えると拒否され、保存されない", async () => {
+    const { ctx, work } = await seedWithEditor();
+    await expect(
+      updateWork(ctx, principals.stranger, {
+        workId: work.id,
+        patch: { title: "題名", creatorIds: creators },
+      }),
+    ).rejects.toMatchObject({ code: "forbidden" });
+    expect(await ctx.works.findById(work.id)).toMatchObject({
+      title: work.title,
+      creatorIds: work.creatorIds,
+      version: work.version,
+    });
+  });
+  it("同じ人でも題名だけなら通り、同じ制作者の送り直しも通る", async () => {
+    const { ctx, work } = await seedWithEditor();
+    const edit = (patch: Parameters<typeof updateWork>[2]["patch"]) =>
+      updateWork(ctx, principals.stranger, { workId: work.id, patch });
+    await expect(edit({ title: "題名" })).resolves.toMatchObject({ title: "題名" });
+    await expect(
+      edit({ title: "題名 2", creatorIds: [...work.creatorIds] }),
+    ).resolves.toMatchObject({ title: "題名 2" });
+  });
+  it("制作者を変えられる人（校了者）は題名と制作者を一緒に変えられる", async () => {
+    const { ctx, work } = await seedWithEditor();
+    await grantWorkPermission(ctx, principals.sysadmin, {
+      workId: work.id,
+      userIds: [principals.approver.userId],
+      permission: "manage",
+    });
+    await expect(
+      updateWork(ctx, principals.approver, {
+        workId: work.id,
+        patch: { title: "題名", creatorIds: creators },
+      }),
+    ).resolves.toMatchObject({ title: "題名", creatorIds: creators });
+  });
+});
+
+describe("中止で受付中の版を閉じる", () => {
+  it("期限前の受付中の版も閉じ、前に閉じた版はそのまま", async () => {
+    const ctx = createInMemoryContext();
+    const work = await seedWork(ctx);
+    const first = await submitRevision(ctx, work.id);
+    const second = await submitRevision(ctx, work.id);
+    await changeWorkLifecycle(ctx, principals.approver, { workId: work.id, to: "cancelled" });
+    expect(await ctx.revisions.findById(second.id)).toMatchObject({ reviewState: "closed" });
+    expect(await ctx.revisions.findById(first.id)).toMatchObject({
+      reviewState: "closed",
+      reviewClosedReason: "superseded",
+    });
   });
 });

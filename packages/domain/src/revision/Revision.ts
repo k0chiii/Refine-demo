@@ -170,6 +170,12 @@ export function closeByDeadline(revision: Revision, now: Instant): Revision {
   };
 }
 
+/** 制作物の中止で受付を終える（期限前でも）。中止からの再開は無いので、閉じた版は開き直さない。 */
+export function closeOnWorkCancel(revision: Revision, now: Instant): Revision {
+  if (revision.reviewState !== "open") return revision;
+  return { ...revision, reviewState: "closed", reviewClosedAt: now };
+}
+
 /**
  * 新規指摘の可否（§5.2-1,2 / A-04）。
  * `now < deadlineAt` かつ受付中、かつ当該制作物の最新の受付対象版であること。

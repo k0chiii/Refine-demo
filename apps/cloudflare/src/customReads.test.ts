@@ -751,44 +751,22 @@ describe("approvals:confirmationStatus", () => {
   });
 });
 
-describe("planInfo:compare", () => {
-  it("登録情報が無ければ空。あれば項目ごとの一致を返し、本文の入った照合も同期する", async () => {
+describe("planInfo:check", () => {
+  it("校正に関わる人だけが呼べる。本文は版のものだけで、呼び手の文は受け取らない", async () => {
     const w = world();
     const { workId } = await submittedRevision(w);
-    expect(await w.call("planInfo:compare", { workId, text: "夏祭り" }, "u_reviewer")).toEqual({
-      items: [],
-    });
     await w.call(
       "works:update",
-      { workId, patch: { registeredPlanInfo: { name: "夏祭り", venue: "体育館" } } },
+      { workId, patch: { registeredPlanInfo: { name: "夏祭り" } } },
       "u_manager",
     );
-    const { items } = await w.call(
-      "planInfo:compare",
-      { workId, text: "夏祭りを校庭で" },
-      "u_reviewer",
-    );
-    expect(items).toEqual([
-      {
-        field: "name",
-        ok: true,
-        registered: "夏祭り",
-        excerpt: "夏祭り",
-        message: expect.any(String),
-      },
-      {
-        field: "venue",
-        ok: false,
-        registered: "体育館",
-        message: expect.stringContaining("体育館"),
-      },
-    ]);
-    // 照合は warn-only の bot スレッドを残す（planInfo:check と同じ同期）
-    const threads = w.sql.exec(
-      "SELECT count(*) AS n FROM threads WHERE json_extract(doc, '$.authorId') LIKE 'bot:%'",
-    );
-    expect(Number(threads[0]?.n)).toBeGreaterThan(0);
-    expect((await w.fail("planInfo:compare", { workId: "nope", text: "" })).status).toBe(403);
+    await idOf(w, "u_stranger");
+    expect((await w.fail("planInfo:check", { workId }, "u_stranger")).status).toBe(403);
+    expect(await w.call("planInfo:check", { workId }, "u_manager")).toEqual({
+      created: 0,
+      skipped: "no_text",
+    });
+    expect((await w.fail("planInfo:check", { workId, text: "秋" }, "u_manager")).status).toBe(400);
   });
 });
 
