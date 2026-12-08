@@ -3,6 +3,7 @@ import { incompleteChecks, type RequiredCheck } from "../review/RequiredCheck.ts
 import { isBlockingForApproval } from "../comment/CommentThread.ts";
 import type { Revision } from "../revision/Revision.ts";
 import { latestStandardRevision } from "../revision/Revision.ts";
+import { defaultSubmissionPolicy, type SubmissionPolicy } from "../revision/SubmissionPolicy.ts";
 import { DomainError } from "../shared/DomainError.ts";
 import type { RevisionId, UserId, WorkId } from "../shared/ids.ts";
 import type { Instant } from "../shared/time.ts";
@@ -68,6 +69,8 @@ export interface FinalizationRequest {
    */
   events?: readonly ApprovalEvent[];
   policy?: ApprovalPolicy;
+  /** 提出のポリシー（代理提出を認めるときは、版を出した人も自己校了とみなす。{@link isSelfApprover}） */
+  submissionPolicy?: SubmissionPolicy;
 }
 
 export interface FinalizationOutcome {
@@ -114,7 +117,7 @@ export function evaluateFinalization(req: FinalizationRequest): FinalizationOutc
     ? declared
     : [...declared, req.actorId];
 
-  const isSelf = work.creatorIds.includes(req.actorId);
+  const isSelf = isSelfApprover(work, target, req.actorId, req.submissionPolicy);
   let confirmation: ApprovalConfirmation | null = null;
   if (isSelf && !policy.allowSelfApproval) {
     const validity = {
@@ -170,7 +173,7 @@ export function evaluateFinalization(req: FinalizationRequest): FinalizationOutc
   }
 
   return {
-    reached: declaredApproverIds.length >= setup.quorum,
+    reached: declarationReachesQuorum({ declaredIds: declared, quorum: setup.quorum }, req.actorId),
     quorum: setup.quorum,
     declaredApproverIds,
     priorExceptionReason: prior.find((d) => d.exceptionReason !== undefined)?.exceptionReason,
@@ -222,28 +225,52 @@ export function assertFinalCandidate(
 }
 
 /**
- * 自己校了（制作者＝校了権限者）の校了者がいて、その人の校了の前に独立確認が要る制作物か（D2。ポリシー値で切り替える）。
- * 校了者が複数のときは、制作者でもある校了者が 1 人でもいれば真（独立確認の欄を出す・記録を受け付ける）。
- * 要るのはその校了者本人の宣言だけ（{@link requiresIndependentConfirmationFor}）
+ * 自己校了とみなす人か（D2）: 制作者本人。代理提出を認めるときは、校了する版を出した人も
+ * （制作を引き取って版を出した人が、独立確認なしに自分の宣言で校了しないように）
+ */
+export function isSelfApprover(
+  work: Pick<Work, "creatorIds">,
+  revision: Pick<Revision, "submittedBy"> | null,
+  userId: UserId,
+  submissionPolicy: SubmissionPolicy = defaultSubmissionPolicy,
+): boolean {
+  return (
+    work.creatorIds.includes(userId) ||
+    (submissionPolicy.proxySubmission.length > 0 && revision?.submittedBy === userId)
+  );
+}
+
+/**
+ * 自己校了（{@link isSelfApprover}）の校了者がいて、その人の校了の前に独立確認が要る制作物か（D2。ポリシー値で切り替える）。
+ * 校了者が複数のときは、自己校了になる校了者が 1 人でもいれば真（独立確認の欄を出す・記録を受け付ける）。
+ * 要るのはその校了者本人の宣言だけ（{@link requiresIndependentConfirmationFor}）。revision は校了候補の版
  */
 export function requiresIndependentConfirmation(
   work: Pick<Work, "creatorIds" | "approverId" | "approverIds">,
   policy: ApprovalPolicy = defaultApprovalPolicy,
+  revision: Pick<Revision, "submittedBy"> | null = null,
+  submissionPolicy?: SubmissionPolicy,
 ): boolean {
   return (
     !policy.allowSelfApproval &&
-    approvalSetupOf(work).approverIds.some((id) => work.creatorIds.includes(id))
+    approvalSetupOf(work).approverIds.some((id) =>
+      isSelfApprover(work, revision, id, submissionPolicy),
+    )
   );
 }
 
-/** その校了者が宣言するのに独立確認が要るか（制作者本人が校了者のとき。D2 は校了者ごとに見る） */
+/** その校了者が宣言するのに独立確認が要るか（自己校了になる校了者のとき。D2 は校了者ごとに見る） */
 export function requiresIndependentConfirmationFor(
   work: Pick<Work, "creatorIds" | "approverId" | "approverIds">,
   userId: UserId,
   policy: ApprovalPolicy = defaultApprovalPolicy,
+  revision: Pick<Revision, "submittedBy"> | null = null,
+  submissionPolicy?: SubmissionPolicy,
 ): boolean {
   return (
-    !policy.allowSelfApproval && isApproverOf(work, userId) && work.creatorIds.includes(userId)
+    !policy.allowSelfApproval &&
+    isApproverOf(work, userId) &&
+    isSelfApprover(work, revision, userId, submissionPolicy)
   );
 }
 
@@ -253,6 +280,7 @@ export interface IndependentConfirmationRequest {
   revisionId: RevisionId;
   confirmerId: UserId;
   policy?: ApprovalPolicy;
+  submissionPolicy?: SubmissionPolicy;
 }
 
 /**
@@ -265,7 +293,8 @@ export interface IndependentConfirmationRequest {
 export function evaluateIndependentConfirmation(req: IndependentConfirmationRequest): Revision {
   const policy = req.policy ?? defaultApprovalPolicy;
   assertWorkActive(req.work);
-  if (!requiresIndependentConfirmation(req.work, policy))
+  const target = req.revisions.find((r) => r.id === req.revisionId) ?? null;
+  if (!requiresIndependentConfirmation(req.work, policy, target, req.submissionPolicy))
     throw new DomainError("approval_confirmation_not_needed", { workId: req.work.id });
   if (!isIndependentOf(req.work, req.confirmerId))
     throw new DomainError("approval_confirmer_not_independent", { confirmerId: req.confirmerId });
@@ -368,4 +397,16 @@ export function approvalProgressOf(
     revisionId,
     reached: declaredIds.length >= setup.quorum,
   };
+}
+
+/**
+ * その校了者が宣言すると、校了とみなす人数に届くか（宣言済みの人は数え直さない）。
+ * 校了の評価（{@link evaluateFinalization}）と、画面の「この宣言で校了」で同じ数え方をする
+ */
+export function declarationReachesQuorum(
+  progress: Pick<ApprovalProgress, "declaredIds" | "quorum">,
+  approverId: UserId,
+): boolean {
+  const { declaredIds, quorum } = progress;
+  return (declaredIds.includes(approverId) ? declaredIds.length : declaredIds.length + 1) >= quorum;
 }

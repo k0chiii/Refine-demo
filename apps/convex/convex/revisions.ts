@@ -1,5 +1,6 @@
 import {
   acceptingRevisionIdOf,
+  checkCapabilities,
   closeExpiredReviews,
   listCommentFileViews,
   loadAuthorizedWorkOwnGrants,
@@ -7,21 +8,15 @@ import {
   markRevisionViewed,
   presentThreadActivity,
   remindUpcomingDeadlinesBatch,
+  revisionCapabilities,
 } from "@mf100/application";
-import {
-  DomainError,
-  isAllowed,
-  isBeforeDeadline,
-  isDeadlineReached,
-  isUnresponded,
-  presentThread,
-  revisionLabel,
-} from "@mf100/domain";
+import { DomainError, presentThread, revisionLabel } from "@mf100/domain";
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import { internalMutation, mutation, query } from "./_generated/server";
 import { createAppContext, createReadContext } from "./lib/adapters.ts";
 import { runUseCase } from "./lib/errors.ts";
+import { submissionPolicy } from "./lib/policies.ts";
 import { requireUser } from "./lib/principal.ts";
 import { reactionViews, reactorIds } from "./lib/reactions.ts";
 import { activityOf, loadGroupNames, mentionViews } from "./lib/threadActivity.ts";
@@ -81,12 +76,15 @@ export const get = query({
         ...[...activity.values()].flatMap((a) => a.latestReplies.flatMap((r) => r.mentionGroupIds)),
       ]);
       const myAssignment = assignments.find((a) => a.reviewerId === principal.userId) ?? null;
-      const canManageChecks = isAllowed("work.edit", authz) || isAllowed("work.finalize", authz);
-      const canPostNow =
-        isAllowed("comment.post", authz) &&
-        work.lifecycle !== "finalized" &&
-        acceptingId === revision.id &&
-        isBeforeDeadline(now, revision.deadlineAt);
+      const { can, commentBlockedReason } = revisionCapabilities({
+        ...authz,
+        submissionPolicy,
+        revision,
+        acceptingRevisionId: acceptingId,
+        myAssignment,
+        now,
+      });
+      const checkCaps = checkCapabilities({ ...authz, assignedToRevision: myAssignment !== null });
       return {
         revision: {
           ...revision,
@@ -121,44 +119,13 @@ export const get = query({
           ...c,
           assignee: c.assigneeId ? users.get(c.assigneeId) : null,
           doneByUser: c.doneBy ? users.get(c.doneBy) : null,
-          canComplete:
-            c.state === "pending" &&
-            work.lifecycle !== "finalized" &&
-            (c.assigneeId === principal.userId || canManageChecks),
-          canWaive: c.state === "pending" && work.lifecycle !== "finalized" && canManageChecks,
+          ...checkCaps(c),
         })),
         myAssignment,
         acceptingRevisionId: acceptingId,
-        can: {
-          comment: canPostNow,
-          decide: isAllowed("comment.decide", authz) && work.lifecycle !== "finalized",
-          /** コメントを解決で閉じられる（採否を決められなくても、校了者は解決だけできる） */
-          resolve: isAllowed("comment.resolve", authz) && work.lifecycle !== "finalized",
-          reply: isAllowed("comment.reply", authz) && work.lifecycle !== "finalized",
-          assign: isAllowed("review.assign", authz),
-          addCheck: isAllowed("review.assign", authz) && work.lifecycle !== "finalized",
-          void:
-            isAllowed("revision.submit", authz) &&
-            work.lifecycle !== "finalized" &&
-            revision.reviewState === "open",
-          carryForward:
-            isAllowed("comment.decide", authz) &&
-            work.lifecycle !== "finalized" &&
-            acceptingId === revision.id,
-          completeReview: myAssignment !== null && isUnresponded(myAssignment),
-        },
+        can,
         /** UI が「なぜ投稿できないか」を説明するための理由 */
-        commentBlockedReason: canPostNow
-          ? null
-          : work.lifecycle === "finalized"
-            ? "finalized"
-            : revision.reviewState !== "open"
-              ? (revision.reviewClosedReason ?? "closed")
-              : isDeadlineReached(now, revision.deadlineAt)
-                ? "deadline"
-                : acceptingId !== revision.id
-                  ? "not_latest"
-                  : "forbidden",
+        commentBlockedReason,
       };
     });
   },

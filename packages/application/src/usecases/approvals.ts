@@ -17,11 +17,12 @@ import {
   evaluateFinalization,
   type ApprovalPolicy,
   type Principal,
+  type SubmissionPolicy,
   type Work,
 } from "@mf100/domain";
 import type { AppContext } from "../ports.ts";
 import { idempotent, loadAuthorizedWork } from "../shared.ts";
-import { excerpt, notify, personName, workStakeholders } from "./notifications.ts";
+import { excerpt, notifyEvent, personName } from "./notifications.ts";
 
 export interface FinalizeWorkInput {
   workId: string;
@@ -31,6 +32,8 @@ export interface FinalizeWorkInput {
   requestId?: string;
   /** 制度承認後に差し替えるポリシー。未指定なら安全側の既定値。 */
   policy?: ApprovalPolicy;
+  /** 提出のポリシー（代理提出を認めるときは、版を出した校了者も自己校了とみなす） */
+  submissionPolicy?: SubmissionPolicy;
   /**
    * 自動校正の未確認の指摘が残っているときの確認メモ（校了は止めない。記録だけ残す）。
    * 既存の校了条件（重大な指摘・専門確認・自己校了）はこれで緩めない。
@@ -83,6 +86,7 @@ export async function finalizeWork(
     if (notBefore !== undefined) req.confirmationsNotBefore = notBefore;
     if (input.exceptionReason !== undefined) req.exceptionReason = input.exceptionReason;
     if (input.policy !== undefined) req.policy = input.policy;
+    if (input.submissionPolicy !== undefined) req.submissionPolicy = input.submissionPolicy;
     const outcome = evaluateFinalization(req);
 
     const now = ctx.clock.now();
@@ -149,12 +153,11 @@ export async function finalizeWork(
       after: { lifecycle: "finalized", finalRevisionId: outcome.revision.id },
       at: now,
     });
-    const reviewers = (await ctx.assignments.listByRevision(outcome.revision.id)).map(
-      (a) => a.reviewerId,
-    );
+    const reviewers = await ctx.assignments.listByRevision(outcome.revision.id);
     const who = (await personName(ctx, principal.userId)) ?? "校了者";
     const exception = event.action === "exception_finalized";
-    await notify(ctx, [...workStakeholders(work), ...reviewers], principal.userId, {
+    const context = { actorId: principal.userId, work, reviewers };
+    await notifyEvent(ctx, { type: "work_finalized" }, context, {
       kind: "work_finalized",
       title: exception ? "制作物が例外校了しました" : "制作物が校了しました",
       body: `「${work.title}」${revisionLabel(outcome.revision)}を${who}が${exception ? "例外校了" : "校了"}しました${
@@ -202,12 +205,17 @@ export async function reopenWork(
     at: now,
   });
   const who = (await personName(ctx, principal.userId)) ?? "校了者";
-  await notify(ctx, workStakeholders(work), principal.userId, {
-    kind: "work_reopened",
-    title: "校了が解除されました",
-    body: `「${work.title}」を${who}が再開しました（理由: ${excerpt(reason, 80)}）`,
-    workId: work.id,
-  });
+  await notifyEvent(
+    ctx,
+    { type: "work_reopened" },
+    { actorId: principal.userId, work },
+    {
+      kind: "work_reopened",
+      title: "校了が解除されました",
+      body: `「${work.title}」を${who}が再開しました（理由: ${excerpt(reason, 80)}）`,
+      workId: work.id,
+    },
+  );
   const { quorum } = approvalSetupOf(next);
   return { work: next, event, finalized: false, declared: 0, quorum };
 }
@@ -224,6 +232,7 @@ export interface ConfirmIndependentlyInput {
   revisionId: string;
   note?: string;
   policy?: ApprovalPolicy;
+  submissionPolicy?: SubmissionPolicy;
 }
 
 /**
@@ -246,6 +255,7 @@ export async function confirmIndependently(
     confirmerId: principal.userId,
   };
   if (input.policy !== undefined) req.policy = input.policy;
+  if (input.submissionPolicy !== undefined) req.submissionPolicy = input.submissionPolicy;
   evaluateIndependentConfirmation(req);
 
   const notBefore = lastReopenedAt(await ctx.approvals.listByWork(work.id));
@@ -297,14 +307,17 @@ export interface ConfirmationStatus {
 export async function getConfirmationStatus(
   ctx: AppContext,
   principal: Principal,
-  input: { workId: string; policy?: ApprovalPolicy },
+  input: { workId: string; policy?: ApprovalPolicy; submissionPolicy?: SubmissionPolicy },
 ): Promise<ConfirmationStatus> {
   const { work, grants } = await loadAuthorizedWork(ctx, principal, input.workId, "work.view");
-  const policy = input.policy;
-  const required = work.lifecycle === "active" && requiresIndependentConfirmation(work, policy);
-  const requiredForMe =
-    required && requiresIndependentConfirmationFor(work, principal.userId, policy);
+  const { policy, submissionPolicy } = input;
   const candidate = latestStandardRevision(await ctx.revisions.listByWork(work.id));
+  const required =
+    work.lifecycle === "active" &&
+    requiresIndependentConfirmation(work, policy, candidate, submissionPolicy);
+  const requiredForMe =
+    required &&
+    requiresIndependentConfirmationFor(work, principal.userId, policy, candidate, submissionPolicy);
   if (!required || !candidate)
     return {
       required,

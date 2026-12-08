@@ -28,7 +28,7 @@ import {
 } from "@mf100/domain";
 import type { AppContext } from "../ports.ts";
 import { loadAuthorizedWork } from "../shared.ts";
-import { excerpt, notify, personName } from "./notifications.ts";
+import { excerpt, notifyEvent, personName } from "./notifications.ts";
 
 /**
  * 表記統一ルールの管理（閲覧・編集・無効化・履歴・カテゴリ・カテゴリ管理者・取り込み・変更提案）。
@@ -636,18 +636,22 @@ export async function proposeRule(
     after: proposal,
     at: now,
   });
-  const managers = (await ctx.notation.listManagers())
-    .filter((m) => m.categoryCode === input.categoryCode)
-    .map((m) => m.userId);
+  const ruleManagers = await ctx.notation.listManagers();
   const who = await personName(ctx, principal.userId);
-  await notify(ctx, managers, principal.userId, {
-    kind: "rule_proposed",
-    title: "表記ルールの提案が届きました",
-    // 担当者が元の制作物を見られるとは限らないので、文脈と重なる題名は出さない（一覧と同じ保護）
-    body: `${who ? `${who}から・` : ""}カテゴリ ${input.categoryCode}「${publicProposalTitle(proposal)}」: ${
-      proposal.reason?.trim() ? excerpt(proposal.reason) : "理由の記載なし"
-    }`,
-  });
+  const event = { type: "rule_proposed", categoryCode: input.categoryCode } as const;
+  await notifyEvent(
+    ctx,
+    event,
+    { actorId: principal.userId, ruleManagers },
+    {
+      kind: "rule_proposed",
+      title: "表記ルールの提案が届きました",
+      // 担当者が元の制作物を見られるとは限らないので、文脈と重なる題名は出さない（一覧と同じ保護）
+      body: `${who ? `${who}から・` : ""}カテゴリ ${input.categoryCode}「${publicProposalTitle(proposal)}」: ${
+        proposal.reason?.trim() ? excerpt(proposal.reason) : "理由の記載なし"
+      }`,
+    },
+  );
   return { proposal, merged: false };
 }
 
@@ -789,16 +793,21 @@ export async function decideRuleProposal(
     at: now,
   });
   const who = await personName(ctx, principal.userId);
-  await notify(ctx, [p.proposedBy, ...p.supporters], principal.userId, {
-    kind: "rule_proposal_decided",
-    title:
-      input.decision === "approve"
-        ? "表記ルールの提案が承認されました"
-        : "表記ルールの提案が却下されました",
-    body: `「${publicProposalTitle(p)}」${who ? `・${who}` : ""}${
-      next.decisionNote?.trim() ? `: ${excerpt(next.decisionNote)}` : ""
-    }`,
-  });
+  await notifyEvent(
+    ctx,
+    { type: "rule_proposal_decided" },
+    { actorId: principal.userId, proposal: p },
+    {
+      kind: "rule_proposal_decided",
+      title:
+        input.decision === "approve"
+          ? "表記ルールの提案が承認されました"
+          : "表記ルールの提案が却下されました",
+      body: `「${publicProposalTitle(p)}」${who ? `・${who}` : ""}${
+        next.decisionNote?.trim() ? `: ${excerpt(next.decisionNote)}` : ""
+      }`,
+    },
+  );
   return next;
 }
 

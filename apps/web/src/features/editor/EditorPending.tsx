@@ -1,10 +1,13 @@
+import { api } from "@mf100/convex/api";
 import type { MediaType } from "@mf100/domain";
 import { useNavigate } from "@tanstack/react-router";
+import { useQuery } from "convex/react";
 import { useEffect } from "react";
 import { PinButton } from "@/features/home/PinButton";
 import { preloadViewers } from "@/features/annotation/lazyViewers";
 import { useMedia } from "@/lib/useMedia";
 import { workHint } from "@/lib/workHint";
+import { readWorksListFilter } from "@/lib/workspace";
 import { AppBarSlot } from "@/ui/AppBarSlot";
 import { Loading } from "@/ui/Loading";
 import { M3eIcon } from "@m3e/react/icon";
@@ -20,6 +23,7 @@ import { M3eToolbar } from "@m3e/react/toolbar";
  */
 export function EditorPending({ workId }: { workId: string }) {
   const navigate = useNavigate();
+  const me = useQuery(api.me.me, {});
   const mobile = useMedia("(max-width: 839px)");
   const hint = workHint(workId);
   const mediaType = hint?.mediaType;
@@ -31,7 +35,7 @@ export function EditorPending({ workId }: { workId: string }) {
       <AppBarSlot slot="leading">
         <M3eIconButton
           aria-label="制作物一覧へ戻る"
-          onClick={() => void navigate({ to: "/works" })}
+          onClick={() => void navigate({ to: "/works", search: readWorksListFilter(me?.id) })}
         >
           <M3eIcon name="arrow_back" className="icon--mirror" />
         </M3eIconButton>

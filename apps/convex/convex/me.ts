@@ -1,10 +1,5 @@
-import {
-  canManageGroups,
-  hasOrgPermission,
-  orgPermissions,
-  parseAvatarConfig,
-  validateAvatarConfig,
-} from "@mf100/domain";
+import { accountCapabilities } from "@mf100/application";
+import { parseAvatarConfig, validateAvatarConfig } from "@mf100/domain";
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { runUseCase } from "./lib/errors.ts";
@@ -24,12 +19,8 @@ export const me = query({
       name: userDisplayName(user),
       email: user.email ?? null,
       isSystemAdmin: user.isSystemAdmin ?? false,
-      /** 制作物を登録する権限（Nogiku の組織権限 works:create）。登録の入口は、これに canAssignApprovers も要る。認可はサーバーで別に確かめる */
-      canCreateWorks: hasOrgPermission(principal, orgPermissions.worksCreate),
-      /** 校了者を決められるか（Nogiku の組織権限 approvers:assign）。登録の入口・一覧と編集の校了者の編集を出すかに使う */
-      canAssignApprovers: hasOrgPermission(principal, orgPermissions.approversAssign),
-      /** メンションのグループを作る・変える・消せるか（組織権限 groups:manage か、システム管理者）。管理の入口とタブを出すかに使う */
-      canManageGroups: canManageGroups(principal),
+      /** 制作物の登録・校了者の決定・グループの管理の権限（canCreateWorks・canAssignApprovers・canManageGroups）。認可はサーバーで別に確かめる */
+      ...accountCapabilities(principal),
       source: user.source ?? null,
       mock: process.env.NOGIKU_MOCK_ENABLED === "true",
       /** 本人が選んだアバター（無ければ null。メールから決まる絵） */

@@ -34,7 +34,7 @@ packages/application（ユースケース）→ packages/domain
 同じ契約を 4 つの層で確かめる。
 
 1. application のテストの差し替え。`vite.config.ts` の alias が、application のテスト 40 本の `../testing/inMemory.ts` だけを `src/testing/context.ts`（SQLite 版）へ差し替える。テストは 1 行も変えない。40 ファイル 351 件が SQLite で通る。
-2. 差分テスト（`src/differential.test.ts`）。同じ手順の表（463 行、読み取り 41 関数）を Convex（convex-test）と Cloudflare（Node 上の偽の DO）に流し、戻りを突き合わせる。直さない差は理由つきの許可表だけ（派生表の版の印・不透明な cursor・audit の id）。当たらなくなった許可は赤くなる。
+2. 差分テスト（`src/differential.test.ts`）。同じ手順の表（471 行、読み取り 42 関数）を Convex（convex-test）と Cloudflare（Node 上の偽の DO）に流し、戻りを突き合わせる。直さない差は理由つきの許可表だけ（派生表の版の印・不透明な cursor・audit の id）。当たらなくなった許可は赤くなる。
 3. Node の HTTP テスト（`src/*.test.ts` 16 ファイル 256 件）。`POST /f/:name` の一周、サービス認証、巻き戻し、通知、認証、配信、AI、仕事、清掃、取り込み。全体では 56 ファイル 607 件。
 4. 本物の Worker + Durable Object。`scripts/smoke.sh`（401 / 404 / 400 / 403 / 409 / 200、WebSocket の変更通知、cron の入口、サービス秘密、清掃、取り込みの往復）。web の E2E は `apps/web/e2e/specs/cloudflare-smoke.spec.ts` の 1 本（サインイン → 制作物の登録 → 別タブへの反映）。
 
@@ -65,7 +65,7 @@ web の E2E の起こし方は spec の先頭のコメントにある。CI の�
 | document DB + index                                       | Durable Object の SQLite。文書表 + 生成列 + index（`src/sqlite`）                                                                                                                   | 実装済 |                                                                                                                            |
 | mutation = 直列化されたトランザクション                   | DO の入力ゲート + `storage.transaction()`。途中で投げたら何も残らない（`src/db.ts`、`src/run.ts`）                                                                                  | 実装済 | 書き込みは全体で直列（DO 1 つ）                                                                                            |
 | query の購読                                              | DO の WebSocket。書いた表の名前を配り、web の client（`apps/web/src/cloudflare/client.ts`）が読んだ表の交わる query だけ読み直す                                                    | 実装済 | 粒度は表（Convex は読んだ範囲）。通信の失敗は黙って待つ                                                                    |
-| 公開関数 133（query 55 / mutation 76 / action 2）         | `POST /f/<module>:<fn>`。`src/functions/*`                                                                                                                                          | 実装済 | 133 本とも登録表にある。web / api が使う 126 本は parity で機械的に照合                                                    |
+| 公開関数 134（query 56 / mutation 76 / action 2）         | `POST /f/<module>:<fn>`。`src/functions/*`                                                                                                                                          | 実装済 | 134 本とも登録表にある。web / api が使う 127 本は parity で機械的に照合                                                    |
 | 引数の検証（`v.object`）                                  | 全関数の `args` が zod の `strictObject`。未知の鍵を拒む。不正は 400 `invalid_args`                                                                                                 | 実装済 |                                                                                                                            |
 | 認可（Principal の組み立て）                              | DO の中で users / groups / teams から組む（`src/functions/principal.ts`）。ユースケースは Convex と同じ                                                                             | 実装済 |                                                                                                                            |
 | 認証（Convex Auth + Nogiku OIDC）                         | Worker が OIDC を自分で回し、ES256 の JWT と JWKS を出す（`src/auth`）。モック（`POST /auth/mock`）、refresh の回転、PKCE と同じ形で verifier に結び付けた一時コード（`challenge`） | 部分   | 本物の Nogiku とは未接続（テストは偽の issuer）                                                                            |
@@ -114,10 +114,10 @@ Convex に無い名前が登録表に 5 本ある（`collaboration:getSnapshot` 
 
 ### 出力
 
-- 公開（api.*）: 133（query 55 / mutation 76 / action 2）のうち Cloudflare にある 133
+- 公開（api.*）: 134（query 56 / mutation 76 / action 2）のうち Cloudflare にある 134
 - 内部（internal.*）: 49 のうち Cloudflare にある 20
-- web / api が使う公開関数: 126 のうち Cloudflare にある 126（無い 0）
-- 登録表: 158（Convex に無い名前 5: collaboration:getSnapshot, collaboration:getSteps, collaboration:latestVersion, collaboration:submitSnapshot, collaboration:submitSteps）
+- web / api が使う公開関数: 127 のうち Cloudflare にある 127（無い 0）
+- 登録表: 159（Convex に無い名前 5: collaboration:getSnapshot, collaboration:getSteps, collaboration:latestVersion, collaboration:submitSnapshot, collaboration:submitSteps）
 
 | 名前                                | Convex の種類 | 公開/内部 | web・api が使う | Cloudflare にある |
 | ----------------------------------- | ------------- | --------- | --------------- | ----------------- |

@@ -43,11 +43,10 @@ export function VersionsTab({
     setVoidDraft(null);
   });
   const current = work.revisions.find((r) => r.id === currentId) ?? null;
-  const active = work.work.lifecycle === "active";
 
   return (
     <div className="versions">
-      {work.can.submit && active ? (
+      {work.actions.submit || work.actions.proxySubmit ? (
         <div className="row versions__actions">
           {/* SNS 投稿の版は投稿の編集から出す（本文・画像・記録を 1 つの版にする）。添付のダイアログは出さない */}
           {work.work.mediaType === "sns" ? (
@@ -110,10 +109,14 @@ export function VersionsTab({
                     (closedReasonLabel[r.reviewClosedReason ?? ""] ?? "次版作成中")
                   )}
                   {" · "}
-                  {r.submitter?.name}・{formatJstShort(r.submittedAt)}
+                  {r.submitter?.name}
+                  {r.proxyReason !== null ? "（代理提出）" : ""}・{formatJstShort(r.submittedAt)}
                   {r.unresolvedCount > 0 ? `・未対応 ${r.unresolvedCount}` : ""}
                   {r.pendingChecks.length > 0 ? `・専門確認 ${r.pendingChecks.length}` : ""}
                 </div>
+                {r.proxyReason !== null ? (
+                  <div className="small muted">代理提出の理由: {r.proxyReason}</div>
+                ) : null}
                 {r.changeSummary ? <div className="small">{r.changeSummary}</div> : null}
                 {r.focusNotes ? (
                   <div className="small muted">見てほしい観点: {r.focusNotes}</div>

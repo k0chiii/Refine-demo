@@ -18,6 +18,7 @@ import {
 } from "@mf100/application";
 import { DomainError } from "@mf100/domain";
 import { z } from "zod";
+import { submissionPolicy } from "../policies.ts";
 import { mutation, query, type FnDef } from "./define.ts";
 import {
   object,
@@ -84,7 +85,10 @@ export const submissions = {
       requestId: z.string().optional(),
     }),
     handler: async (ctx, args) => {
-      const { session, items } = await prepareSubmission(ctx.db, ctx.principal!, args);
+      const { session, items } = await prepareSubmission(ctx.db, ctx.principal!, {
+        ...args,
+        policy: submissionPolicy,
+      });
       return {
         sessionId: session.id,
         expiresAt: session.expiresAt,
@@ -103,13 +107,15 @@ export const submissions = {
   "submissions:beginUpload": mutation({
     auth: upload,
     args: object({ itemId: z.string() }),
-    handler: async (ctx, args) => beginItemUpload(ctx.db, ctx.principal!, args),
+    handler: async (ctx, args) =>
+      beginItemUpload(ctx.db, ctx.principal!, { ...args, policy: submissionPolicy }),
   }),
 
   "submissions:resumeUpload": mutation({
     auth: upload,
     args: object({ attemptId: z.string() }),
-    handler: async (ctx, args) => resumeItemUpload(ctx.db, ctx.principal!, args),
+    handler: async (ctx, args) =>
+      resumeItemUpload(ctx.db, ctx.principal!, { ...args, policy: submissionPolicy }),
   }),
 
   /** 検証完了: R2 が sha256 を確かめた試行を、項目がまだ受付中・未検証なら原子的に採用する */
@@ -126,7 +132,10 @@ export const submissions = {
       figma: vFigmaImportMeta.optional(),
     }),
     handler: async (ctx, args) => {
-      const item = await completeItemUpload(ctx.db, ctx.principal!, args);
+      const item = await completeItemUpload(ctx.db, ctx.principal!, {
+        ...args,
+        policy: submissionPolicy,
+      });
       return { status: item.status, failureMessage: item.failureMessage ?? null };
     },
   }),
@@ -157,13 +166,14 @@ export const submissions = {
       sessionId: vId,
       requestId: z.string().optional(),
       expectedWorkVersion: z.number().optional(),
+      /** 統括が制作者の代わりに出すとき（代理提出）の理由 */
+      proxyReason: z.string().optional(),
     }),
     handler: async (ctx, args) => {
-      const { revision, supersededRevisionId } = await confirmSubmission(
-        ctx.db,
-        ctx.principal!,
-        args,
-      );
+      const { revision, supersededRevisionId } = await confirmSubmission(ctx.db, ctx.principal!, {
+        ...args,
+        policy: submissionPolicy,
+      });
       return {
         revisionId: revision.id,
         sequence: revision.sequence,
@@ -178,7 +188,10 @@ export const submissions = {
     auth: "user",
     args: object({ revisionId: vId, reason: z.string() }),
     handler: async (ctx, args) => {
-      const r = await voidRevisionUseCase(ctx.db, ctx.principal!, args);
+      const r = await voidRevisionUseCase(ctx.db, ctx.principal!, {
+        ...args,
+        policy: submissionPolicy,
+      });
       return { reviewState: r.reviewState };
     },
   }),

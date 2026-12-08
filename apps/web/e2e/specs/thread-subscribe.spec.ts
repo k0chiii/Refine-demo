@@ -45,7 +45,9 @@ test.describe("スレッドの購読", { tag: "@core" }, () => {
     await reviewerReplies("4 ページ目もお願いします。");
     await app.signInAs("mock-nogiku-creator");
     const items = await app.notifications();
-    await expect(items).toHaveCount(before + 1);
+    // ベルは主題（スレッド）ごとに 1 項目なので、購読した後の返信は同じスレッドの項目に数えられる
+    await expect(items).toHaveCount(before);
+    await expect(items.first()).toHaveAttribute("data-count", "2");
     await items.first().click();
     await page.waitForURL((u) => u.searchParams.get("thread") === threadId);
     const opened = page.locator(`.thread-panel[data-thread-panel="${threadId}"]`);

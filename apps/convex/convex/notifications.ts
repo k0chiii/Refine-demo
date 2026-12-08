@@ -1,5 +1,6 @@
 import {
   listMyNotifications,
+  listNotificationFeed,
   markAllNotificationsRead,
   markNotificationRead,
   markNotificationUnread,
@@ -24,6 +25,23 @@ export const list = query({
     const { principal } = await requireUser(ctx);
     return runUseCase(() =>
       listMyNotifications(createReadContext(ctx.db), principal, Math.min(limit ?? 50, 200), {
+        unreadOnly: unreadOnly === true,
+      }),
+    );
+  },
+});
+
+/**
+ * ベルの一覧: 新しい順の limit 件を主題（スレッド → 版 → 制作物）ごとに 1 項目にまとめる。
+ * 件数・未読は窓の中だけで数え、窓より古い通知があれば hasMore
+ */
+export const feed = query({
+  args: { limit: v.optional(v.number()), unreadOnly: v.optional(v.boolean()) },
+  handler: async (ctx, { limit, unreadOnly }) => {
+    const { principal } = await requireUser(ctx);
+    return runUseCase(() =>
+      listNotificationFeed(createReadContext(ctx.db), principal, {
+        limit: Math.min(limit ?? 50, 200),
         unreadOnly: unreadOnly === true,
       }),
     );

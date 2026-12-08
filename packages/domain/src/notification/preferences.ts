@@ -27,6 +27,7 @@ export const SLACK_NOTIFICATION_UI_ENABLED = false;
 export const NOTIFICATION_CATEGORIES = [
   "mention", // メンション
   "reply", // 返信・コメント
+  "decision", // コメントの採否
   "assignment", // 割当・確認依頼
   "deadline", // 期限・リマインド
   "rule", // 表記ルールの提案
@@ -38,7 +39,8 @@ export type NotificationCategory = (typeof NOTIFICATION_CATEGORIES)[number];
 /**
  * 通知の種類（kind）→ 分類。notify に渡す kind はすべてここに載せる（テストで確かめる）。
  * - mention: 自分が名指しされた
- * - reply: 自分の制作物・スレッドへのコメントや返信、その採否
+ * - reply: 自分の制作物・スレッドへのコメントや返信
+ * - decision: 自分のスレッドの採否（既定でオフ。DEFAULT_OFF_CATEGORIES）
  * - assignment: 自分への割当・専門確認の依頼
  * - deadline: 締切が近い
  * - rule: 表記ルールの提案とその結果
@@ -49,7 +51,7 @@ export const NOTIFICATION_KIND_CATEGORY = {
   feedback_mentioned: "mention",
   comment_posted: "reply",
   feedback_posted: "reply",
-  comment_decided: "reply",
+  comment_decided: "decision",
   review_assigned: "assignment",
   comment_assigned: "assignment",
   check_requested: "assignment",
@@ -84,11 +86,27 @@ export interface NotificationPrefs {
   slackEmail?: string;
 }
 
+/**
+ * 既定でオフの分類。オンにしたことが無ければ止める（行が無い人も、この分類ができる前に保存した人も）。
+ * 止める一覧（mutedCategories）だけでは「オン」と「切り替えたことが無い」を区別できないので、オンは enabledCategories に残す
+ */
+export const DEFAULT_OFF_CATEGORIES: readonly NotificationCategory[] = ["decision"];
+
 export const DEFAULT_NOTIFICATION_PREFS: NotificationPrefs = {
   showPreview: true,
-  mutedCategories: [],
+  mutedCategories: [...DEFAULT_OFF_CATEGORIES],
   channels: [],
 };
+
+/** 保存する形。enabledCategories は既定でオフの分類のうちオンにしたもの（前からある行には無い） */
+export function storedNotificationPrefs<T extends { mutedCategories: readonly string[] }>(
+  prefs: T,
+): T & { enabledCategories: NotificationCategory[] } {
+  return {
+    ...prefs,
+    enabledCategories: DEFAULT_OFF_CATEGORIES.filter((c) => !prefs.mutedCategories.includes(c)),
+  };
+}
 
 /**
  * 保存された設定（無ければ既定）を、決まった形・順にそろえる。知らない分類・経路は捨てる。
@@ -98,18 +116,22 @@ export function normalizeNotificationPrefs(
   input?: {
     showPreview?: boolean;
     mutedCategories?: readonly string[];
+    enabledCategories?: readonly string[];
     channels?: readonly string[];
     slackWorkspaceId?: string | null;
     slackEmail?: string | null;
   } | null,
 ): NotificationPrefs {
   const muted = new Set(input?.mutedCategories ?? []);
+  const enabled = new Set(input?.enabledCategories ?? []);
   const channels = new Set(input?.channels ?? []);
   const slackWorkspaceId = input?.slackWorkspaceId?.trim();
   const slackEmail = input?.slackEmail?.trim();
   return {
     showPreview: input?.showPreview ?? DEFAULT_NOTIFICATION_PREFS.showPreview,
-    mutedCategories: NOTIFICATION_CATEGORIES.filter((c) => muted.has(c)),
+    mutedCategories: NOTIFICATION_CATEGORIES.filter(
+      (c) => muted.has(c) || (DEFAULT_OFF_CATEGORIES.includes(c) && !enabled.has(c)),
+    ),
     channels: ACCOUNT_CHANNELS.filter((c) => channels.has(c)),
     ...(slackWorkspaceId ? { slackWorkspaceId } : {}),
     ...(slackEmail ? { slackEmail } : {}),
@@ -154,9 +176,9 @@ export function validateNotificationPrefsPatch(patch: NotificationPrefsPatch): V
     const known = new Set<string>(NOTIFICATION_CATEGORIES);
     if (patch.mutedCategories.some((c) => !known.has(c)))
       throw new DomainError("notification_prefs_invalid", { field: "mutedCategories" });
-    out.mutedCategories = normalizeNotificationPrefs({
-      mutedCategories: patch.mutedCategories,
-    }).mutedCategories;
+    // 送られた一覧が止める分類の全部（既定でオフの分類も、外してあればオン）
+    const muted = new Set(patch.mutedCategories);
+    out.mutedCategories = NOTIFICATION_CATEGORIES.filter((c) => muted.has(c));
   }
   if (patch.channels !== undefined) {
     const known = new Set<string>(ACCOUNT_CHANNELS);

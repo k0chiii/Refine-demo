@@ -2,7 +2,7 @@
 
 このファイルは `node scripts/ui-strings.mjs` が作る。手で編集しない。古いかどうかは `node scripts/ui-strings.mjs --check` で確かめる。
 
-合計 2829 件（同じファイルの同じ文字列をまとめて 2543 行）。
+合計 2849 件（同じファイルの同じ文字列をまとめて 2562 行）。
 
 画面に出うる日本語の文字列だけを拾う。コメント・テスト・デモのシード・ログ・比較や検索に使うだけの文字列は含めない。`${…}` は実行時に値が入る場所。場所の `path:行` が複数あるときは、同じファイルの複数の行に同じ文字列がある。
 
@@ -12,23 +12,23 @@
 
 | 文字列 | 場所 |
 | --- | --- |
-| `制作` | apps/web/src/routes/_app.tsx:153 |
-| `校正` | apps/web/src/routes/_app.tsx:154 |
-| `制作物` | apps/web/src/routes/_app.tsx:155 |
-| `表記ルール` | apps/web/src/routes/_app.tsx:159 |
-| `管理` | apps/web/src/routes/_app.tsx:162 |
-| `${it.label}（やること ${checkTodo} 件）` | apps/web/src/routes/_app.tsx:183 |
-| `版を提出` | apps/web/src/routes/_app.tsx:227 |
-| `新しく書く` | apps/web/src/routes/_app.tsx:228 |
-| `作成` | apps/web/src/routes/_app.tsx:233,234,239,423 |
-| `アカウント: ${me.name}` | apps/web/src/routes/_app.tsx:252 |
-| `アバターを変更` | apps/web/src/routes/_app.tsx:264 |
-| `通知の設定` | apps/web/src/routes/_app.tsx:276 |
-| `アプリとしてインストール` | apps/web/src/routes/_app.tsx:294 |
-| `サインアウト` | apps/web/src/routes/_app.tsx:301 |
-| `主要ナビゲーション` | apps/web/src/routes/_app.tsx:325,451 |
-| `メニューを閉じる` | apps/web/src/routes/_app.tsx:330 |
-| `メニューを開く` | apps/web/src/routes/_app.tsx:330 |
+| `制作` | apps/web/src/routes/_app.tsx:154 |
+| `校正` | apps/web/src/routes/_app.tsx:155 |
+| `制作物` | apps/web/src/routes/_app.tsx:156 |
+| `表記ルール` | apps/web/src/routes/_app.tsx:160 |
+| `管理` | apps/web/src/routes/_app.tsx:163 |
+| `${it.label}（やること ${checkTodo} 件）` | apps/web/src/routes/_app.tsx:184 |
+| `版を提出` | apps/web/src/routes/_app.tsx:233 |
+| `新しく書く` | apps/web/src/routes/_app.tsx:234 |
+| `作成` | apps/web/src/routes/_app.tsx:239,240,245,429 |
+| `アカウント: ${me.name}` | apps/web/src/routes/_app.tsx:258 |
+| `アバターを変更` | apps/web/src/routes/_app.tsx:270 |
+| `通知の設定` | apps/web/src/routes/_app.tsx:282 |
+| `アプリとしてインストール` | apps/web/src/routes/_app.tsx:300 |
+| `サインアウト` | apps/web/src/routes/_app.tsx:307 |
+| `主要ナビゲーション` | apps/web/src/routes/_app.tsx:331,457 |
+| `メニューを閉じる` | apps/web/src/routes/_app.tsx:336 |
+| `メニューを開く` | apps/web/src/routes/_app.tsx:336 |
 
 ## 画面 routes/_app/admin.tsx
 
@@ -225,38 +225,45 @@
 
 ## 画面 routes/_app/works/index.tsx
 
-33 件（28 行）
+41 件（35 行）
 
 | 文字列 | 場所 |
 | --- | --- |
-| `校正期日順` | apps/web/src/routes/_app/works/index.tsx:35 |
-| `校了目標日順` | apps/web/src/routes/_app/works/index.tsx:36 |
-| `制作物名順` | apps/web/src/routes/_app/works/index.tsx:37 |
-| `状態順` | apps/web/src/routes/_app/works/index.tsx:38 |
-| `担当順` | apps/web/src/routes/_app/works/index.tsx:39 |
-| `制作担当順` | apps/web/src/routes/_app/works/index.tsx:40 |
-| `担当` | apps/web/src/routes/_app/works/index.tsx:42,337 |
-| `制作担当` | apps/web/src/routes/_app/works/index.tsx:42 |
-| `制作物` | apps/web/src/routes/_app/works/index.tsx:172 |
-| `制作物を登録` | apps/web/src/routes/_app/works/index.tsx:176,177 |
-| `ピン留めのフィルター` | apps/web/src/routes/_app/works/index.tsx:191 |
-| `ピン留め` | apps/web/src/routes/_app/works/index.tsx:197 |
-| `状態のフィルター` | apps/web/src/routes/_app/works/index.tsx:201 |
-| `担当のフィルター` | apps/web/src/routes/_app/works/index.tsx:215 |
-| `大ジャンル` | apps/web/src/routes/_app/works/index.tsx:231,235 |
-| `大ジャンルのフィルター: ${…}` | apps/web/src/routes/_app/works/index.tsx:232 |
-| `指定なし` | apps/web/src/routes/_app/works/index.tsx:232,343 |
-| `指定しない` | apps/web/src/routes/_app/works/index.tsx:240,348 |
-| `並べ替え: ${…}` | apps/web/src/routes/_app/works/index.tsx:258 |
-| `並べ替え` | apps/web/src/routes/_app/works/index.tsx:261 |
-| `制作物を読み込んでいます` | apps/web/src/routes/_app/works/index.tsx:277 |
-| `「${q}」に一致する制作物はありません` | apps/web/src/routes/_app/works/index.tsx:281 |
-| `条件に合う制作物はありません` | apps/web/src/routes/_app/works/index.tsx:283 |
-| `制作物がありません。「制作物を登録」から登録できます。` | apps/web/src/routes/_app/works/index.tsx:285 |
-| `制作物がありません` | apps/web/src/routes/_app/works/index.tsx:286 |
-| `制作` | apps/web/src/routes/_app/works/index.tsx:337 |
-| `${…}のフィルター: ${…}` | apps/web/src/routes/_app/works/index.tsx:343 |
-| `${t.name}（局全体）` | apps/web/src/routes/_app/works/index.tsx:353 |
+| `校正期日順` | apps/web/src/routes/_app/works/index.tsx:41 |
+| `校了目標日順` | apps/web/src/routes/_app/works/index.tsx:42 |
+| `制作物名順` | apps/web/src/routes/_app/works/index.tsx:43 |
+| `状態順` | apps/web/src/routes/_app/works/index.tsx:44 |
+| `担当順` | apps/web/src/routes/_app/works/index.tsx:45 |
+| `制作担当順` | apps/web/src/routes/_app/works/index.tsx:46 |
+| `担当` | apps/web/src/routes/_app/works/index.tsx:48,347 |
+| `制作担当` | apps/web/src/routes/_app/works/index.tsx:48 |
+| `制作者` | apps/web/src/routes/_app/works/index.tsx:50 |
+| `校了者` | apps/web/src/routes/_app/works/index.tsx:50 |
+| `制作物` | apps/web/src/routes/_app/works/index.tsx:171 |
+| `制作物を登録` | apps/web/src/routes/_app/works/index.tsx:175,176 |
+| `ピン留めのフィルター` | apps/web/src/routes/_app/works/index.tsx:190 |
+| `ピン留め` | apps/web/src/routes/_app/works/index.tsx:196 |
+| `状態のフィルター` | apps/web/src/routes/_app/works/index.tsx:200 |
+| `担当のフィルター` | apps/web/src/routes/_app/works/index.tsx:214 |
+| `大ジャンル` | apps/web/src/routes/_app/works/index.tsx:238,242 |
+| `大ジャンルのフィルター: ${…}` | apps/web/src/routes/_app/works/index.tsx:239 |
+| `指定なし` | apps/web/src/routes/_app/works/index.tsx:239,353,396 |
+| `指定しない` | apps/web/src/routes/_app/works/index.tsx:247,358 |
+| `フィルターを解除` | apps/web/src/routes/_app/works/index.tsx:269 |
+| `並べ替え: ${…}` | apps/web/src/routes/_app/works/index.tsx:277 |
+| `並べ替え` | apps/web/src/routes/_app/works/index.tsx:280 |
+| `制作物を読み込んでいます` | apps/web/src/routes/_app/works/index.tsx:296 |
+| `「${q}」に一致する制作物はありません` | apps/web/src/routes/_app/works/index.tsx:300 |
+| `条件に合う制作物はありません` | apps/web/src/routes/_app/works/index.tsx:302 |
+| `制作物がありません。「制作物を登録」から登録できます。` | apps/web/src/routes/_app/works/index.tsx:304 |
+| `制作物がありません` | apps/web/src/routes/_app/works/index.tsx:305 |
+| `制作` | apps/web/src/routes/_app/works/index.tsx:347 |
+| `${…}のフィルター: ${…}` | apps/web/src/routes/_app/works/index.tsx:353 |
+| `${t.name}（局全体）` | apps/web/src/routes/_app/works/index.tsx:363 |
+| `${label}でフィルター: ${…}` | apps/web/src/routes/_app/works/index.tsx:396 |
+| `閉じる` | apps/web/src/routes/_app/works/index.tsx:410 |
+| `${label}でフィルター` | apps/web/src/routes/_app/works/index.tsx:413 |
+| `選択を解除` | apps/web/src/routes/_app/works/index.tsx:436 |
 
 ## 画面 routes/_app/write.tsx
 
@@ -457,115 +464,115 @@
 
 ## features/editor
 
-287 件（229 行）
+289 件（231 行）
 
 | 文字列 | 場所 |
 | --- | --- |
-| `横に一覧` | apps/web/src/features/editor/Editor.tsx:151 |
-| `ピンの高さに並べる` | apps/web/src/features/editor/Editor.tsx:152 |
-| `ピンだけ` | apps/web/src/features/editor/Editor.tsx:153 |
-| `位置なし` | apps/web/src/features/editor/Editor.tsx:228 |
-| `${…} の範囲` | apps/web/src/features/editor/Editor.tsx:231 |
-| `${…} の時点` | apps/web/src/features/editor/Editor.tsx:232 |
-| `範囲` | apps/web/src/features/editor/Editor.tsx:239 |
-| `位置` | apps/web/src/features/editor/Editor.tsx:239 |
-| `${draft.page} ページの${what}` | apps/web/src/features/editor/Editor.tsx:241 |
-| `画像の${what}` | apps/web/src/features/editor/Editor.tsx:241 |
-| `投稿のプレビュー` | apps/web/src/features/editor/Editor.tsx:606 |
-| `外部:` | apps/web/src/features/editor/Editor.tsx:609 |
-| `表記ルールに提案` | apps/web/src/features/editor/Editor.tsx:991 |
-| `SNS 投稿` | apps/web/src/features/editor/Editor.tsx:1047 |
-| `制作物を読み込んでいます` | apps/web/src/features/editor/Editor.tsx:1146,1897 |
-| `まだ版がありません${…}` | apps/web/src/features/editor/Editor.tsx:1151 |
-| `最初の版を提出` | apps/web/src/features/editor/Editor.tsx:1158,1163 |
-| `文章を書く` | apps/web/src/features/editor/Editor.tsx:1167 |
-| `版を読み込んでいます` | apps/web/src/features/editor/Editor.tsx:1175 |
-| `添付がありません` | apps/web/src/features/editor/Editor.tsx:1176 |
-| `${…}の外部リンク「${url}」` | apps/web/src/features/editor/Editor.tsx:1254 |
-| `この版` | apps/web/src/features/editor/Editor.tsx:1254,1388,1439 |
-| `ファイルを取得しています` | apps/web/src/features/editor/Editor.tsx:1278 |
-| `文章を読み込んでいます` | apps/web/src/features/editor/Editor.tsx:1317 |
-| `${…}の添付「${artifact.fileName}」` | apps/web/src/features/editor/Editor.tsx:1388,1439 |
-| `（${…} 取得）` | apps/web/src/features/editor/Editor.tsx:1420 |
-| `Figma で開く` | apps/web/src/features/editor/Editor.tsx:1426 |
-| `この形式はブラウザ内でプレビューできません${…}` | apps/web/src/features/editor/Editor.tsx:1454 |
-| `ダウンロード` | apps/web/src/features/editor/Editor.tsx:1457 |
-| `比較する添付がありません` | apps/web/src/features/editor/Editor.tsx:1465 |
-| `比較する版のファイルを取得しています` | apps/web/src/features/editor/Editor.tsx:1467 |
-| `比較する版の文章を読み込んでいます` | apps/web/src/features/editor/Editor.tsx:1490 |
-| `${…}の添付「${otherArtifact.fileName}」` | apps/web/src/features/editor/Editor.tsx:1518,1531 |
-| `比較する版` | apps/web/src/features/editor/Editor.tsx:1518,1531 |
-| `この形式は比較できません` | apps/web/src/features/editor/Editor.tsx:1537 |
-| `全体へのコメント` | apps/web/src/features/editor/Editor.tsx:1628,2033 |
-| `コメントのフィルター` | apps/web/src/features/editor/Editor.tsx:1631 |
-| `人のコメント` | apps/web/src/features/editor/Editor.tsx:1638 |
-| `自動校正 ${botCount}` | apps/web/src/features/editor/Editor.tsx:1645 |
-| `解決済み ${resolvedCount}` | apps/web/src/features/editor/Editor.tsx:1651 |
-| `解決済みを表示` | apps/web/src/features/editor/Editor.tsx:1651 |
-| `コメントを表示する` | apps/web/src/features/editor/Editor.tsx:1658,1659,2045,2046 |
-| `コメントを隠す` | apps/web/src/features/editor/Editor.tsx:1658,1659,2045,2046 |
-| `前版の未解決コメント` | apps/web/src/features/editor/Editor.tsx:1674 |
-| `前版の未解決コメント ${carryCandidates.length}` | apps/web/src/features/editor/Editor.tsx:1675 |
-| `この版へ持ち越す` | apps/web/src/features/editor/Editor.tsx:1689 |
-| `版を提出するとコメントできます` | apps/web/src/features/editor/Editor.tsx:1699 |
-| `コメントはありません` | apps/web/src/features/editor/Editor.tsx:1703 |
-| `サイドパネル` | apps/web/src/features/editor/Editor.tsx:1722,2266,2277 |
-| `コメント` | apps/web/src/features/editor/Editor.tsx:1727 |
-| `版` | apps/web/src/features/editor/Editor.tsx:1728,1779,2235 |
-| `情報` | apps/web/src/features/editor/Editor.tsx:1729,1780,2243 |
-| `コメント（${openCount}）` | apps/web/src/features/editor/Editor.tsx:1778,2227 |
-| `制作物一覧へ戻る` | apps/web/src/features/editor/Editor.tsx:1800 |
-| `校正中・校正期日 ${…}（${…}）` | apps/web/src/features/editor/Editor.tsx:1816 |
-| `次版作成中（${…}）` | apps/web/src/features/editor/Editor.tsx:1818 |
-| `・校了版` | apps/web/src/features/editor/Editor.tsx:1820 |
-| `校正を完了` | apps/web/src/features/editor/Editor.tsx:1861 |
-| `校正完了` | apps/web/src/features/editor/Editor.tsx:1864 |
-| `添付` | apps/web/src/features/editor/Editor.tsx:1873,2197 |
-| `旧版` | apps/web/src/features/editor/Editor.tsx:1909,2333 |
-| `新版` | apps/web/src/features/editor/Editor.tsx:1910,2334 |
-| `コメントできます` | apps/web/src/features/editor/Editor.tsx:1927 |
-| `ビューアの操作` | apps/web/src/features/editor/Editor.tsx:1944 |
-| `ページ送り` | apps/web/src/features/editor/Editor.tsx:1959 |
-| `前のページ` | apps/web/src/features/editor/Editor.tsx:1962 |
-| `次のページ` | apps/web/src/features/editor/Editor.tsx:1970 |
-| `表示倍率 ${…}%（押すと拡大・縮小）` | apps/web/src/features/editor/Editor.tsx:1988 |
-| `拡大・縮小` | apps/web/src/features/editor/Editor.tsx:1994 |
-| `縮小` | apps/web/src/features/editor/Editor.tsx:1997,2171 |
-| `表示倍率 ${…}%（押すと幅に合わせる）` | apps/web/src/features/editor/Editor.tsx:2009 |
-| `幅に合わせる` | apps/web/src/features/editor/Editor.tsx:2011,2175 |
-| `拡大` | apps/web/src/features/editor/Editor.tsx:2017,2167 |
-| `全体へのコメント（C）` | apps/web/src/features/editor/Editor.tsx:2034 |
-| `全体コメント` | apps/web/src/features/editor/Editor.tsx:2038 |
-| `文字の選択: コピーなど` | apps/web/src/features/editor/Editor.tsx:2059,2060 |
-| `文字の選択: コメント` | apps/web/src/features/editor/Editor.tsx:2059,2060 |
-| `添付を切り替え` | apps/web/src/features/editor/Editor.tsx:2071,2144 |
-| `コメントの表示` | apps/web/src/features/editor/Editor.tsx:2080,2081,2181 |
-| `スクロール同期を解除` | apps/web/src/features/editor/Editor.tsx:2093 |
-| `スクロールを同期する` | apps/web/src/features/editor/Editor.tsx:2093 |
-| `文章の差分を隠す` | apps/web/src/features/editor/Editor.tsx:2107 |
-| `文章の差分を表示` | apps/web/src/features/editor/Editor.tsx:2107 |
-| `ページの対応を確認・修正` | apps/web/src/features/editor/Editor.tsx:2118 |
-| `左右に並べる` | apps/web/src/features/editor/Editor.tsx:2127 |
-| `重ねて比較` | apps/web/src/features/editor/Editor.tsx:2127 |
-| `サイドパネルの操作` | apps/web/src/features/editor/Editor.tsx:2158,2224 |
-| `別の制作物「${otherWork}」の版と比較しています` | apps/web/src/features/editor/Editor.tsx:2354 |
-| `ページの対応を解析中…` | apps/web/src/features/editor/Editor.tsx:2356 |
-| `ページの対応を解析できませんでした（同じページ番号で並べています）` | apps/web/src/features/editor/Editor.tsx:2358 |
-| `ページの対応（前の版 ${cmp.pdf.leftCount}・この版 ${cmp.pdf.rightCount}）` | apps/web/src/features/editor/Editor.tsx:2368 |
-| `追加 ${inserted}` | apps/web/src/features/editor/Editor.tsx:2369 |
-| `削除 ${deleted}` | apps/web/src/features/editor/Editor.tsx:2370 |
-| `移動 ${moved}` | apps/web/src/features/editor/Editor.tsx:2371 |
-| `要確認 ${low}` | apps/web/src/features/editor/Editor.tsx:2372 |
-| `手動の対応あり` | apps/web/src/features/editor/Editor.tsx:2373 |
-| `文章の差分: 追加 ${s.inserted}・削除 ${s.deleted}・変更 ${s.changed}${…}` | apps/web/src/features/editor/Editor.tsx:2382 |
-| `・移動 ${s.moved}` | apps/web/src/features/editor/Editor.tsx:2382 |
-| `この組み合わせは左右に並べて表示します（自動の対応・差分はありません）` | apps/web/src/features/editor/Editor.tsx:2385 |
-| `制作物一覧へ戻る` | apps/web/src/features/editor/EditorPending.tsx:33 |
-| `制作物を読み込んでいます` | apps/web/src/features/editor/EditorPending.tsx:49 |
-| `サイドパネルの操作` | apps/web/src/features/editor/EditorPending.tsx:56 |
-| `コメント` | apps/web/src/features/editor/EditorPending.tsx:62 |
-| `版` | apps/web/src/features/editor/EditorPending.tsx:64 |
-| `情報` | apps/web/src/features/editor/EditorPending.tsx:65 |
+| `横に一覧` | apps/web/src/features/editor/Editor.tsx:152 |
+| `ピンの高さに並べる` | apps/web/src/features/editor/Editor.tsx:153 |
+| `ピンだけ` | apps/web/src/features/editor/Editor.tsx:154 |
+| `位置なし` | apps/web/src/features/editor/Editor.tsx:229 |
+| `${…} の範囲` | apps/web/src/features/editor/Editor.tsx:232 |
+| `${…} の時点` | apps/web/src/features/editor/Editor.tsx:233 |
+| `範囲` | apps/web/src/features/editor/Editor.tsx:240 |
+| `位置` | apps/web/src/features/editor/Editor.tsx:240 |
+| `${draft.page} ページの${what}` | apps/web/src/features/editor/Editor.tsx:242 |
+| `画像の${what}` | apps/web/src/features/editor/Editor.tsx:242 |
+| `投稿のプレビュー` | apps/web/src/features/editor/Editor.tsx:607 |
+| `外部:` | apps/web/src/features/editor/Editor.tsx:610 |
+| `表記ルールに提案` | apps/web/src/features/editor/Editor.tsx:992 |
+| `SNS 投稿` | apps/web/src/features/editor/Editor.tsx:1048 |
+| `制作物を読み込んでいます` | apps/web/src/features/editor/Editor.tsx:1147,1898 |
+| `まだ版がありません${…}` | apps/web/src/features/editor/Editor.tsx:1152 |
+| `最初の版を提出` | apps/web/src/features/editor/Editor.tsx:1159,1164 |
+| `文章を書く` | apps/web/src/features/editor/Editor.tsx:1168 |
+| `版を読み込んでいます` | apps/web/src/features/editor/Editor.tsx:1176 |
+| `添付がありません` | apps/web/src/features/editor/Editor.tsx:1177 |
+| `${…}の外部リンク「${url}」` | apps/web/src/features/editor/Editor.tsx:1255 |
+| `この版` | apps/web/src/features/editor/Editor.tsx:1255,1389,1440 |
+| `ファイルを取得しています` | apps/web/src/features/editor/Editor.tsx:1279 |
+| `文章を読み込んでいます` | apps/web/src/features/editor/Editor.tsx:1318 |
+| `${…}の添付「${artifact.fileName}」` | apps/web/src/features/editor/Editor.tsx:1389,1440 |
+| `（${…} 取得）` | apps/web/src/features/editor/Editor.tsx:1421 |
+| `Figma で開く` | apps/web/src/features/editor/Editor.tsx:1427 |
+| `この形式はブラウザ内でプレビューできません${…}` | apps/web/src/features/editor/Editor.tsx:1455 |
+| `ダウンロード` | apps/web/src/features/editor/Editor.tsx:1458 |
+| `比較する添付がありません` | apps/web/src/features/editor/Editor.tsx:1466 |
+| `比較する版のファイルを取得しています` | apps/web/src/features/editor/Editor.tsx:1468 |
+| `比較する版の文章を読み込んでいます` | apps/web/src/features/editor/Editor.tsx:1491 |
+| `${…}の添付「${otherArtifact.fileName}」` | apps/web/src/features/editor/Editor.tsx:1519,1532 |
+| `比較する版` | apps/web/src/features/editor/Editor.tsx:1519,1532 |
+| `この形式は比較できません` | apps/web/src/features/editor/Editor.tsx:1538 |
+| `全体へのコメント` | apps/web/src/features/editor/Editor.tsx:1629,2034 |
+| `コメントのフィルター` | apps/web/src/features/editor/Editor.tsx:1632 |
+| `人のコメント` | apps/web/src/features/editor/Editor.tsx:1639 |
+| `自動校正 ${botCount}` | apps/web/src/features/editor/Editor.tsx:1646 |
+| `解決済み ${resolvedCount}` | apps/web/src/features/editor/Editor.tsx:1652 |
+| `解決済みを表示` | apps/web/src/features/editor/Editor.tsx:1652 |
+| `コメントを表示する` | apps/web/src/features/editor/Editor.tsx:1659,1660,2046,2047 |
+| `コメントを隠す` | apps/web/src/features/editor/Editor.tsx:1659,1660,2046,2047 |
+| `前版の未解決コメント` | apps/web/src/features/editor/Editor.tsx:1675 |
+| `前版の未解決コメント ${carryCandidates.length}` | apps/web/src/features/editor/Editor.tsx:1676 |
+| `この版へ持ち越す` | apps/web/src/features/editor/Editor.tsx:1690 |
+| `版を提出するとコメントできます` | apps/web/src/features/editor/Editor.tsx:1700 |
+| `コメントはありません` | apps/web/src/features/editor/Editor.tsx:1704 |
+| `サイドパネル` | apps/web/src/features/editor/Editor.tsx:1723,2267,2278 |
+| `コメント` | apps/web/src/features/editor/Editor.tsx:1728 |
+| `版` | apps/web/src/features/editor/Editor.tsx:1729,1780,2236 |
+| `情報` | apps/web/src/features/editor/Editor.tsx:1730,1781,2244 |
+| `コメント（${openCount}）` | apps/web/src/features/editor/Editor.tsx:1779,2228 |
+| `制作物一覧へ戻る` | apps/web/src/features/editor/Editor.tsx:1801 |
+| `校正中・校正期日 ${…}（${…}）` | apps/web/src/features/editor/Editor.tsx:1817 |
+| `次版作成中（${…}）` | apps/web/src/features/editor/Editor.tsx:1819 |
+| `・校了版` | apps/web/src/features/editor/Editor.tsx:1821 |
+| `校正を完了` | apps/web/src/features/editor/Editor.tsx:1862 |
+| `校正完了` | apps/web/src/features/editor/Editor.tsx:1865 |
+| `添付` | apps/web/src/features/editor/Editor.tsx:1874,2198 |
+| `旧版` | apps/web/src/features/editor/Editor.tsx:1910,2334 |
+| `新版` | apps/web/src/features/editor/Editor.tsx:1911,2335 |
+| `コメントできます` | apps/web/src/features/editor/Editor.tsx:1928 |
+| `ビューアの操作` | apps/web/src/features/editor/Editor.tsx:1945 |
+| `ページ送り` | apps/web/src/features/editor/Editor.tsx:1960 |
+| `前のページ` | apps/web/src/features/editor/Editor.tsx:1963 |
+| `次のページ` | apps/web/src/features/editor/Editor.tsx:1971 |
+| `表示倍率 ${…}%（押すと拡大・縮小）` | apps/web/src/features/editor/Editor.tsx:1989 |
+| `拡大・縮小` | apps/web/src/features/editor/Editor.tsx:1995 |
+| `縮小` | apps/web/src/features/editor/Editor.tsx:1998,2172 |
+| `表示倍率 ${…}%（押すと幅に合わせる）` | apps/web/src/features/editor/Editor.tsx:2010 |
+| `幅に合わせる` | apps/web/src/features/editor/Editor.tsx:2012,2176 |
+| `拡大` | apps/web/src/features/editor/Editor.tsx:2018,2168 |
+| `全体へのコメント（C）` | apps/web/src/features/editor/Editor.tsx:2035 |
+| `全体コメント` | apps/web/src/features/editor/Editor.tsx:2039 |
+| `文字の選択: コピーなど` | apps/web/src/features/editor/Editor.tsx:2060,2061 |
+| `文字の選択: コメント` | apps/web/src/features/editor/Editor.tsx:2060,2061 |
+| `添付を切り替え` | apps/web/src/features/editor/Editor.tsx:2072,2145 |
+| `コメントの表示` | apps/web/src/features/editor/Editor.tsx:2081,2082,2182 |
+| `スクロール同期を解除` | apps/web/src/features/editor/Editor.tsx:2094 |
+| `スクロールを同期する` | apps/web/src/features/editor/Editor.tsx:2094 |
+| `文章の差分を隠す` | apps/web/src/features/editor/Editor.tsx:2108 |
+| `文章の差分を表示` | apps/web/src/features/editor/Editor.tsx:2108 |
+| `ページの対応を確認・修正` | apps/web/src/features/editor/Editor.tsx:2119 |
+| `左右に並べる` | apps/web/src/features/editor/Editor.tsx:2128 |
+| `重ねて比較` | apps/web/src/features/editor/Editor.tsx:2128 |
+| `サイドパネルの操作` | apps/web/src/features/editor/Editor.tsx:2159,2225 |
+| `別の制作物「${otherWork}」の版と比較しています` | apps/web/src/features/editor/Editor.tsx:2355 |
+| `ページの対応を解析中…` | apps/web/src/features/editor/Editor.tsx:2357 |
+| `ページの対応を解析できませんでした（同じページ番号で並べています）` | apps/web/src/features/editor/Editor.tsx:2359 |
+| `ページの対応（前の版 ${cmp.pdf.leftCount}・この版 ${cmp.pdf.rightCount}）` | apps/web/src/features/editor/Editor.tsx:2369 |
+| `追加 ${inserted}` | apps/web/src/features/editor/Editor.tsx:2370 |
+| `削除 ${deleted}` | apps/web/src/features/editor/Editor.tsx:2371 |
+| `移動 ${moved}` | apps/web/src/features/editor/Editor.tsx:2372 |
+| `要確認 ${low}` | apps/web/src/features/editor/Editor.tsx:2373 |
+| `手動の対応あり` | apps/web/src/features/editor/Editor.tsx:2374 |
+| `文章の差分: 追加 ${s.inserted}・削除 ${s.deleted}・変更 ${s.changed}${…}` | apps/web/src/features/editor/Editor.tsx:2383 |
+| `・移動 ${s.moved}` | apps/web/src/features/editor/Editor.tsx:2383 |
+| `この組み合わせは左右に並べて表示します（自動の対応・差分はありません）` | apps/web/src/features/editor/Editor.tsx:2386 |
+| `制作物一覧へ戻る` | apps/web/src/features/editor/EditorPending.tsx:37 |
+| `制作物を読み込んでいます` | apps/web/src/features/editor/EditorPending.tsx:53 |
+| `サイドパネルの操作` | apps/web/src/features/editor/EditorPending.tsx:60 |
+| `コメント` | apps/web/src/features/editor/EditorPending.tsx:66 |
+| `版` | apps/web/src/features/editor/EditorPending.tsx:68 |
+| `情報` | apps/web/src/features/editor/EditorPending.tsx:69 |
 | `校了を宣言しました（${done.declared}/${done.quorum} 人）` | apps/web/src/features/editor/InfoTab.tsx:112 |
 | `（不明な担当）` | apps/web/src/features/editor/InfoTab.tsx:150 |
 | `（不明なユーザー）` | apps/web/src/features/editor/InfoTab.tsx:152,485,573,670 |
@@ -671,25 +678,27 @@
 | `開く` | apps/web/src/features/editor/RevisionFiles.tsx:67 |
 | `${a.fileName} をダウンロード` | apps/web/src/features/editor/RevisionFiles.tsx:74 |
 | `ダウンロード` | apps/web/src/features/editor/RevisionFiles.tsx:75 |
-| `新しい版を提出` | apps/web/src/features/editor/VersionsTab.tsx:56,62 |
-| `文章を書く` | apps/web/src/features/editor/VersionsTab.tsx:66 |
-| `まだ版がありません` | apps/web/src/features/editor/VersionsTab.tsx:73 |
-| `校了版` | apps/web/src/features/editor/VersionsTab.tsx:88 |
-| `表示中` | apps/web/src/features/editor/VersionsTab.tsx:94 |
-| `開く` | apps/web/src/features/editor/VersionsTab.tsx:97 |
-| `校正中・校正期日 ${…}` | apps/web/src/features/editor/VersionsTab.tsx:105 |
-| `次版作成中` | apps/web/src/features/editor/VersionsTab.tsx:110 |
+| `新しい版を提出` | apps/web/src/features/editor/VersionsTab.tsx:55,61 |
+| `文章を書く` | apps/web/src/features/editor/VersionsTab.tsx:65 |
+| `まだ版がありません` | apps/web/src/features/editor/VersionsTab.tsx:72 |
+| `校了版` | apps/web/src/features/editor/VersionsTab.tsx:87 |
+| `表示中` | apps/web/src/features/editor/VersionsTab.tsx:93 |
+| `開く` | apps/web/src/features/editor/VersionsTab.tsx:96 |
+| `校正中・校正期日 ${…}` | apps/web/src/features/editor/VersionsTab.tsx:104 |
+| `次版作成中` | apps/web/src/features/editor/VersionsTab.tsx:109 |
+| `（代理提出）` | apps/web/src/features/editor/VersionsTab.tsx:113 |
 | `・未対応 ${r.unresolvedCount}` | apps/web/src/features/editor/VersionsTab.tsx:114 |
 | `・専門確認 ${r.pendingChecks.length}` | apps/web/src/features/editor/VersionsTab.tsx:115 |
-| `見てほしい観点: ${r.focusNotes}` | apps/web/src/features/editor/VersionsTab.tsx:119 |
-| `この版を無効化` | apps/web/src/features/editor/VersionsTab.tsx:128 |
-| `閉じる` | apps/web/src/features/editor/VersionsTab.tsx:132 |
-| `誤提出した版を無効化` | apps/web/src/features/editor/VersionsTab.tsx:133 |
-| `${current?.label}の受付を終了して「無効」にします。添付とコメントは履歴に残り、版番号は欠番になります。` | apps/web/src/features/editor/VersionsTab.tsx:137 |
-| `理由` | apps/web/src/features/editor/VersionsTab.tsx:139 |
-| `例: 別の制作物のファイルを提出した` | apps/web/src/features/editor/VersionsTab.tsx:144 |
-| `キャンセル` | apps/web/src/features/editor/VersionsTab.tsx:150 |
-| `無効化する` | apps/web/src/features/editor/VersionsTab.tsx:157 |
+| `代理提出の理由: ${r.proxyReason}` | apps/web/src/features/editor/VersionsTab.tsx:118 |
+| `見てほしい観点: ${r.focusNotes}` | apps/web/src/features/editor/VersionsTab.tsx:122 |
+| `この版を無効化` | apps/web/src/features/editor/VersionsTab.tsx:131 |
+| `閉じる` | apps/web/src/features/editor/VersionsTab.tsx:135 |
+| `誤提出した版を無効化` | apps/web/src/features/editor/VersionsTab.tsx:136 |
+| `${current?.label}の受付を終了して「無効」にします。添付とコメントは履歴に残り、版番号は欠番になります。` | apps/web/src/features/editor/VersionsTab.tsx:140 |
+| `理由` | apps/web/src/features/editor/VersionsTab.tsx:142 |
+| `例: 別の制作物のファイルを提出した` | apps/web/src/features/editor/VersionsTab.tsx:147 |
+| `キャンセル` | apps/web/src/features/editor/VersionsTab.tsx:153 |
+| `無効化する` | apps/web/src/features/editor/VersionsTab.tsx:160 |
 
 ## features/home
 
@@ -997,7 +1006,7 @@
 
 ## features/notifications
 
-121 件（105 行）
+123 件（107 行）
 
 | 文字列 | 場所 |
 | --- | --- |
@@ -1035,13 +1044,14 @@
 | `テスト通知` | apps/web/src/features/notifications/notificationKinds.ts:41 |
 | `メンション` | apps/web/src/features/notifications/NotificationPrefsSetting.tsx:15 |
 | `返信・コメント` | apps/web/src/features/notifications/NotificationPrefsSetting.tsx:16 |
-| `割り当て・確認依頼` | apps/web/src/features/notifications/NotificationPrefsSetting.tsx:17 |
-| `期限・リマインド` | apps/web/src/features/notifications/NotificationPrefsSetting.tsx:18 |
-| `表記ルールの提案` | apps/web/src/features/notifications/NotificationPrefsSetting.tsx:19 |
-| `その他` | apps/web/src/features/notifications/NotificationPrefsSetting.tsx:20 |
-| `通知の内容` | apps/web/src/features/notifications/NotificationPrefsSetting.tsx:44 |
-| `通知に内容を表示` | apps/web/src/features/notifications/NotificationPrefsSetting.tsx:48 |
-| `通知の種類` | apps/web/src/features/notifications/NotificationPrefsSetting.tsx:59 |
+| `コメントの採否` | apps/web/src/features/notifications/NotificationPrefsSetting.tsx:17 |
+| `割り当て・確認依頼` | apps/web/src/features/notifications/NotificationPrefsSetting.tsx:18 |
+| `期限・リマインド` | apps/web/src/features/notifications/NotificationPrefsSetting.tsx:19 |
+| `表記ルールの提案` | apps/web/src/features/notifications/NotificationPrefsSetting.tsx:20 |
+| `その他` | apps/web/src/features/notifications/NotificationPrefsSetting.tsx:21 |
+| `通知の内容` | apps/web/src/features/notifications/NotificationPrefsSetting.tsx:45 |
+| `通知に内容を表示` | apps/web/src/features/notifications/NotificationPrefsSetting.tsx:49 |
+| `通知の種類` | apps/web/src/features/notifications/NotificationPrefsSetting.tsx:60 |
 | `通知がオフです。端末の設定で許可してください` | apps/web/src/features/notifications/NotificationPrompt.tsx:58 |
 | `通知をオンにしますか？` | apps/web/src/features/notifications/NotificationPrompt.tsx:81 |
 | `コメントと校正期日をこの端末に通知します` | apps/web/src/features/notifications/NotificationPrompt.tsx:84 |
@@ -1054,19 +1064,20 @@
 | `操作` | apps/web/src/features/notifications/notificationRowMenu.tsx:71 |
 | `通知` | apps/web/src/features/notifications/notificationRowMenu.tsx:155 |
 | `すべて` | apps/web/src/features/notifications/NotificationsBell.tsx:38 |
-| `未読` | apps/web/src/features/notifications/NotificationsBell.tsx:39,264,434 |
+| `未読` | apps/web/src/features/notifications/NotificationsBell.tsx:39,277,451 |
 | `通知のフィルター` | apps/web/src/features/notifications/NotificationsBell.tsx:54 |
-| `未読 ${unread} 件` | apps/web/src/features/notifications/NotificationsBell.tsx:108 |
-| `通知（未読 ${unread} 件）` | apps/web/src/features/notifications/NotificationsBell.tsx:135 |
-| `通知` | apps/web/src/features/notifications/NotificationsBell.tsx:135,301,383,388,420 |
-| `未読にする` | apps/web/src/features/notifications/NotificationsBell.tsx:216 |
-| `既読にする` | apps/web/src/features/notifications/NotificationsBell.tsx:216 |
-| `${title} を${label}` | apps/web/src/features/notifications/NotificationsBell.tsx:223 |
-| `すべて既読にする` | apps/web/src/features/notifications/NotificationsBell.tsx:308,408 |
-| `すべての通知` | apps/web/src/features/notifications/NotificationsBell.tsx:321 |
-| `未読の通知はありません` | apps/web/src/features/notifications/NotificationsBell.tsx:325,417 |
-| `通知はありません` | apps/web/src/features/notifications/NotificationsBell.tsx:325,417 |
-| `すべての通知を開く` | apps/web/src/features/notifications/NotificationsBell.tsx:391 |
+| `・${count} 件` | apps/web/src/features/notifications/NotificationsBell.tsx:110 |
+| `未読 ${unread} 件` | apps/web/src/features/notifications/NotificationsBell.tsx:120 |
+| `通知（未読 ${unread} 件）` | apps/web/src/features/notifications/NotificationsBell.tsx:147 |
+| `通知` | apps/web/src/features/notifications/NotificationsBell.tsx:147,317,399,404,436 |
+| `未読にする` | apps/web/src/features/notifications/NotificationsBell.tsx:228 |
+| `既読にする` | apps/web/src/features/notifications/NotificationsBell.tsx:228 |
+| `${title} を${label}` | apps/web/src/features/notifications/NotificationsBell.tsx:235 |
+| `すべて既読にする` | apps/web/src/features/notifications/NotificationsBell.tsx:324,424 |
+| `すべての通知` | apps/web/src/features/notifications/NotificationsBell.tsx:337 |
+| `未読の通知はありません` | apps/web/src/features/notifications/NotificationsBell.tsx:341,433 |
+| `通知はありません` | apps/web/src/features/notifications/NotificationsBell.tsx:341,433 |
+| `すべての通知を開く` | apps/web/src/features/notifications/NotificationsBell.tsx:407 |
 | `テスト通知を送信しました。オンにした経路に届きます（Slack・メールは少し遅れることがあります）` | apps/web/src/features/notifications/NotificationSettingsDialog.tsx:42 |
 | `テスト通知を送信しました。オンにした経路に届きます（メールは少し遅れることがあります）` | apps/web/src/features/notifications/NotificationSettingsDialog.tsx:43 |
 | `テスト通知を送る` | apps/web/src/features/notifications/NotificationSettingsDialog.tsx:48 |
@@ -1528,7 +1539,7 @@
 
 ## features/upload
 
-84 件（80 行）
+87 件（83 行）
 
 | 文字列 | 場所 |
 | --- | --- |
@@ -1536,82 +1547,85 @@
 | `Figma から取り込めませんでした` | apps/web/src/features/upload/submissionFlow.ts:205 |
 | `ファイルを確認できませんでした` | apps/web/src/features/upload/submissionFlow.ts:229 |
 | `まだ確認できていないファイルがあります` | apps/web/src/features/upload/submissionFlow.ts:250 |
-| `PDF・画像・Illustrator（.ai）・InDesign（.indd）` | apps/web/src/features/upload/SubmitDialog.tsx:92 |
-| `動画` | apps/web/src/features/upload/SubmitDialog.tsx:100 |
-| `${failed} 件を送れませんでした。再アップロードしてから提出してください` | apps/web/src/features/upload/SubmitDialog.tsx:234 |
-| `${input.noun} のファイルだけ出せます` | apps/web/src/features/upload/SubmitDialog.tsx:293 |
-| `校正期日を入力してください` | apps/web/src/features/upload/SubmitDialog.tsx:324 |
-| `校正期日が過ぎています。今より後の日時にしてください` | apps/web/src/features/upload/SubmitDialog.tsx:326 |
-| `緊急の校正期日には日付と時刻の両方を指定してください` | apps/web/src/features/upload/SubmitDialog.tsx:330 |
-| `緊急の校正期日は、通常の既定（3 日後）またはいま受付中の版の校正期日より前にしてください` | apps/web/src/features/upload/SubmitDialog.tsx:334 |
-| `サインインの有効期限が切れました。もう一度サインインしてください。` | apps/web/src/features/upload/SubmitDialog.tsx:337 |
-| `リンクは https:// から入れてください` | apps/web/src/features/upload/SubmitDialog.tsx:343 |
-| `Figma のフレームの URL を入れてください` | apps/web/src/features/upload/SubmitDialog.tsx:345 |
-| `スライドのリンクを入力してください` | apps/web/src/features/upload/SubmitDialog.tsx:347 |
-| `${…} 【補足】 ${…}` | apps/web/src/features/upload/SubmitDialog.tsx:442 |
-| `提出する` | apps/web/src/features/upload/SubmitDialog.tsx:478,856 |
-| `アップロードを開始` | apps/web/src/features/upload/SubmitDialog.tsx:478 |
-| `閉じる` | apps/web/src/features/upload/SubmitDialog.tsx:493 |
-| `版を提出` | apps/web/src/features/upload/SubmitDialog.tsx:495 |
-| `緊急` | apps/web/src/features/upload/SubmitDialog.tsx:502 |
-| `提出すると ${accepting.label} の校正は締め切られます` | apps/web/src/features/upload/SubmitDialog.tsx:515 |
-| `読み込んでいます` | apps/web/src/features/upload/SubmitDialog.tsx:520 |
-| `サイトの URL` | apps/web/src/features/upload/SubmitDialog.tsx:524 |
-| `Figma のフレームの URL（1 行に 1 つ）` | apps/web/src/features/upload/SubmitDialog.tsx:538 |
-| `Figma 連携が未設定なので、リンクとして付けます` | apps/web/src/features/upload/SubmitDialog.tsx:542 |
-| `フレームのリンクを貼ってください。画像として取り込みます` | apps/web/src/features/upload/SubmitDialog.tsx:543 |
-| `${figmaFrames.length} 件の URL${…}${…}` | apps/web/src/features/upload/SubmitDialog.tsx:555 |
-| `・${figmaImports.length} 件を画像として取り込みます` | apps/web/src/features/upload/SubmitDialog.tsx:557 |
-| `・ノード ID の無い URL はファイル全体の埋め込み表示だけです` | apps/web/src/features/upload/SubmitDialog.tsx:560 |
-| `PDF（必須、校正対象）` | apps/web/src/features/upload/SubmitDialog.tsx:582 |
-| `${input.noun} をここにドロップするか、` | apps/web/src/features/upload/SubmitDialog.tsx:588 |
-| `ここにファイルをドロップするか、` | apps/web/src/features/upload/SubmitDialog.tsx:589 |
-| `選択` | apps/web/src/features/upload/SubmitDialog.tsx:592 |
-| `ファイルを選択` | apps/web/src/features/upload/SubmitDialog.tsx:597 |
-| `プレビューに表示（コメントはこのファイルに）` | apps/web/src/features/upload/SubmitDialog.tsx:609 |
-| `${…}（ダウンロード用）` | apps/web/src/features/upload/SubmitDialog.tsx:610 |
-| `${f.name} を外す` | apps/web/src/features/upload/SubmitDialog.tsx:614 |
-| `.ai・.indd はプレビューできません。PDF か画像も付けてください` | apps/web/src/features/upload/SubmitDialog.tsx:625 |
-| `スライドのリンク` | apps/web/src/features/upload/SubmitDialog.tsx:630 |
-| `共有 URL（https）。校正は PDF 上` | apps/web/src/features/upload/SubmitDialog.tsx:630 |
-| `版の種別` | apps/web/src/features/upload/SubmitDialog.tsx:643 |
-| `通常版（第${…}版）` | apps/web/src/features/upload/SubmitDialog.tsx:646 |
-| `0版（ラフ）${…}` | apps/web/src/features/upload/SubmitDialog.tsx:649 |
-| `・最初の版だけ` | apps/web/src/features/upload/SubmitDialog.tsx:649 |
-| `・再提出` | apps/web/src/features/upload/SubmitDialog.tsx:649 |
-| `校正期日` | apps/web/src/features/upload/SubmitDialog.tsx:654 |
-| `この案の意図` | apps/web/src/features/upload/SubmitDialog.tsx:664 |
-| `変更点とその理由` | apps/web/src/features/upload/SubmitDialog.tsx:664 |
-| `意識したこと・この表現にした理由など` | apps/web/src/features/upload/SubmitDialog.tsx:670 |
-| `どこを変更したか・なぜ変更したか・この表現にした理由など` | apps/web/src/features/upload/SubmitDialog.tsx:671 |
-| `今回見てほしい点` | apps/web/src/features/upload/SubmitDialog.tsx:675 |
-| `まだ見てほしい点` | apps/web/src/features/upload/SubmitDialog.tsx:675 |
-| `迷っていること・判断したいことなど` | apps/web/src/features/upload/SubmitDialog.tsx:681 |
-| `変更で生まれた新たな迷い・まだ見てほしい点など` | apps/web/src/features/upload/SubmitDialog.tsx:682 |
-| `提出前の確認` | apps/web/src/features/upload/SubmitDialog.tsx:687,689 |
-| `この版の申告` | apps/web/src/features/upload/SubmitDialog.tsx:706,707 |
-| `詳細（${…}専門確認${…}）` | apps/web/src/features/upload/SubmitDialog.tsx:721 |
-| `補足・` | apps/web/src/features/upload/SubmitDialog.tsx:721 |
-| `${requiredCount} 件` | apps/web/src/features/upload/SubmitDialog.tsx:722 |
-| `補足（必要な場合のみ）` | apps/web/src/features/upload/SubmitDialog.tsx:726 |
-| `リファレンス・未確定や未調整の部分・変更できない条件など` | apps/web/src/features/upload/SubmitDialog.tsx:730 |
-| `外部リンク（任意）` | apps/web/src/features/upload/SubmitDialog.tsx:735 |
-| `専門確認を依頼する` | apps/web/src/features/upload/SubmitDialog.tsx:744 |
-| `担当者（任意）` | apps/web/src/features/upload/SubmitDialog.tsx:757 |
-| `アップロード` | apps/web/src/features/upload/SubmitDialog.tsx:777 |
-| `失敗: ${it.error}` | apps/web/src/features/upload/SubmitDialog.tsx:785 |
-| `${it.fileName} の転送` | apps/web/src/features/upload/SubmitDialog.tsx:792 |
-| `待機` | apps/web/src/features/upload/SubmitDialog.tsx:810 |
-| `圧縮しています` | apps/web/src/features/upload/SubmitDialog.tsx:813,848 |
-| `Figma から取り込み中` | apps/web/src/features/upload/SubmitDialog.tsx:815 |
-| `転送中` | apps/web/src/features/upload/SubmitDialog.tsx:816 |
-| `確認済み` | apps/web/src/features/upload/SubmitDialog.tsx:817 |
-| `失敗` | apps/web/src/features/upload/SubmitDialog.tsx:818 |
-| `再取り込み` | apps/web/src/features/upload/SubmitDialog.tsx:831 |
-| `再アップロード` | apps/web/src/features/upload/SubmitDialog.tsx:831 |
-| `確定処理中` | apps/web/src/features/upload/SubmitDialog.tsx:838 |
-| `キャンセルして戻る` | apps/web/src/features/upload/SubmitDialog.tsx:844 |
-| `キャンセル` | apps/web/src/features/upload/SubmitDialog.tsx:844 |
+| `PDF・画像・Illustrator（.ai）・InDesign（.indd）` | apps/web/src/features/upload/SubmitDialog.tsx:94 |
+| `動画` | apps/web/src/features/upload/SubmitDialog.tsx:102 |
+| `${failed} 件を送れませんでした。再アップロードしてから提出してください` | apps/web/src/features/upload/SubmitDialog.tsx:238 |
+| `${input.noun} のファイルだけ出せます` | apps/web/src/features/upload/SubmitDialog.tsx:299 |
+| `校正期日を入力してください` | apps/web/src/features/upload/SubmitDialog.tsx:330 |
+| `校正期日が過ぎています。今より後の日時にしてください` | apps/web/src/features/upload/SubmitDialog.tsx:332 |
+| `緊急の校正期日には日付と時刻の両方を指定してください` | apps/web/src/features/upload/SubmitDialog.tsx:336 |
+| `緊急の校正期日は、通常の既定（3 日後）またはいま受付中の版の校正期日より前にしてください` | apps/web/src/features/upload/SubmitDialog.tsx:340 |
+| `サインインの有効期限が切れました。もう一度サインインしてください。` | apps/web/src/features/upload/SubmitDialog.tsx:343 |
+| `リンクは https:// から入れてください` | apps/web/src/features/upload/SubmitDialog.tsx:349 |
+| `Figma のフレームの URL を入れてください` | apps/web/src/features/upload/SubmitDialog.tsx:351 |
+| `スライドのリンクを入力してください` | apps/web/src/features/upload/SubmitDialog.tsx:353 |
+| `${…} 【補足】 ${…}` | apps/web/src/features/upload/SubmitDialog.tsx:448 |
+| `提出する` | apps/web/src/features/upload/SubmitDialog.tsx:485,894 |
+| `アップロードを開始` | apps/web/src/features/upload/SubmitDialog.tsx:485 |
+| `閉じる` | apps/web/src/features/upload/SubmitDialog.tsx:517 |
+| `版を提出` | apps/web/src/features/upload/SubmitDialog.tsx:519 |
+| `緊急` | apps/web/src/features/upload/SubmitDialog.tsx:526 |
+| `提出すると ${accepting.label} の校正は締め切られます` | apps/web/src/features/upload/SubmitDialog.tsx:539 |
+| `読み込んでいます` | apps/web/src/features/upload/SubmitDialog.tsx:544 |
+| `サイトの URL` | apps/web/src/features/upload/SubmitDialog.tsx:548 |
+| `Figma のフレームの URL（1 行に 1 つ）` | apps/web/src/features/upload/SubmitDialog.tsx:562 |
+| `Figma 連携が未設定なので、リンクとして付けます` | apps/web/src/features/upload/SubmitDialog.tsx:566 |
+| `フレームのリンクを貼ってください。画像として取り込みます` | apps/web/src/features/upload/SubmitDialog.tsx:567 |
+| `${figmaFrames.length} 件の URL${…}${…}` | apps/web/src/features/upload/SubmitDialog.tsx:579 |
+| `・${figmaImports.length} 件を画像として取り込みます` | apps/web/src/features/upload/SubmitDialog.tsx:581 |
+| `・ノード ID の無い URL はファイル全体の埋め込み表示だけです` | apps/web/src/features/upload/SubmitDialog.tsx:584 |
+| `PDF（必須、校正対象）` | apps/web/src/features/upload/SubmitDialog.tsx:606 |
+| `${input.noun} をここにドロップするか、` | apps/web/src/features/upload/SubmitDialog.tsx:612 |
+| `ここにファイルをドロップするか、` | apps/web/src/features/upload/SubmitDialog.tsx:613 |
+| `選択` | apps/web/src/features/upload/SubmitDialog.tsx:616 |
+| `ファイルを選択` | apps/web/src/features/upload/SubmitDialog.tsx:621 |
+| `プレビューに表示（コメントはこのファイルに）` | apps/web/src/features/upload/SubmitDialog.tsx:633 |
+| `${…}（ダウンロード用）` | apps/web/src/features/upload/SubmitDialog.tsx:634 |
+| `${f.name} を外す` | apps/web/src/features/upload/SubmitDialog.tsx:638 |
+| `.ai・.indd はプレビューできません。PDF か画像も付けてください` | apps/web/src/features/upload/SubmitDialog.tsx:649 |
+| `スライドのリンク` | apps/web/src/features/upload/SubmitDialog.tsx:654 |
+| `共有 URL（https）。校正は PDF 上` | apps/web/src/features/upload/SubmitDialog.tsx:654 |
+| `版の種別` | apps/web/src/features/upload/SubmitDialog.tsx:667 |
+| `通常版（第${…}版）` | apps/web/src/features/upload/SubmitDialog.tsx:670 |
+| `0版（ラフ）${…}` | apps/web/src/features/upload/SubmitDialog.tsx:673 |
+| `・最初の版だけ` | apps/web/src/features/upload/SubmitDialog.tsx:673 |
+| `・再提出` | apps/web/src/features/upload/SubmitDialog.tsx:673 |
+| `校正期日` | apps/web/src/features/upload/SubmitDialog.tsx:678 |
+| `代理提出の理由` | apps/web/src/features/upload/SubmitDialog.tsx:690 |
+| `代理提出です。理由は版の一覧に表示します` | apps/web/src/features/upload/SubmitDialog.tsx:692 |
+| `この案の意図` | apps/web/src/features/upload/SubmitDialog.tsx:697 |
+| `変更点とその理由` | apps/web/src/features/upload/SubmitDialog.tsx:697 |
+| `意識したこと・この表現にした理由など` | apps/web/src/features/upload/SubmitDialog.tsx:703 |
+| `どこを変更したか・なぜ変更したか・この表現にした理由など` | apps/web/src/features/upload/SubmitDialog.tsx:704 |
+| `今回見てほしい点` | apps/web/src/features/upload/SubmitDialog.tsx:708 |
+| `まだ見てほしい点` | apps/web/src/features/upload/SubmitDialog.tsx:708 |
+| `迷っていること・判断したいことなど` | apps/web/src/features/upload/SubmitDialog.tsx:714 |
+| `変更で生まれた新たな迷い・まだ見てほしい点など` | apps/web/src/features/upload/SubmitDialog.tsx:715 |
+| `提出前の確認` | apps/web/src/features/upload/SubmitDialog.tsx:720,722 |
+| `この版の申告` | apps/web/src/features/upload/SubmitDialog.tsx:739,740 |
+| `詳細（${…}専門確認${…}）` | apps/web/src/features/upload/SubmitDialog.tsx:754 |
+| `補足・` | apps/web/src/features/upload/SubmitDialog.tsx:754 |
+| `${requiredCount} 件` | apps/web/src/features/upload/SubmitDialog.tsx:755 |
+| `補足（必要な場合のみ）` | apps/web/src/features/upload/SubmitDialog.tsx:759 |
+| `リファレンス・未確定や未調整の部分・変更できない条件など` | apps/web/src/features/upload/SubmitDialog.tsx:763 |
+| `外部リンク（任意）` | apps/web/src/features/upload/SubmitDialog.tsx:768 |
+| `専門確認を依頼する` | apps/web/src/features/upload/SubmitDialog.tsx:777 |
+| `担当者（任意）` | apps/web/src/features/upload/SubmitDialog.tsx:790 |
+| `アップロード` | apps/web/src/features/upload/SubmitDialog.tsx:810 |
+| `失敗: ${it.error}` | apps/web/src/features/upload/SubmitDialog.tsx:818 |
+| `${it.fileName} の転送` | apps/web/src/features/upload/SubmitDialog.tsx:825 |
+| `待機` | apps/web/src/features/upload/SubmitDialog.tsx:843 |
+| `圧縮しています` | apps/web/src/features/upload/SubmitDialog.tsx:846,886 |
+| `Figma から取り込み中` | apps/web/src/features/upload/SubmitDialog.tsx:848 |
+| `転送中` | apps/web/src/features/upload/SubmitDialog.tsx:849 |
+| `確認済み` | apps/web/src/features/upload/SubmitDialog.tsx:850 |
+| `失敗` | apps/web/src/features/upload/SubmitDialog.tsx:851 |
+| `再取り込み` | apps/web/src/features/upload/SubmitDialog.tsx:864 |
+| `再アップロード` | apps/web/src/features/upload/SubmitDialog.tsx:864 |
+| `確定処理中` | apps/web/src/features/upload/SubmitDialog.tsx:871 |
+| `必須: ${…}` | apps/web/src/features/upload/SubmitDialog.tsx:878 |
+| `キャンセルして戻る` | apps/web/src/features/upload/SubmitDialog.tsx:882 |
+| `キャンセル` | apps/web/src/features/upload/SubmitDialog.tsx:882 |
 
 ## features/work
 
@@ -1993,7 +2007,7 @@
 
 ## 共通 lib
 
-243 件（222 行）
+247 件（226 行）
 
 | 文字列 | 場所 |
 | --- | --- |
@@ -2140,7 +2154,7 @@
 | `下書き` | apps/web/src/lib/labels.ts:3 |
 | `進行中` | apps/web/src/lib/labels.ts:4 |
 | `保留` | apps/web/src/lib/labels.ts:5 |
-| `校了` | apps/web/src/lib/labels.ts:6,63,90 |
+| `校了` | apps/web/src/lib/labels.ts:6,63,97 |
 | `中止` | apps/web/src/lib/labels.ts:7 |
 | `準備中` | apps/web/src/lib/labels.ts:10 |
 | `校正中` | apps/web/src/lib/labels.ts:11 |
@@ -2158,7 +2172,7 @@
 | `軽微` | apps/web/src/lib/labels.ts:29 |
 | `参考` | apps/web/src/lib/labels.ts:30 |
 | `未対応` | apps/web/src/lib/labels.ts:33 |
-| `確認済み` | apps/web/src/lib/labels.ts:34,78 |
+| `確認済み` | apps/web/src/lib/labels.ts:34,85 |
 | `反映する` | apps/web/src/lib/labels.ts:35 |
 | `反映しない` | apps/web/src/lib/labels.ts:36 |
 | `次の版で対応` | apps/web/src/lib/labels.ts:37 |
@@ -2166,7 +2180,7 @@
 | `未確認` | apps/web/src/lib/labels.ts:41 |
 | `閲覧済み` | apps/web/src/lib/labels.ts:42 |
 | `校正完了` | apps/web/src/lib/labels.ts:43 |
-| `免除` | apps/web/src/lib/labels.ts:44,79 |
+| `免除` | apps/web/src/lib/labels.ts:44,86 |
 | `校正` | apps/web/src/lib/labels.ts:47 |
 | `編集` | apps/web/src/lib/labels.ts:48 |
 | `管理` | apps/web/src/lib/labels.ts:49 |
@@ -2177,7 +2191,7 @@
 | `その他` | apps/web/src/lib/labels.ts:59 |
 | `校了する` | apps/web/src/lib/labels.ts:62 |
 | `未対応のまま校了` | apps/web/src/lib/labels.ts:64 |
-| `再開` | apps/web/src/lib/labels.ts:65,91 |
+| `再開` | apps/web/src/lib/labels.ts:65,98 |
 | `校了済みのため、コメントできません` | apps/web/src/lib/labels.ts:68 |
 | `新しい版が出たため、この版の校正は終わりました` | apps/web/src/lib/labels.ts:69 |
 | `校正期日を過ぎたため、この版の校正は終わりました` | apps/web/src/lib/labels.ts:70 |
@@ -2185,21 +2199,25 @@
 | `この版は無効です` | apps/web/src/lib/labels.ts:72 |
 | `最新の版ではありません` | apps/web/src/lib/labels.ts:73 |
 | `この制作物にコメントする権限がありません` | apps/web/src/lib/labels.ts:74 |
-| `未完了` | apps/web/src/lib/labels.ts:77 |
-| `版の提出` | apps/web/src/lib/labels.ts:82 |
-| `校正の割り当て` | apps/web/src/lib/labels.ts:83 |
-| `コメント` | apps/web/src/lib/labels.ts:84 |
-| `反映するかどうか` | apps/web/src/lib/labels.ts:85 |
-| `担当者` | apps/web/src/lib/labels.ts:86 |
-| `専門確認の依頼` | apps/web/src/lib/labels.ts:87 |
-| `専門確認の完了` | apps/web/src/lib/labels.ts:88 |
-| `校正期日が近い` | apps/web/src/lib/labels.ts:89 |
-| `版を無効にした` | apps/web/src/lib/labels.ts:92 |
-| `自動校正` | apps/web/src/lib/labels.ts:93 |
-| `表記ルールの提案` | apps/web/src/lib/labels.ts:94 |
-| `提案の結果` | apps/web/src/lib/labels.ts:95 |
-| `進行中に戻す` | apps/web/src/lib/labels.ts:98 |
-| `中止する` | apps/web/src/lib/labels.ts:99 |
+| `変更点` | apps/web/src/lib/labels.ts:78 |
+| `提出前の確認` | apps/web/src/lib/labels.ts:79 |
+| `原本（.ai・.indd）` | apps/web/src/lib/labels.ts:80 |
+| `代理提出の理由` | apps/web/src/lib/labels.ts:81 |
+| `未完了` | apps/web/src/lib/labels.ts:84 |
+| `版の提出` | apps/web/src/lib/labels.ts:89 |
+| `校正の割り当て` | apps/web/src/lib/labels.ts:90 |
+| `コメント` | apps/web/src/lib/labels.ts:91 |
+| `反映するかどうか` | apps/web/src/lib/labels.ts:92 |
+| `担当者` | apps/web/src/lib/labels.ts:93 |
+| `専門確認の依頼` | apps/web/src/lib/labels.ts:94 |
+| `専門確認の完了` | apps/web/src/lib/labels.ts:95 |
+| `校正期日が近い` | apps/web/src/lib/labels.ts:96 |
+| `版を無効にした` | apps/web/src/lib/labels.ts:99 |
+| `自動校正` | apps/web/src/lib/labels.ts:100 |
+| `表記ルールの提案` | apps/web/src/lib/labels.ts:101 |
+| `提案の結果` | apps/web/src/lib/labels.ts:102 |
+| `進行中に戻す` | apps/web/src/lib/labels.ts:105 |
+| `中止する` | apps/web/src/lib/labels.ts:106 |
 | `ファイルをアップロードできませんでした。再送すると送信済みの部分から再開します。` | apps/web/src/lib/multipartUpload.ts:55 |
 | `その他` | apps/web/src/lib/push.ts:74 |
 | `ブラウザ` | apps/web/src/lib/push.ts:83 |
@@ -2287,55 +2305,55 @@
 
 | 文字列 | 場所 |
 | --- | --- |
-| `制作物が例外校了しました` | packages/application/src/usecases/approvals.ts:159 |
-| `制作物が校了しました` | packages/application/src/usecases/approvals.ts:159 |
-| `「${work.title}」${…}を${who}が${…}しました${…}` | packages/application/src/usecases/approvals.ts:160 |
-| `例外校了` | packages/application/src/usecases/approvals.ts:160 |
-| `校了` | packages/application/src/usecases/approvals.ts:160 |
-| `（理由: ${…}）` | packages/application/src/usecases/approvals.ts:161 |
-| `校了が解除されました` | packages/application/src/usecases/approvals.ts:207 |
-| `「${work.title}」を${who}が再開しました（理由: ${…}）` | packages/application/src/usecases/approvals.ts:208 |
-| `自動校正が終わりました` | packages/application/src/usecases/autoProofread.ts:280 |
-| `${…}: 表記のコメント ${total} 件。校正画面の「自動校正」で確認してください（自動では解決済みになりません）。` | packages/application/src/usecases/autoProofread.ts:281 |
-| `専門確認を依頼されました` | packages/application/src/usecases/checks.ts:52 |
-| `${who}から` | packages/application/src/usecases/checks.ts:53 |
-| `専門確認が完了しました` | packages/application/src/usecases/checks.ts:107 |
-| `${…}が「${check.label}」を完了しました` | packages/application/src/usecases/checks.ts:108 |
-| `新しいコメント` | packages/application/src/usecases/comments.ts:194 |
-| `コメントに返信がありました` | packages/application/src/usecases/comments.ts:300 |
-| `メンションされました` | packages/application/src/usecases/comments.ts:520 |
-| `コメントの採否が決まりました` | packages/application/src/usecases/comments.ts:579 |
-| `${…}が「${label}」にしました${…}: ${…}` | packages/application/src/usecases/comments.ts:580 |
-| `（理由: ${…}）` | packages/application/src/usecases/comments.ts:581 |
-| `「${label}」にしました` | packages/application/src/usecases/comments.ts:583 |
-| `コメントの対応担当になりました` | packages/application/src/usecases/comments.ts:622 |
-| `${who}から` | packages/application/src/usecases/comments.ts:623 |
-| `コメントが次版へ持ち越されました` | packages/application/src/usecases/comments.ts:916 |
-| `表記ルールの提案が届きました` | packages/application/src/usecases/notation.ts:645 |
-| `${…}カテゴリ ${input.categoryCode}「${…}」: ${…}` | packages/application/src/usecases/notation.ts:647 |
-| `${who}から・` | packages/application/src/usecases/notation.ts:647 |
-| `理由の記載なし` | packages/application/src/usecases/notation.ts:648 |
-| `表記ルールの提案が承認されました` | packages/application/src/usecases/notation.ts:796 |
-| `表記ルールの提案が却下されました` | packages/application/src/usecases/notation.ts:797 |
-| `${name}さん` | packages/application/src/usecases/notifications.ts:46 |
-| `閲覧できない制作物の通知です` | packages/application/src/usecases/notifications.ts:59 |
-| `この制作物を見る権限がありません。必要ならシステム管理者に閲覧権限を依頼してください。` | packages/application/src/usecases/notifications.ts:60 |
-| `削除されたコメントの通知です` | packages/application/src/usecases/notifications.ts:83 |
-| `テスト通知` | packages/application/src/usecases/notifications.ts:200 |
-| `通知の設定から送ったテストです。この通知が届いていれば、この経路は使えます。` | packages/application/src/usecases/notifications.ts:201 |
+| `制作物が例外校了しました` | packages/application/src/usecases/approvals.ts:162 |
+| `制作物が校了しました` | packages/application/src/usecases/approvals.ts:162 |
+| `「${work.title}」${…}を${who}が${…}しました${…}` | packages/application/src/usecases/approvals.ts:163 |
+| `例外校了` | packages/application/src/usecases/approvals.ts:163 |
+| `校了` | packages/application/src/usecases/approvals.ts:163 |
+| `（理由: ${…}）` | packages/application/src/usecases/approvals.ts:164 |
+| `校了が解除されました` | packages/application/src/usecases/approvals.ts:214 |
+| `「${work.title}」を${who}が再開しました（理由: ${…}）` | packages/application/src/usecases/approvals.ts:215 |
+| `自動校正が終わりました` | packages/application/src/usecases/autoProofread.ts:284 |
+| `${…}: 表記のコメント ${total} 件。校正画面の「自動校正」で確認してください（自動では解決済みになりません）。` | packages/application/src/usecases/autoProofread.ts:285 |
+| `専門確認を依頼されました` | packages/application/src/usecases/checks.ts:58 |
+| `${who}から` | packages/application/src/usecases/checks.ts:59 |
+| `専門確認が完了しました` | packages/application/src/usecases/checks.ts:116 |
+| `${…}が「${check.label}」を完了しました` | packages/application/src/usecases/checks.ts:117 |
+| `新しいコメント` | packages/application/src/usecases/comments.ts:191 |
+| `コメントに返信がありました` | packages/application/src/usecases/comments.ts:297 |
+| `メンションされました` | packages/application/src/usecases/comments.ts:521 |
+| `コメントの採否が決まりました` | packages/application/src/usecases/comments.ts:581 |
+| `${…}が「${label}」にしました${…}: ${…}` | packages/application/src/usecases/comments.ts:582 |
+| `（理由: ${…}）` | packages/application/src/usecases/comments.ts:583 |
+| `「${label}」にしました` | packages/application/src/usecases/comments.ts:585 |
+| `コメントの対応担当になりました` | packages/application/src/usecases/comments.ts:628 |
+| `${who}から` | packages/application/src/usecases/comments.ts:629 |
+| `コメントが次版へ持ち越されました` | packages/application/src/usecases/comments.ts:927 |
+| `表記ルールの提案が届きました` | packages/application/src/usecases/notation.ts:648 |
+| `${…}カテゴリ ${input.categoryCode}「${…}」: ${…}` | packages/application/src/usecases/notation.ts:650 |
+| `${who}から・` | packages/application/src/usecases/notation.ts:650 |
+| `理由の記載なし` | packages/application/src/usecases/notation.ts:651 |
+| `表記ルールの提案が承認されました` | packages/application/src/usecases/notation.ts:804 |
+| `表記ルールの提案が却下されました` | packages/application/src/usecases/notation.ts:805 |
+| `${name}さん` | packages/application/src/usecases/notifications.ts:51 |
+| `閲覧できない制作物の通知です` | packages/application/src/usecases/notifications.ts:64 |
+| `この制作物を見る権限がありません。必要ならシステム管理者に閲覧権限を依頼してください。` | packages/application/src/usecases/notifications.ts:65 |
+| `削除されたコメントの通知です` | packages/application/src/usecases/notifications.ts:88 |
+| `テスト通知` | packages/application/src/usecases/notifications.ts:216 |
+| `通知の設定から送ったテストです。この通知が届いていれば、この経路は使えます。` | packages/application/src/usecases/notifications.ts:217 |
 | `校正を割り当てられました` | packages/application/src/usecases/reviewers.ts:117 |
 | `${…}。締切は ${…}。${…}` | packages/application/src/usecases/reviewers.ts:118 |
 | `${who}から` | packages/application/src/usecases/reviewers.ts:118 |
 | `見てほしい観点: ${…}` | packages/application/src/usecases/reviewers.ts:120 |
 | `校正画面で内容を確認し、終わったら「校正を完了」を押してください。` | packages/application/src/usecases/reviewers.ts:121 |
-| `校正の締切が近づいています` | packages/application/src/usecases/reviews.ts:79 |
-| `${…}・締切は ${…}。それまでに校正画面で確認し、「校正を完了」を押してください。締切を過ぎるとコメントできません。` | packages/application/src/usecases/reviews.ts:80 |
-| `新しい版が提出されました` | packages/application/src/usecases/submissions.ts:477 |
-| `変更点の記載なし` | packages/application/src/usecases/submissions.ts:479 |
-| `専門確認を依頼されました` | packages/application/src/usecases/submissions.ts:488 |
-| `${who}から` | packages/application/src/usecases/submissions.ts:489 |
-| `版が無効になりました` | packages/application/src/usecases/submissions.ts:527 |
-| `${…}が無効にしました（理由: ${…}）` | packages/application/src/usecases/submissions.ts:528 |
+| `校正の締切が近づいています` | packages/application/src/usecases/reviews.ts:83 |
+| `${…}・締切は ${…}。それまでに校正画面で確認し、「校正を完了」を押してください。締切を過ぎるとコメントできません。` | packages/application/src/usecases/reviews.ts:84 |
+| `新しい版が提出されました` | packages/application/src/usecases/submissions.ts:527 |
+| `変更点の記載なし` | packages/application/src/usecases/submissions.ts:529 |
+| `専門確認を依頼されました` | packages/application/src/usecases/submissions.ts:543 |
+| `${who}から` | packages/application/src/usecases/submissions.ts:544 |
+| `版が無効になりました` | packages/application/src/usecases/submissions.ts:593 |
+| `${…}が無効にしました（理由: ${…}）` | packages/application/src/usecases/submissions.ts:594 |
 | `新しい通知` | packages/domain/src/notification/message.ts:107,120 |
 | `校正システムを開いて確認してください` | packages/domain/src/notification/message.ts:108 |
 | `校正システム` | packages/domain/src/notification/message.ts:121,136 |
@@ -2344,7 +2362,7 @@
 
 ## エラー
 
-237 件（235 行）
+238 件（236 行）
 
 | 文字列 | 場所 |
 | --- | --- |
@@ -2354,8 +2372,8 @@
 | `AI に送れるのは ${config.policy.maxChars} 文字までです（${text.length} 文字）` | apps/convex/convex/ai.ts:156 |
 | `AI の利用上限に達しました。時間をおいて再試行してください` | apps/convex/convex/ai.ts:165 |
 | `AI の処理を完了できませんでした` | apps/convex/convex/aiWorkflow.ts:109 |
-| `処理を完了できませんでした` | apps/convex/convex/processing.ts:223 |
-| `処理の期限が切れました` | apps/convex/convex/processing.ts:338 |
+| `処理を完了できませんでした` | apps/convex/convex/processing.ts:225 |
+| `処理の期限が切れました` | apps/convex/convex/processing.ts:340 |
 | `サインインしてください` | apps/web/src/lib/errors.ts:7 |
 | `権限がないか、対象が見つかりません` | apps/web/src/lib/errors.ts:8 |
 | `権限を変更できるのはシステム管理者だけです` | apps/web/src/lib/errors.ts:9 |
@@ -2374,125 +2392,126 @@
 | `緊急の校正期日は、通常の既定（3 日後）またはいま受付中の版の校正期日より前にしてください` | apps/web/src/lib/errors.ts:24 |
 | `確認できていないファイルがあります。確認できなかったファイルをアップロードし直してから提出してください。` | apps/web/src/lib/errors.ts:26 |
 | `ファイルか外部リンクを 1 件以上追加してください` | apps/web/src/lib/errors.ts:27 |
-| `校正できるファイルがありません。Illustrator（.ai）と InDesign（.indd）は紙面に出せないことがあるので、書き出した PDF か画像も一緒に出してください。` | apps/web/src/lib/errors.ts:29 |
-| `ファイルが大きすぎます。1 ファイルは 100 MB までです。書き出しの画質を下げるか、ファイルを分けて出してください。` | apps/web/src/lib/errors.ts:31 |
-| `この提出の準備はもう確定したか、キャンセルされています` | apps/web/src/lib/errors.ts:32 |
-| `この提出の準備は期限が切れました。もう一度提出し直してください。` | apps/web/src/lib/errors.ts:33 |
-| `アップロードするファイルが見つかりません` | apps/web/src/lib/errors.ts:34 |
-| `このファイルは今はアップロードできません` | apps/web/src/lib/errors.ts:35 |
-| `アップロードを確認できませんでした。もう一度アップロードしてください。` | apps/web/src/lib/errors.ts:37 |
-| `アップロードに時間がかかりすぎました。もう一度アップロードしてください。` | apps/web/src/lib/errors.ts:38 |
-| `ファイルを受け付けられません。時間をおいてもう一度お試しください。` | apps/web/src/lib/errors.ts:39 |
-| `準備している間に別の版が提出されました。最新の版を確認してから、もう一度提出し直してください。` | apps/web/src/lib/errors.ts:41 |
-| `不採用・持ち越しには理由を書いてください` | apps/web/src/lib/errors.ts:42 |
-| `このコメントの状態からは変更できません` | apps/web/src/lib/errors.ts:43 |
-| `受付が終わった版には返信できません。制作者は採否だけ記録できます。` | apps/web/src/lib/errors.ts:44 |
-| `SNS アカウントの内容を確認してください。ユーザー名は各サービスの規則に合わせ、アイコンは画像を選びます。` | apps/web/src/lib/errors.ts:46 |
-| `SNS アカウントはこれ以上登録できません` | apps/web/src/lib/errors.ts:47 |
-| `取り込めない行があります。確認の表で理由を見て、CSV を直してください。` | apps/web/src/lib/errors.ts:48 |
-| `制作物の内容を確認してください。名称・区分・制作者・校了者は必須です。` | apps/web/src/lib/errors.ts:49 |
-| `この SNS アカウントは制作物に割り当てられているため削除できません。先に割り当てを外してください。` | apps/web/src/lib/errors.ts:51 |
-| `局・担当の内容を確認してください。名前は 40 文字まで、担当は局の下に作成します。使われている局・担当は種類を変更できません。` | apps/web/src/lib/errors.ts:53 |
-| `同じ局の中に同じ名前があります。別の名前にしてください` | apps/web/src/lib/errors.ts:54 |
-| `制作物が使っている、または担当がある局は削除できません` | apps/web/src/lib/errors.ts:55 |
-| `選んだ局・担当が見つかりません。画面を更新してから選び直してください` | apps/web/src/lib/errors.ts:56 |
-| `グループの内容を確認してください。名前は 30 文字まで（「@」は使えません）、所属する人は 100 人までです。` | apps/web/src/lib/errors.ts:58 |
-| `同じ名前のグループがあります。別の名前にしてください` | apps/web/src/lib/errors.ts:59 |
-| `選んだグループが見つかりません。画面を更新してから選び直してください` | apps/web/src/lib/errors.ts:60 |
-| `一度にメンションできるのは 10 人までです` | apps/web/src/lib/errors.ts:61 |
-| `本文が長すぎます。5000 文字までです` | apps/web/src/lib/errors.ts:62 |
-| `本文の書式を読み取れませんでした。画面を更新してもう一度お試しください` | apps/web/src/lib/errors.ts:64 |
-| `この制作物を見られない人はメンションできません` | apps/web/src/lib/errors.ts:65 |
-| `コメントの位置を選び直してください。文章は 1 文字以上、引用は 200 文字までです。` | apps/web/src/lib/errors.ts:67 |
-| `コメントの位置がこの版のファイルにありません` | apps/web/src/lib/errors.ts:68 |
-| `校了できるのは、この制作物の校了者だけです` | apps/web/src/lib/errors.ts:69 |
-| `この版の校了はすでに宣言しています。ほかの校了者が宣言すると校了になります` | apps/web/src/lib/errors.ts:71 |
-| `校了できるのは最新の通常版だけです` | apps/web/src/lib/errors.ts:72 |
-| `0版（ラフ）からは校了できません` | apps/web/src/lib/errors.ts:73 |
-| `未対応のコメントが残っています。採否を決めるか、理由を書いて例外校了してください。` | apps/web/src/lib/errors.ts:75 |
-| `制作者本人が校了するには、制作者・校了者以外の人（主管・校正者など）が、この版の独立確認をしておく必要があります` | apps/web/src/lib/errors.ts:77 |
-| `制作者・校了者は独立確認をできません` | apps/web/src/lib/errors.ts:78 |
-| `この制作物は独立確認なしで校了できます（独立確認は、制作者本人が校了するときだけ必要です）` | apps/web/src/lib/errors.ts:80 |
-| `再開の理由を書いてください` | apps/web/src/lib/errors.ts:81 |
-| `この制作物の状態からは変更できません` | apps/web/src/lib/errors.ts:82 |
-| `コメントを訂正できるのは投稿した本人だけです` | apps/web/src/lib/errors.ts:83 |
-| `コメントや返信を削除できるのは投稿した本人だけです` | apps/web/src/lib/errors.ts:84 |
-| `このコメントは削除されています` | apps/web/src/lib/errors.ts:85 |
-| `この返信は見つかりません。すでに削除されています。` | apps/web/src/lib/errors.ts:86 |
-| `持ち越し先の版は校正を受け付けていません` | apps/web/src/lib/errors.ts:87 |
-| `このコメントはもう次版へ持ち越されています` | apps/web/src/lib/errors.ts:88 |
-| `同じ版へは持ち越せません` | apps/web/src/lib/errors.ts:89 |
-| `無効化できるのは受付中の版だけです` | apps/web/src/lib/errors.ts:90 |
-| `無効化の理由を書いてください` | apps/web/src/lib/errors.ts:91 |
-| `専門確認が見つかりません` | apps/web/src/lib/errors.ts:92 |
-| `この専門確認はもう完了しているか、免除されています` | apps/web/src/lib/errors.ts:93 |
-| `この専門確認を完了できるのは担当者（または主管・校了者）だけです` | apps/web/src/lib/errors.ts:94 |
-| `免除の理由を書いてください` | apps/web/src/lib/errors.ts:95 |
-| `未完了の専門確認があります。確認を完了するか免除するか、理由を書いて例外校了してください。` | apps/web/src/lib/errors.ts:97 |
-| `ほかの人が先に変更しました。画面を更新してから、もう一度お試しください。` | apps/web/src/lib/errors.ts:98 |
-| `文章を保存できません。大きすぎるか、形式が壊れています。` | apps/web/src/lib/errors.ts:99 |
-| `下書きが大きすぎて保存できません。文章と書式を合わせて約 900 KB までです。文章を分けるか、長い部分を減らしてください。` | apps/web/src/lib/errors.ts:101 |
-| `投稿の内容と添付する画像が対応していません。画像をそろえ直してから提出してください。` | apps/web/src/lib/errors.ts:103 |
-| `この制作物の下書きとは形式が違うため保存できません。制作物に合ったエディタで開いてください。` | apps/web/src/lib/errors.ts:105 |
-| `ルールの内容を確認してください` | apps/web/src/lib/errors.ts:106 |
-| `このカテゴリのルールを編集・承認する権限がありません` | apps/web/src/lib/errors.ts:107 |
-| `カテゴリの設定を確認してください。存在しない継承元や、継承の循環があります。` | apps/web/src/lib/errors.ts:109 |
-| `この提案はもう処理されています` | apps/web/src/lib/errors.ts:110 |
-| `同じ操作はもう処理されています` | apps/web/src/lib/errors.ts:111 |
-| `この端末への通知を設定できませんでした。ブラウザを更新してやり直してください。` | apps/web/src/lib/errors.ts:113 |
-| `通知の設定を保存できませんでした。もう一度お試しください。` | apps/web/src/lib/errors.ts:114 |
-| `テスト通知は 1 分に 1 回まで送れます` | apps/web/src/lib/errors.ts:115 |
-| `ワークスペースの内容を確認してください。名前は 80 文字まで、team_id は T で始まる英数字です。` | apps/web/src/lib/errors.ts:117 |
-| `同じ team_id のワークスペースはもう登録されています` | apps/web/src/lib/errors.ts:118 |
-| `添付を確認してください。1 つのコメントに付けられるのは 10 件までです。` | apps/web/src/lib/errors.ts:119 |
-| `この添付は見つかりません。` | apps/web/src/lib/errors.ts:120 |
-| `まだ添付できないファイルがあります。アップロードが終わってから投稿してください。` | apps/web/src/lib/errors.ts:122 |
-| `自動校正の再試行の回数が上限に達しました` | apps/web/src/lib/errors.ts:123 |
-| `アバターの設定を保存できませんでした。選び直してからもう一度お試しください。` | apps/web/src/lib/errors.ts:124 |
-| `操作を完了できませんでした。もう一度お試しください${…}。` | apps/web/src/lib/errors.ts:134 |
-| `（コード: ${code}）` | apps/web/src/lib/errors.ts:134 |
-| `校了者を決める権限がありません` | apps/web/src/lib/errors.ts:156 |
-| `制作物を登録する権限がありません` | apps/web/src/lib/errors.ts:157 |
-| `グループを管理する権限がありません` | apps/web/src/lib/errors.ts:158 |
-| `${…} 件目を登録できません: ${why}` | apps/web/src/lib/errors.ts:172 |
-| `この制作物には別の形式の下書きがあります。そのまま保存すると原稿が消えるため保存しませんでした。置き換える場合は、エディタの案内から明示的に置き換えてください。` | apps/web/src/lib/errors.ts:175 |
-| `提出できません: ${first}。画像をそろえ直してから提出してください。` | apps/web/src/lib/errors.ts:178 |
-| `一度にメンションできるグループは ${…} つまでです` | apps/web/src/lib/errors.ts:181 |
-| `メンションしたグループが見つかりません。画面を更新してから選び直してください` | apps/web/src/lib/errors.ts:183 |
-| `グループはこれ以上作成できません${…}` | apps/web/src/lib/errors.ts:185 |
-| `（${d.max} まで）` | apps/web/src/lib/errors.ts:185,190,197 |
-| `ワークスペースの名前を 80 文字までで入れてください` | apps/web/src/lib/errors.ts:187 |
-| `team_id は T で始まる英数字です（例: T0123ABCD）` | apps/web/src/lib/errors.ts:188 |
-| `ワークスペースはこれ以上登録できません${…}` | apps/web/src/lib/errors.ts:190 |
-| `自動校正の再試行は ${d.max} 回までです` | apps/web/src/lib/errors.ts:193 |
-| `Slack のメールアドレスの形が正しくありません` | apps/web/src/lib/errors.ts:195 |
-| `局・担当はこれ以上登録できません${…}` | apps/web/src/lib/errors.ts:197 |
-| `このコメントは今「${from}」なので、訂正できません` | apps/web/src/lib/errors.ts:200 |
-| `このコメントは今「${from}」なので、「${to}」にはできません` | apps/web/src/lib/errors.ts:203 |
-| `このコメントは今「${from}」なので、変更できません` | apps/web/src/lib/errors.ts:204 |
-| `この制作物は今「${from}」なので、「${to}」にはできません` | apps/web/src/lib/errors.ts:210 |
-| `この制作物は今「${from}」なので、変更できません` | apps/web/src/lib/errors.ts:211 |
-| `ルールの内容を確認してください: ${…}` | apps/web/src/lib/errors.ts:215 |
-| `名称` | apps/web/src/lib/errors.ts:225 |
-| `区分` | apps/web/src/lib/errors.ts:226 |
-| `制作者` | apps/web/src/lib/errors.ts:227 |
-| `校了者` | apps/web/src/lib/errors.ts:228 |
-| `校了とみなす人数` | apps/web/src/lib/errors.ts:229 |
-| `主管・制作統括` | apps/web/src/lib/errors.ts:230 |
-| `媒体` | apps/web/src/lib/errors.ts:231 |
-| `制作担当` | apps/web/src/lib/errors.ts:232 |
-| `${name}は ${…} つまでです。選び直してください（あとから変更できます）` | apps/web/src/lib/errors.ts:237 |
-| `制作者を 1 人以上選択してください` | apps/web/src/lib/errors.ts:240 |
-| `校了者を 1 人以上選択してください` | apps/web/src/lib/errors.ts:242 |
-| `${name}を入力してください` | apps/web/src/lib/errors.ts:243 |
-| `${name}は ${…} 文字までです` | apps/web/src/lib/errors.ts:244 |
-| `決められた` | apps/web/src/lib/errors.ts:244 |
-| `制作者は校了者にできません。校了者は制作者以外の人から選択してください` | apps/web/src/lib/errors.ts:246 |
-| `${name}に空の値があります。選び直してください` | apps/web/src/lib/errors.ts:247 |
-| `${name}に名簿にいない人が含まれています。一度サインインした人から選び直してください` | apps/web/src/lib/errors.ts:249 |
-| `${name}の値が正しくありません` | apps/web/src/lib/errors.ts:250 |
-| `${name}は 1 以上、校了者の人数（${…}）以下にしてください` | apps/web/src/lib/errors.ts:252 |
-| `選んだ人数` | apps/web/src/lib/errors.ts:252 |
+| `提出の必須項目が不足しています` | apps/web/src/lib/errors.ts:28 |
+| `校正できるファイルがありません。Illustrator（.ai）と InDesign（.indd）は紙面に出せないことがあるので、書き出した PDF か画像も一緒に出してください。` | apps/web/src/lib/errors.ts:30 |
+| `ファイルが大きすぎます。1 ファイルは 100 MB までです。書き出しの画質を下げるか、ファイルを分けて出してください。` | apps/web/src/lib/errors.ts:32 |
+| `この提出の準備はもう確定したか、キャンセルされています` | apps/web/src/lib/errors.ts:33 |
+| `この提出の準備は期限が切れました。もう一度提出し直してください。` | apps/web/src/lib/errors.ts:34 |
+| `アップロードするファイルが見つかりません` | apps/web/src/lib/errors.ts:35 |
+| `このファイルは今はアップロードできません` | apps/web/src/lib/errors.ts:36 |
+| `アップロードを確認できませんでした。もう一度アップロードしてください。` | apps/web/src/lib/errors.ts:38 |
+| `アップロードに時間がかかりすぎました。もう一度アップロードしてください。` | apps/web/src/lib/errors.ts:39 |
+| `ファイルを受け付けられません。時間をおいてもう一度お試しください。` | apps/web/src/lib/errors.ts:40 |
+| `準備している間に別の版が提出されました。最新の版を確認してから、もう一度提出し直してください。` | apps/web/src/lib/errors.ts:42 |
+| `不採用・持ち越しには理由を書いてください` | apps/web/src/lib/errors.ts:43 |
+| `このコメントの状態からは変更できません` | apps/web/src/lib/errors.ts:44 |
+| `受付が終わった版には返信できません。制作者は採否だけ記録できます。` | apps/web/src/lib/errors.ts:45 |
+| `SNS アカウントの内容を確認してください。ユーザー名は各サービスの規則に合わせ、アイコンは画像を選びます。` | apps/web/src/lib/errors.ts:47 |
+| `SNS アカウントはこれ以上登録できません` | apps/web/src/lib/errors.ts:48 |
+| `取り込めない行があります。確認の表で理由を見て、CSV を直してください。` | apps/web/src/lib/errors.ts:49 |
+| `制作物の内容を確認してください。名称・区分・制作者・校了者は必須です。` | apps/web/src/lib/errors.ts:50 |
+| `この SNS アカウントは制作物に割り当てられているため削除できません。先に割り当てを外してください。` | apps/web/src/lib/errors.ts:52 |
+| `局・担当の内容を確認してください。名前は 40 文字まで、担当は局の下に作成します。使われている局・担当は種類を変更できません。` | apps/web/src/lib/errors.ts:54 |
+| `同じ局の中に同じ名前があります。別の名前にしてください` | apps/web/src/lib/errors.ts:55 |
+| `制作物が使っている、または担当がある局は削除できません` | apps/web/src/lib/errors.ts:56 |
+| `選んだ局・担当が見つかりません。画面を更新してから選び直してください` | apps/web/src/lib/errors.ts:57 |
+| `グループの内容を確認してください。名前は 30 文字まで（「@」は使えません）、所属する人は 100 人までです。` | apps/web/src/lib/errors.ts:59 |
+| `同じ名前のグループがあります。別の名前にしてください` | apps/web/src/lib/errors.ts:60 |
+| `選んだグループが見つかりません。画面を更新してから選び直してください` | apps/web/src/lib/errors.ts:61 |
+| `一度にメンションできるのは 10 人までです` | apps/web/src/lib/errors.ts:62 |
+| `本文が長すぎます。5000 文字までです` | apps/web/src/lib/errors.ts:63 |
+| `本文の書式を読み取れませんでした。画面を更新してもう一度お試しください` | apps/web/src/lib/errors.ts:65 |
+| `この制作物を見られない人はメンションできません` | apps/web/src/lib/errors.ts:66 |
+| `コメントの位置を選び直してください。文章は 1 文字以上、引用は 200 文字までです。` | apps/web/src/lib/errors.ts:68 |
+| `コメントの位置がこの版のファイルにありません` | apps/web/src/lib/errors.ts:69 |
+| `校了できるのは、この制作物の校了者だけです` | apps/web/src/lib/errors.ts:70 |
+| `この版の校了はすでに宣言しています。ほかの校了者が宣言すると校了になります` | apps/web/src/lib/errors.ts:72 |
+| `校了できるのは最新の通常版だけです` | apps/web/src/lib/errors.ts:73 |
+| `0版（ラフ）からは校了できません` | apps/web/src/lib/errors.ts:74 |
+| `未対応のコメントが残っています。採否を決めるか、理由を書いて例外校了してください。` | apps/web/src/lib/errors.ts:76 |
+| `制作者本人が校了するには、制作者・校了者以外の人（主管・校正者など）が、この版の独立確認をしておく必要があります` | apps/web/src/lib/errors.ts:78 |
+| `制作者・校了者は独立確認をできません` | apps/web/src/lib/errors.ts:79 |
+| `この制作物は独立確認なしで校了できます（独立確認は、制作者本人が校了するときだけ必要です）` | apps/web/src/lib/errors.ts:81 |
+| `再開の理由を書いてください` | apps/web/src/lib/errors.ts:82 |
+| `この制作物の状態からは変更できません` | apps/web/src/lib/errors.ts:83 |
+| `コメントを訂正できるのは投稿した本人だけです` | apps/web/src/lib/errors.ts:84 |
+| `コメントや返信を削除できるのは投稿した本人だけです` | apps/web/src/lib/errors.ts:85 |
+| `このコメントは削除されています` | apps/web/src/lib/errors.ts:86 |
+| `この返信は見つかりません。すでに削除されています。` | apps/web/src/lib/errors.ts:87 |
+| `持ち越し先の版は校正を受け付けていません` | apps/web/src/lib/errors.ts:88 |
+| `このコメントはもう次版へ持ち越されています` | apps/web/src/lib/errors.ts:89 |
+| `同じ版へは持ち越せません` | apps/web/src/lib/errors.ts:90 |
+| `無効化できるのは受付中の版だけです` | apps/web/src/lib/errors.ts:91 |
+| `無効化の理由を書いてください` | apps/web/src/lib/errors.ts:92 |
+| `専門確認が見つかりません` | apps/web/src/lib/errors.ts:93 |
+| `この専門確認はもう完了しているか、免除されています` | apps/web/src/lib/errors.ts:94 |
+| `この専門確認を完了できるのは担当者（または主管・校了者）だけです` | apps/web/src/lib/errors.ts:95 |
+| `免除の理由を書いてください` | apps/web/src/lib/errors.ts:96 |
+| `未完了の専門確認があります。確認を完了するか免除するか、理由を書いて例外校了してください。` | apps/web/src/lib/errors.ts:98 |
+| `ほかの人が先に変更しました。画面を更新してから、もう一度お試しください。` | apps/web/src/lib/errors.ts:99 |
+| `文章を保存できません。大きすぎるか、形式が壊れています。` | apps/web/src/lib/errors.ts:100 |
+| `下書きが大きすぎて保存できません。文章と書式を合わせて約 900 KB までです。文章を分けるか、長い部分を減らしてください。` | apps/web/src/lib/errors.ts:102 |
+| `投稿の内容と添付する画像が対応していません。画像をそろえ直してから提出してください。` | apps/web/src/lib/errors.ts:104 |
+| `この制作物の下書きとは形式が違うため保存できません。制作物に合ったエディタで開いてください。` | apps/web/src/lib/errors.ts:106 |
+| `ルールの内容を確認してください` | apps/web/src/lib/errors.ts:107 |
+| `このカテゴリのルールを編集・承認する権限がありません` | apps/web/src/lib/errors.ts:108 |
+| `カテゴリの設定を確認してください。存在しない継承元や、継承の循環があります。` | apps/web/src/lib/errors.ts:110 |
+| `この提案はもう処理されています` | apps/web/src/lib/errors.ts:111 |
+| `同じ操作はもう処理されています` | apps/web/src/lib/errors.ts:112 |
+| `この端末への通知を設定できませんでした。ブラウザを更新してやり直してください。` | apps/web/src/lib/errors.ts:114 |
+| `通知の設定を保存できませんでした。もう一度お試しください。` | apps/web/src/lib/errors.ts:115 |
+| `テスト通知は 1 分に 1 回まで送れます` | apps/web/src/lib/errors.ts:116 |
+| `ワークスペースの内容を確認してください。名前は 80 文字まで、team_id は T で始まる英数字です。` | apps/web/src/lib/errors.ts:118 |
+| `同じ team_id のワークスペースはもう登録されています` | apps/web/src/lib/errors.ts:119 |
+| `添付を確認してください。1 つのコメントに付けられるのは 10 件までです。` | apps/web/src/lib/errors.ts:120 |
+| `この添付は見つかりません。` | apps/web/src/lib/errors.ts:121 |
+| `まだ添付できないファイルがあります。アップロードが終わってから投稿してください。` | apps/web/src/lib/errors.ts:123 |
+| `自動校正の再試行の回数が上限に達しました` | apps/web/src/lib/errors.ts:124 |
+| `アバターの設定を保存できませんでした。選び直してからもう一度お試しください。` | apps/web/src/lib/errors.ts:125 |
+| `操作を完了できませんでした。もう一度お試しください${…}。` | apps/web/src/lib/errors.ts:135 |
+| `（コード: ${code}）` | apps/web/src/lib/errors.ts:135 |
+| `校了者を決める権限がありません` | apps/web/src/lib/errors.ts:157 |
+| `制作物を登録する権限がありません` | apps/web/src/lib/errors.ts:158 |
+| `グループを管理する権限がありません` | apps/web/src/lib/errors.ts:159 |
+| `${…} 件目を登録できません: ${why}` | apps/web/src/lib/errors.ts:173 |
+| `この制作物には別の形式の下書きがあります。そのまま保存すると原稿が消えるため保存しませんでした。置き換える場合は、エディタの案内から明示的に置き換えてください。` | apps/web/src/lib/errors.ts:176 |
+| `提出できません: ${first}。画像をそろえ直してから提出してください。` | apps/web/src/lib/errors.ts:179 |
+| `一度にメンションできるグループは ${…} つまでです` | apps/web/src/lib/errors.ts:182 |
+| `メンションしたグループが見つかりません。画面を更新してから選び直してください` | apps/web/src/lib/errors.ts:184 |
+| `グループはこれ以上作成できません${…}` | apps/web/src/lib/errors.ts:186 |
+| `（${d.max} まで）` | apps/web/src/lib/errors.ts:186,191,198 |
+| `ワークスペースの名前を 80 文字までで入れてください` | apps/web/src/lib/errors.ts:188 |
+| `team_id は T で始まる英数字です（例: T0123ABCD）` | apps/web/src/lib/errors.ts:189 |
+| `ワークスペースはこれ以上登録できません${…}` | apps/web/src/lib/errors.ts:191 |
+| `自動校正の再試行は ${d.max} 回までです` | apps/web/src/lib/errors.ts:194 |
+| `Slack のメールアドレスの形が正しくありません` | apps/web/src/lib/errors.ts:196 |
+| `局・担当はこれ以上登録できません${…}` | apps/web/src/lib/errors.ts:198 |
+| `このコメントは今「${from}」なので、訂正できません` | apps/web/src/lib/errors.ts:201 |
+| `このコメントは今「${from}」なので、「${to}」にはできません` | apps/web/src/lib/errors.ts:204 |
+| `このコメントは今「${from}」なので、変更できません` | apps/web/src/lib/errors.ts:205 |
+| `この制作物は今「${from}」なので、「${to}」にはできません` | apps/web/src/lib/errors.ts:211 |
+| `この制作物は今「${from}」なので、変更できません` | apps/web/src/lib/errors.ts:212 |
+| `ルールの内容を確認してください: ${…}` | apps/web/src/lib/errors.ts:216 |
+| `名称` | apps/web/src/lib/errors.ts:226 |
+| `区分` | apps/web/src/lib/errors.ts:227 |
+| `制作者` | apps/web/src/lib/errors.ts:228 |
+| `校了者` | apps/web/src/lib/errors.ts:229 |
+| `校了とみなす人数` | apps/web/src/lib/errors.ts:230 |
+| `主管・制作統括` | apps/web/src/lib/errors.ts:231 |
+| `媒体` | apps/web/src/lib/errors.ts:232 |
+| `制作担当` | apps/web/src/lib/errors.ts:233 |
+| `${name}は ${…} つまでです。選び直してください（あとから変更できます）` | apps/web/src/lib/errors.ts:238 |
+| `制作者を 1 人以上選択してください` | apps/web/src/lib/errors.ts:241 |
+| `校了者を 1 人以上選択してください` | apps/web/src/lib/errors.ts:243 |
+| `${name}を入力してください` | apps/web/src/lib/errors.ts:244 |
+| `${name}は ${…} 文字までです` | apps/web/src/lib/errors.ts:245 |
+| `決められた` | apps/web/src/lib/errors.ts:245 |
+| `制作者は校了者にできません。校了者は制作者以外の人から選択してください` | apps/web/src/lib/errors.ts:247 |
+| `${name}に空の値があります。選び直してください` | apps/web/src/lib/errors.ts:248 |
+| `${name}に名簿にいない人が含まれています。一度サインインした人から選び直してください` | apps/web/src/lib/errors.ts:250 |
+| `${name}の値が正しくありません` | apps/web/src/lib/errors.ts:251 |
+| `${name}は 1 以上、校了者の人数（${…}）以下にしてください` | apps/web/src/lib/errors.ts:253 |
+| `選んだ人数` | apps/web/src/lib/errors.ts:253 |
 | `受付が終わったため検査しませんでした` | packages/application/src/usecases/autoProofread.ts:187 |
 | `表記統一のカテゴリが選ばれていません` | packages/application/src/usecases/autoProofread.ts:191 |
 | `長いため一部だけを検査しました` | packages/application/src/usecases/autoProofread.ts:273 |
@@ -2594,9 +2613,9 @@
 | `（不明なユーザー）` | apps/convex/convex/lib/users.ts:29 |
 | `システム` | apps/convex/convex/lib/users.ts:42,47 |
 | `委員` | apps/convex/convex/presence.ts:51 |
-| `（不明なユーザー）` | apps/convex/convex/works.ts:666,671,697 |
-| `自動校正の未確認のコメント ${openBot} 件を残して校了${…}` | packages/application/src/usecases/approvals.ts:138 |
-| `校了者` | packages/application/src/usecases/approvals.ts:155,204 |
+| `（不明なユーザー）` | apps/convex/convex/works.ts:661,666,678 |
+| `自動校正の未確認のコメント ${openBot} 件を残して校了${…}` | packages/application/src/usecases/approvals.ts:142 |
+| `校了者` | packages/application/src/usecases/approvals.ts:157,207 |
 | `確認済み` | packages/application/src/usecases/comments.ts:68 |
 | `採用` | packages/application/src/usecases/comments.ts:69 |
 | `不採用` | packages/application/src/usecases/comments.ts:70 |
@@ -2607,7 +2626,7 @@
 | `カテゴリ ${draft.categoryCode} を編集する権限がありません` | packages/application/src/usecases/notation.ts:414 |
 | `移動元のカテゴリを編集する権限がありません` | packages/application/src/usecases/notation.ts:430 |
 | `取り込み` | packages/application/src/usecases/notation.ts:436 |
-| `提案 ${p.id} を承認` | packages/application/src/usecases/notation.ts:775 |
+| `提案 ${p.id} を承認` | packages/application/src/usecases/notation.ts:779 |
 | `制作物を登録・主管担当として管理できる（制作統括・主管担当）` | packages/domain/src/acl/OrgPermission.ts:32 |
 | `版に校正者を割り当てられる（制作統括・主管担当）` | packages/domain/src/acl/OrgPermission.ts:36 |
 | `校了者を決められる（制作物の登録と、校了者・校了とみなす人数の変更）` | packages/domain/src/acl/OrgPermission.ts:40 |

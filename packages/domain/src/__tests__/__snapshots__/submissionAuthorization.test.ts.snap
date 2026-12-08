@@ -1,0 +1,15 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`代理提出を切ったときの版の提出に関わる権限 > 版を出せるのは制作者と edit 以上の ACL だけ。統括は ACL が無ければ出せない 1`] = `
+{
+  "approver": "work.view comment.post comment.reply review.participate comment.resolve work.finalize work.reopen work.cancel approval.confirm audit.view",
+  "creator": "work.view revision.submit comment.post comment.reply review.participate comment.decide comment.resolve review.assign approval.confirm",
+  "editAcl": "work.view revision.submit comment.post comment.reply review.participate comment.decide comment.resolve review.assign approval.confirm",
+  "manageAcl": "work.view work.edit revision.submit comment.post comment.reply review.participate comment.decide comment.resolve review.assign approval.confirm",
+  "manager": "work.view work.edit comment.post comment.reply review.participate review.assign work.cancel approval.confirm audit.view",
+  "managerEdit": "work.view work.edit revision.submit comment.post comment.reply review.participate comment.decide comment.resolve review.assign work.cancel approval.confirm audit.view",
+  "reviewAcl": "work.view comment.post comment.reply review.participate approval.confirm",
+  "stranger": "work.view comment.post comment.reply",
+  "sysadmin": "work.view work.edit revision.submit comment.post comment.reply review.participate comment.decide comment.resolve review.assign work.finalize work.reopen work.cancel approval.confirm acl.manage audit.view",
+}
+`;

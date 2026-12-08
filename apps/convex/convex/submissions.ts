@@ -22,6 +22,7 @@ import { internal } from "./_generated/api";
 import { internalMutation, mutation, query } from "./_generated/server";
 import { createAppContext } from "./lib/adapters.ts";
 import { runUseCase } from "./lib/errors.ts";
+import { submissionPolicy } from "./lib/policies.ts";
 import { requireUser } from "./lib/principal.ts";
 import {
   vArtifactOrigin,
@@ -72,7 +73,10 @@ export const prepare = mutation({
   handler: async (ctx, args) => {
     const { principal } = await requireUser(ctx);
     return runUseCase(async () => {
-      const { session, items } = await prepareSubmission(createAppContext(ctx), principal, args);
+      const { session, items } = await prepareSubmission(createAppContext(ctx), principal, {
+        ...args,
+        policy: submissionPolicy,
+      });
       return {
         sessionId: session.id,
         expiresAt: session.expiresAt,
@@ -99,7 +103,9 @@ export const beginUpload = internalMutation({
   args: { itemId: v.string() },
   handler: async (ctx, args) => {
     const { principal } = await requireUser(ctx);
-    return runUseCase(() => beginItemUpload(createAppContext(ctx), principal, args));
+    return runUseCase(() =>
+      beginItemUpload(createAppContext(ctx), principal, { ...args, policy: submissionPolicy }),
+    );
   },
 });
 
@@ -107,7 +113,9 @@ export const resumeUpload = internalMutation({
   args: { attemptId: v.string() },
   handler: async (ctx, args) => {
     const { principal } = await requireUser(ctx);
-    return runUseCase(() => resumeItemUpload(createAppContext(ctx), principal, args));
+    return runUseCase(() =>
+      resumeItemUpload(createAppContext(ctx), principal, { ...args, policy: submissionPolicy }),
+    );
   },
 });
 
@@ -126,7 +134,10 @@ export const completeUpload = internalMutation({
   handler: async (ctx, args) => {
     const { principal } = await requireUser(ctx);
     return runUseCase(async () => {
-      const item = await completeItemUpload(createAppContext(ctx), principal, args);
+      const item = await completeItemUpload(createAppContext(ctx), principal, {
+        ...args,
+        policy: submissionPolicy,
+      });
       return { status: item.status, failureMessage: item.failureMessage ?? null };
     });
   },
@@ -161,6 +172,8 @@ export const confirm = mutation({
     sessionId: v.id("uploadSessions"),
     requestId: v.optional(v.string()),
     expectedWorkVersion: v.optional(v.number()),
+    /** 統括が制作者の代わりに出すとき（代理提出）の理由 */
+    proxyReason: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     const { principal } = await requireUser(ctx);
@@ -168,7 +181,7 @@ export const confirm = mutation({
       const { revision, supersededRevisionId } = await confirmSubmission(
         createAppContext(ctx),
         principal,
-        args,
+        { ...args, policy: submissionPolicy },
       );
       // 受付終了は期限の時刻に 1 回だけ走らせる（毎分の cron はやめた）。期限は版の作成時にしか決まらず、後から変える機能は無い。
       // closeExpired は期限を過ぎた版だけを閉じる冪等な処理なので、版が差し替えで先に閉じても予約の取り消しは要らない
@@ -207,7 +220,10 @@ export const voidRevision = mutation({
   handler: async (ctx, args) => {
     const { principal } = await requireUser(ctx);
     return runUseCase(async () => {
-      const r = await voidRevisionUseCase(createAppContext(ctx), principal, args);
+      const r = await voidRevisionUseCase(createAppContext(ctx), principal, {
+        ...args,
+        policy: submissionPolicy,
+      });
       return { reviewState: r.reviewState };
     });
   },

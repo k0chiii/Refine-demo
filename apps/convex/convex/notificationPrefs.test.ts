@@ -10,12 +10,12 @@ afterEach(() => {
 });
 
 describe("Convex 統合: 通知の受け取り方", () => {
-  it("既定は内容を表示・止めなし。渡した項目だけ変わり、本人の設定だけが変わる", async () => {
+  it("既定は内容を表示・採否だけ止める。渡した項目だけ変わり、本人の設定だけが変わる", async () => {
     const t = createHarness();
     const cast = await createCast(t);
     expect(await cast.reviewer.as.query(api.notificationPrefs.get, {})).toMatchObject({
       showPreview: true,
-      mutedCategories: [],
+      mutedCategories: ["decision"],
       channels: [],
     });
     await cast.reviewer.as.mutation(api.notificationPrefs.update, {
@@ -31,7 +31,7 @@ describe("Convex 統合: 通知の受け取り方", () => {
     });
     expect(await cast.creator.as.query(api.notificationPrefs.get, {})).toMatchObject({
       showPreview: true,
-      mutedCategories: [],
+      mutedCategories: ["decision"],
       channels: [],
     });
   });
