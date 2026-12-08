@@ -46,12 +46,7 @@ import { useCompareSession } from "@/features/compare/useCompareSession";
 import { formatDeadline, remaining } from "@/lib/format";
 import { UrgentReviewChip } from "@/features/review/UrgentReviewChip";
 import { workHint } from "@/lib/workHint";
-import {
-  readComposePlace,
-  readWorksListFilter,
-  rememberComposePlace,
-  type ComposePlace,
-} from "@/lib/workspace";
+import { readWorksListFilter } from "@/lib/workspace";
 import {
   blockedReasonLabel,
   closedReasonLabel,
@@ -64,7 +59,6 @@ import { AppBarSlot } from "@/ui/AppBarSlot";
 import { M3eBottomSheet } from "@m3e/react/bottom-sheet";
 import { M3eButton } from "@m3e/react/button";
 import { M3eButtonGroup } from "@m3e/react/button-group";
-import { M3eDivider } from "@m3e/react/divider";
 import { M3eFilterChip, M3eFilterChipSet } from "@m3e/react/chips";
 import { M3eIcon } from "@m3e/react/icon";
 import { M3eIconButton } from "@m3e/react/icon-button";
@@ -102,11 +96,6 @@ const PageMappingDialog = lazy(() =>
 export type { Drawer, EditorSearch } from "./search";
 
 const COMPOSE_W = 300;
-/** コメントの入力位置の選択肢（ツールバーのピンのボタン・狭い画面の倍率のメニュー） */
-const composePlaces: Array<{ id: ComposePlace; icon: string; label: string }> = [
-  { id: "page", icon: "add_comment", label: "紙面上" },
-  { id: "pane", icon: "view_sidebar", label: "サイドパネル" },
-];
 /** 紙面の描き終わりの通知が届かなくても、ファイルが届いてからこの時間で読み込み中の表示を終える */
 const PAINT_TIMEOUT_MS = 8000;
 
@@ -384,24 +373,13 @@ export function Editor({
   const canComment = can?.comment ?? false;
   /** 新しいコメントを書いている（位置を選び終えた。SNS 投稿のプレビューの位置は、プレビューの上の欄で書く） */
   const composing = draft !== null && !draft.marking && !draft.anchor && canComment;
-  /** コメントの入力位置（端末ごとの設定。選んでいなければ広い画面はサイドパネル、狭い画面は紙面上。§101） */
-  const [composePref, setComposePref] = useState(readComposePlace);
-  const composeAt: ComposePlace = composePref ?? (mobile ? "page" : "pane");
-  const pickComposeAt = (place: ComposePlace) => {
-    setComposePref(place);
-    rememberComposePlace(place);
-  };
-  // 入力位置がサイドパネルなら、投稿欄は引き出し「コメント」の下にある。位置を選ぶたびに引き出しをコメントにする
-  // （ほかのタブへは移れる。狭い画面はシートを開く）。動画の全画面のあいだは引き出しが見えないので、全画面を抜ける
+  // 広い画面の投稿欄は引き出し「コメント」の下にある。位置を選ぶたびに引き出しをコメントにする（ほかのタブへは移れる）。
+  // 動画の全画面のあいだは引き出しが見えないので、全画面を抜ける
   useEffect(() => {
-    if (!composing || composeAt !== "pane") return;
-    if (mobile) {
-      if (!(sheetOpen && drawer === "comments")) showSheet("comments", 0);
-      return;
-    }
+    if (!composing || mobile) return;
     if (drawer !== "comments") setDrawer("comments");
     if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
-  }, [draft, mobile, composeAt]);
+  }, [draft, mobile]);
   // 比較中も表示中の版（右＝新しい版）には範囲・ピン・全体へのコメントできる。左の版は見るだけ
   // 紙面の位置はなぞる（範囲）・長押し（ピン）だけ（features/annotation/AnchorOverlay）。全体へのコメントはツールバー・C
   // C で「全体へのコメント」（動画も同じ。時点へのコメントは VideoViewer の T）。入力中は何もしない
@@ -504,9 +482,9 @@ export function Editor({
         : {}),
     };
   };
-  /** 紙面の上の投稿欄（入力位置が紙面上のとき）: 範囲・ピン・選択文字列のそば、位置なしは表示中のページの右上。`n` は PDF のページ */
+  /** 紙面の上の投稿欄（mobile だけ。広い画面は composeInPanel）: 範囲・ピン・選択文字列のそば、位置なしは表示中のページの右上。`n` は PDF のページ */
   const compose = (vp: Viewport | null, box: Draft["box"] | null, n?: number) => {
-    if (composeAt !== "page" || !composing) return null;
+    if (!mobile || !composing) return null;
     if (n !== undefined && (draft.free ? n !== page : draft.page !== n)) return null;
     let pos = { x: 8, y: 8 };
     // 位置なし・動画の時刻だけ（画面の位置なし）・Figma のフレーム単位は、紙面（映像・画面）の右上
@@ -530,10 +508,13 @@ export function Editor({
       />
     );
   };
-  /** サイドパネルの投稿欄（入力位置がサイドパネルのとき。広い画面は引き出し「コメント」の下、狭い画面はシートの下） */
-  const composeInPane = (placement: ComposePlacement) =>
-    composing && composeAt === "pane" ? (
-      <StoredComposePopover store={composeStore} placement={placement} {...composeProps(draft)} />
+  const composeInPanel = () =>
+    composing ? (
+      <StoredComposePopover
+        store={composeStore}
+        placement={{ kind: "embedded" }}
+        {...composeProps(draft)}
+      />
     ) : null;
   /** SNS 投稿のプレビューで選んだ位置の投稿欄（PostReview が置く座標を受ける。狭い画面は画面下） */
   const composePost = (at: { x: number; y: number }) => {
@@ -906,9 +887,7 @@ export function Editor({
         </div>
         {threadPanel}
       </div>
-      {!mobile ? (
-        <div className="comments__compose">{composeInPane({ kind: "embedded" })}</div>
-      ) : null}
+      {!mobile ? <div className="comments__compose">{composeInPanel()}</div> : null}
     </div>
   );
   const drawerTabs = (current: Drawer | null, onPick: (d: Drawer) => void) => (
@@ -976,27 +955,6 @@ export function Editor({
       </M3eIconButton>
     );
   });
-
-  /** コメントの入力位置（紙面上・サイドパネル）のメニューの項目 */
-  const composeGroup = (
-    <>
-      <div className="ws__menu-label" role="presentation">
-        コメントの入力位置
-      </div>
-      <M3eMenuItemGroup aria-label="コメントの入力位置">
-        {composePlaces.map((p) => (
-          <M3eMenuItemRadio
-            key={p.id}
-            checked={composeAt === p.id}
-            onClick={() => pickComposeAt(p.id)}
-          >
-            <M3eIcon slot="icon" name={p.icon} />
-            {p.label}
-          </M3eMenuItemRadio>
-        ))}
-      </M3eMenuItemGroup>
-    </>
-  );
 
   if (submitOpen && !submitMounted) setSubmitMounted(true);
   if (pickerOpen && !pickerMounted) setPickerMounted(true);
@@ -1283,8 +1241,7 @@ export function Editor({
                       <M3eMenuTrigger htmlFor="artifact-menu" />
                     </M3eIconButton>
                   ) : null}
-                  {/* コメントの並べ方（横に一覧・ピンの高さ・ピンだけ）と入力位置はピンのボタンのメニュー。狭い画面は入力位置だけで、
-                      倍率のメニューがあればそちらに入れてボタンを増やさない（倍率の数値が切れる） */}
+                  {/* コメントの並べ方（横に一覧・ピンの高さ・ピンだけ）はピンのボタンのメニュー */}
                   {!mobile ? (
                     <M3eIconButton
                       className="ws__more"
@@ -1293,15 +1250,6 @@ export function Editor({
                     >
                       <M3eIcon name="location_on" />
                       <M3eMenuTrigger htmlFor="viewer-more-menu" />
-                    </M3eIconButton>
-                  ) : !zoomable ? (
-                    <M3eIconButton
-                      className="ws__more"
-                      aria-label="コメントの入力位置"
-                      title="コメントの入力位置"
-                    >
-                      <M3eIcon name="location_on" />
-                      <M3eMenuTrigger htmlFor="compose-menu" />
                     </M3eIconButton>
                   ) : null}
                   {/* 同期（スクロール・拡大縮小の視点）は PDF・文章・画像（左右に並べるとき）。差分は PDF・文章 */}
@@ -1394,17 +1342,6 @@ export function Editor({
                   <M3eIcon slot="icon" name="fit_width" />
                   幅に合わせる
                 </M3eMenuItem>
-                {zoomable ? (
-                  <>
-                    <M3eDivider />
-                    {composeGroup}
-                  </>
-                ) : null}
-              </M3eMenu>
-            ) : null}
-            {mobile && !zoomable ? (
-              <M3eMenu id="compose-menu" positionY="above">
-                {composeGroup}
               </M3eMenu>
             ) : null}
             {!mobile ? (
@@ -1421,8 +1358,6 @@ export function Editor({
                     </M3eMenuItemRadio>
                   ))}
                 </M3eMenuItemGroup>
-                <M3eDivider />
-                {composeGroup}
               </M3eMenu>
             ) : null}
             {switchable.length > 1 && !compact ? (
@@ -1517,9 +1452,6 @@ export function Editor({
                 : drawerTabs(sheetTab, (d) => setDrawer(d))}
               <div className="drawer__body">{drawerBody(sheetTab)}</div>
               <div className="ws__sheet-compose" ref={setSheetComposeHost} />
-              {sheetComposeHost
-                ? composeInPane({ kind: "embedded", host: sheetComposeHost })
-                : null}
             </div>
           </M3eBottomSheet>
         ) : null}
