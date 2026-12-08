@@ -72,11 +72,12 @@ describe("性質の表: 校正コメント（finding）", () => {
 });
 
 describe("性質の表: お疲れ様コメント（note）", () => {
-  it("採否の対象外（判断を受け付けない）", () => {
+  it("採否は校正と同じ（不採用・持ち越しには理由が要る）", () => {
     for (const action of ["accepted", "resolved", "rejected"] as const)
-      expect(() => decideThread(note(), action, "x")).toThrowError(
-        code("comment_nature_no_decision"),
-      );
+      expect(decideThread(note(), action, "x").resolution).toBe(action);
+    expect(() => decideThread(note(), "rejected", "")).toThrowError(
+      code("comment_reason_required"),
+    );
   });
   it("どの状態でも次版へ持ち越さない", () => {
     for (const resolution of resolutions)
@@ -319,19 +320,18 @@ describe("性質を直せる人（画面の操作を出すか）", () => {
 });
 
 describe("画面に渡す性質と操作", () => {
-  it("お疲れ様には採否の操作を出さず、校正には理由つきの採否を出す", () => {
+  it("お疲れ様にも校正と同じく採否の操作を出す", () => {
     const who = { canClassify: true, canDecide: true };
     expect(presentNature(note(), who, "active")).toMatchObject({
       nature: "note",
       natureSource: "rule",
-      canDecide: false,
+      canDecide: true,
       canChangeNature: true,
     });
     expect(presentNature(makeThread(), who, "active")).toMatchObject({
       nature: "finding",
       natureSource: "default",
       canDecide: true,
-      reasonRequired: true,
     });
     expect(presentNature(makeThread(), who, "finalized").canDecide).toBe(false);
   });

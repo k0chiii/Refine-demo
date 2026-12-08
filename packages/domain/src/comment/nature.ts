@@ -15,11 +15,8 @@ export type StoredCommentNature = CommentNature | "discussion";
 export const natureSources = ["default", "rule", "ai", "user"] as const;
 export type NatureSource = (typeof natureSources)[number];
 
+/** 採否・理由は性質によらず同じ（利用者指示 2026-12-08）。性質で変わるのは持ち越しと校了だけ */
 export interface NatureRule {
-  /** 採否: required=要る、none=採否の対象外（操作を出さない） */
-  decision: "required" | "none";
-  /** 不採用・持ち越しに理由が要るか */
-  reasonOnDecline: boolean;
   /** 次版へ持ち越す候補になる採否の状態 */
   carryWhile: readonly Resolution[];
   /**
@@ -29,15 +26,13 @@ export interface NatureRule {
   canBlockFinalization: boolean;
 }
 
-/** 性質ごとの扱い。採否・理由・持ち越し・校了・件数はこの表だけを読む */
+/** 性質ごとの扱い。持ち越し・校了・件数はこの表だけを読む */
 export const natureRules: Readonly<Record<CommentNature, NatureRule>> = {
   finding: {
-    decision: "required",
-    reasonOnDecline: true,
     carryWhile: ["open", "acknowledged", "accepted", "deferred"],
     canBlockFinalization: true,
   },
-  note: { decision: "none", reasonOnDecline: false, carryWhile: [], canBlockFinalization: false },
+  note: { carryWhile: [], canBlockFinalization: false },
 };
 
 /** スレッドの性質。お疲れ様と保存したものだけがお疲れ様で、それ以外（値の無い行・前の相談・自動校正）は校正 */
@@ -192,9 +187,6 @@ export function changeNature(t: CommentThread, nature: CommentNature): CommentTh
 export interface ThreadNatureView {
   nature: CommentNature;
   natureSource: NatureSource;
-  /** 不採用・持ち越しに理由が要るか */
-  reasonRequired: boolean;
-  /** 採否の操作を出すか（お疲れ様は採否の対象外） */
   canDecide: boolean;
   canChangeNature: boolean;
 }
@@ -204,13 +196,10 @@ export function presentNature(
   who: { canClassify: boolean; canDecide: boolean },
   lifecycle: WorkLifecycle,
 ): ThreadNatureView {
-  const nature = natureOf(t);
-  const rule = natureRules[nature];
   return {
-    nature,
+    nature: natureOf(t),
     natureSource: t.natureSource ?? "default",
-    reasonRequired: rule.reasonOnDecline,
-    canDecide: who.canDecide && lifecycle !== "finalized" && rule.decision !== "none",
+    canDecide: who.canDecide && lifecycle !== "finalized",
     canChangeNature: canChangeNature(t, who, lifecycle),
   };
 }

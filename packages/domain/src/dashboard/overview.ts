@@ -59,7 +59,7 @@ export function isUnresolvedResolution(resolution: Resolution): boolean {
 
 /** 版に載せる指摘の件数（works.get / 校了判定。削除済みは呼び出し側で除く） */
 export interface RevisionThreadStats {
-  /** 片付いていないコメント（お疲れ様は採否の対象外なので入れない） */
+  /** 片付いていないコメント（お疲れ様は校了を止めないので入れない） */
   unresolved: number;
   openBot: number;
   total: number;
