@@ -2,7 +2,7 @@
 
 このファイルは `node scripts/ui-strings.mjs` が作る。手で編集しない。古いかどうかは `node scripts/ui-strings.mjs --check` で確かめる。
 
-合計 2858 件（同じファイルの同じ文字列をまとめて 2575 行）。
+合計 2856 件（同じファイルの同じ文字列をまとめて 2573 行）。
 
 画面に出うる日本語の文字列だけを拾う。コメント・テスト・デモのシード・ログ・比較や検索に使うだけの文字列は含めない。`${…}` は実行時に値が入る場所。場所の `path:行` が複数あるときは、同じファイルの複数の行に同じ文字列がある。
 
@@ -2372,7 +2372,7 @@
 
 ## エラー
 
-240 件（238 行）
+238 件（236 行）
 
 | 文字列 | 場所 |
 | --- | --- |
@@ -2612,8 +2612,6 @@
 | `校了者「${m.key}」は制作者でもあります。制作者は校了者にできません（別の人を校了者にしてください）` | packages/domain/src/work/bulkImport.ts:593 |
 | `制作物 ID「${row.legacyId}」の制作物がすでにあります` | packages/domain/src/work/bulkImport.ts:610 |
 | `制作物 ID「${row.legacyId}」が CSV の中で重なっています` | packages/domain/src/work/bulkImport.ts:612 |
-| `${…}は本文と一致しています` | packages/domain/src/work/planInfo.ts:96 |
-| `${…}「${registered}」が本文に見つかりません` | packages/domain/src/work/planInfo.ts:97 |
 
 ## 共通の表示名
 
@@ -2625,7 +2623,7 @@
 | `（不明なユーザー）` | apps/convex/convex/lib/users.ts:29 |
 | `システム` | apps/convex/convex/lib/users.ts:42,47 |
 | `委員` | apps/convex/convex/presence.ts:51 |
-| `（不明なユーザー）` | apps/convex/convex/works.ts:659,664,676 |
+| `（不明なユーザー）` | apps/convex/convex/works.ts:652,657,669 |
 | `自動校正の未確認のコメント ${openBot} 件を残して校了${…}` | packages/application/src/usecases/approvals.ts:144 |
 | `校了者` | packages/application/src/usecases/approvals.ts:159,210 |
 | `確認済み` | packages/application/src/usecases/comments.ts:72 |

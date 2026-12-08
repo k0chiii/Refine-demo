@@ -294,7 +294,7 @@ describe("そのほかの仕事", () => {
     expect(touched).toContain("notifications");
   });
 
-  it("登録情報を変えると planInfoSync が積まれ、動かすと消える。ほかの項目の変更では積まない", async () => {
+  it("登録情報を変えても仕事を積まない（企画情報の自動確認は外した）", async () => {
     const db = fakeDb(undefined, { MF100_SYSTEM_ADMIN_SUBJECTS: "u_admin" });
     const a = app(db);
     const workId = (await (
@@ -308,19 +308,11 @@ describe("そのほかの仕事", () => {
         approverId: await signIn(a, "u_approver"),
       })
     ).json()) as { value: string };
-    await post(a, "works:update", { workId: workId.value, patch: { title: "改題" } });
-    expect(db.jobs()).toEqual([]);
-
     const res = await post(a, "works:update", {
       workId: workId.value,
       patch: { registeredPlanInfo: { name: "企画名" } },
     });
     expect(res.status).toBe(200);
-    const manager = await signIn(a, "u_manager");
-    expect(db.jobs().map((j) => ({ kind: j.kind, ...j.payload }))).toEqual([
-      { kind: "planInfoSync", workId: workId.value, userId: manager },
-    ]);
-    await db.runDue({ fetch: vi.fn() });
     expect(db.jobs()).toEqual([]);
   });
 
