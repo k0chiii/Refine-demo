@@ -69,28 +69,3 @@ export function rememberWorksListFilter(userId: string, filter: WorkListFilter):
     // 覚えられなくても、次に一覧をフィルターなしで開くだけ
   }
 }
-
-/**
- * コメントの入力位置（校正画面で位置を選んだときの投稿欄の場所）。端末ごとの覚え書き。
- * page = 紙面上（選んだ位置のそば）、pane = サイドパネル（コメントの一覧の下）。
- * 選んでいなければ null（広い画面はサイドパネル、狭い画面は紙面上。docs/UI_M3E.md §101）
- */
-export type ComposePlace = "page" | "pane";
-const COMPOSE_KEY = "mf100.workspace.compose";
-
-export function readComposePlace(): ComposePlace | null {
-  try {
-    const v = localStorage.getItem(COMPOSE_KEY);
-    return v === "page" || v === "pane" ? v : null;
-  } catch {
-    return null;
-  }
-}
-
-export function rememberComposePlace(place: ComposePlace): void {
-  try {
-    localStorage.setItem(COMPOSE_KEY, place);
-  } catch {
-    // 覚えられなくても、次に開いたときに画面の幅に合う既定に戻るだけ
-  }
-}
