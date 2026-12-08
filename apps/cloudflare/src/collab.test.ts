@@ -184,7 +184,7 @@ describe("collaboration: 文章の共同編集", () => {
     });
   });
 
-  it("読めるのは誰でも、書けるのは版を提出できる人だけ（制作者・代理提出できる統括は書け、無関係の委員は読むだけ）", async () => {
+  it("読めるのは誰でも、書けるのは版を提出できる人だけ（制作者・統括は書け、無関係の委員は読むだけ）", async () => {
     const { w, workId } = await enabled();
     await expect(call(w, "collaboration:getSnapshot", stranger, { id: workId })).resolves.toEqual(
       expect.objectContaining({ version: 1 }),

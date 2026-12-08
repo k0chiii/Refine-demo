@@ -6,7 +6,6 @@ import {
   createWork,
   importWorks,
   loadAuthorizedWork,
-  proxySubmissionReasons,
   updateWork,
   workCapabilities,
   workRowCapabilities,
@@ -275,10 +274,8 @@ export const get = query({
         work,
         grants,
         principal,
-        submissionPolicy,
         approval: approvers,
       });
-      const proxyReasons = await proxySubmissionReasons(app, work, revisions);
       const users = await resolveUsers(ctx.db, [
         ...work.creatorIds,
         ...work.managerIds,
@@ -355,8 +352,6 @@ export const get = query({
           ...r,
           label: revisionLabel(r),
           submitter: users.get(r.submittedBy),
-          /** 代理提出の理由（統括が制作者の代わりに出した版だけ。それ以外は null） */
-          proxyReason: proxyReasons.get(r.id) ?? null,
           unresolvedCount: counts.get(r.id)?.unresolved ?? 0,
           openBotCount: counts.get(r.id)?.openBot ?? 0,
           /** 校了を止める未対応の指摘（校了の判定と同じ数え方。相談・メッセージ・自動校正は入らない） */

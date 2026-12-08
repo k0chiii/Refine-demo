@@ -17,7 +17,6 @@ import { internal } from "./_generated/api";
 import { internalMutation, mutation, query } from "./_generated/server";
 import { createAppContext, createReadContext } from "./lib/adapters.ts";
 import { runUseCase } from "./lib/errors.ts";
-import { submissionPolicy } from "./lib/policies.ts";
 import { requireUser } from "./lib/principal.ts";
 import { reactionViews, reactorIds } from "./lib/reactions.ts";
 import { activityOf, loadGroupNames, mentionViews } from "./lib/threadActivity.ts";
@@ -86,7 +85,6 @@ export const get = query({
       const myAssignment = assignments.find((a) => a.reviewerId === principal.userId) ?? null;
       const { can, commentBlockedReason } = revisionCapabilities({
         ...authz,
-        submissionPolicy,
         revision,
         acceptingRevisionId: acceptingId,
         myAssignment,

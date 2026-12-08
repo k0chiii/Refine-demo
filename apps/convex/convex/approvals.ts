@@ -8,7 +8,6 @@ import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { createAppContext, createReadContext } from "./lib/adapters.ts";
 import { runUseCase } from "./lib/errors.ts";
-import { submissionPolicy } from "./lib/policies.ts";
 import { requireUser } from "./lib/principal.ts";
 import { resolveUsers } from "./lib/users.ts";
 
@@ -33,7 +32,7 @@ export const finalize = mutation({
       const { event, finalized, declared, quorum } = await finalizeWork(
         createAppContext(ctx),
         principal,
-        { ...args, submissionPolicy },
+        args,
       );
       // finalized が false のときは校了者 1 人の宣言を記録しただけ（校了とみなす人数に届いていない）
       return { action: event.action, createdAt: event.createdAt, finalized, declared, quorum };
@@ -62,10 +61,7 @@ export const confirm = mutation({
   handler: async (ctx, args) => {
     const { principal } = await requireUser(ctx);
     return runUseCase(async () => {
-      const c = await confirmIndependently(createAppContext(ctx), principal, {
-        ...args,
-        submissionPolicy,
-      });
+      const c = await confirmIndependently(createAppContext(ctx), principal, args);
       return { id: c.id, revisionId: c.revisionId, confirmedAt: c.confirmedAt };
     });
   },
@@ -77,10 +73,7 @@ export const confirmationStatus = query({
   handler: async (ctx, { workId }) => {
     const { principal } = await requireUser(ctx);
     return runUseCase(async () => {
-      const s = await getConfirmationStatus(createReadContext(ctx.db), principal, {
-        workId,
-        submissionPolicy,
-      });
+      const s = await getConfirmationStatus(createReadContext(ctx.db), principal, { workId });
       const users = await resolveUsers(ctx.db, s.valid ? [s.valid.confirmerId] : []);
       return {
         required: s.required,
