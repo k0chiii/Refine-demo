@@ -85,10 +85,7 @@ export const submissions = {
       requestId: z.string().optional(),
     }),
     handler: async (ctx, args) => {
-      const { session, items } = await prepareSubmission(ctx.db, ctx.principal!, {
-        ...args,
-        policy: submissionPolicy,
-      });
+      const { session, items } = await prepareSubmission(ctx.db, ctx.principal!, args);
       return {
         sessionId: session.id,
         expiresAt: session.expiresAt,
@@ -107,15 +104,13 @@ export const submissions = {
   "submissions:beginUpload": mutation({
     auth: upload,
     args: object({ itemId: z.string() }),
-    handler: async (ctx, args) =>
-      beginItemUpload(ctx.db, ctx.principal!, { ...args, policy: submissionPolicy }),
+    handler: async (ctx, args) => beginItemUpload(ctx.db, ctx.principal!, args),
   }),
 
   "submissions:resumeUpload": mutation({
     auth: upload,
     args: object({ attemptId: z.string() }),
-    handler: async (ctx, args) =>
-      resumeItemUpload(ctx.db, ctx.principal!, { ...args, policy: submissionPolicy }),
+    handler: async (ctx, args) => resumeItemUpload(ctx.db, ctx.principal!, args),
   }),
 
   /** 検証完了: R2 が sha256 を確かめた試行を、項目がまだ受付中・未検証なら原子的に採用する */
@@ -132,10 +127,7 @@ export const submissions = {
       figma: vFigmaImportMeta.optional(),
     }),
     handler: async (ctx, args) => {
-      const item = await completeItemUpload(ctx.db, ctx.principal!, {
-        ...args,
-        policy: submissionPolicy,
-      });
+      const item = await completeItemUpload(ctx.db, ctx.principal!, args);
       return { status: item.status, failureMessage: item.failureMessage ?? null };
     },
   }),
@@ -166,8 +158,6 @@ export const submissions = {
       sessionId: vId,
       requestId: z.string().optional(),
       expectedWorkVersion: z.number().optional(),
-      /** 統括が制作者の代わりに出すとき（代理提出）の理由 */
-      proxyReason: z.string().optional(),
     }),
     handler: async (ctx, args) => {
       const { revision, supersededRevisionId } = await confirmSubmission(ctx.db, ctx.principal!, {
@@ -188,10 +178,7 @@ export const submissions = {
     auth: "user",
     args: object({ revisionId: vId, reason: z.string() }),
     handler: async (ctx, args) => {
-      const r = await voidRevisionUseCase(ctx.db, ctx.principal!, {
-        ...args,
-        policy: submissionPolicy,
-      });
+      const r = await voidRevisionUseCase(ctx.db, ctx.principal!, args);
       return { reviewState: r.reviewState };
     },
   }),

@@ -141,7 +141,7 @@ function PostSurface({
   const compact = win === "compact";
   const [full, setFull] = useState(false);
   const canEdit = doc.canEdit;
-  const canSubmit = work.actions.submit || work.actions.proxySubmit;
+  const canSubmit = work.actions.submit;
 
   // 開いたときの内容: 下書きが新しければ下書き、版の方が新しければ版の内容
   const [post, setPost] = useState<SocialPost>(() => {

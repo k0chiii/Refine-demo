@@ -387,16 +387,7 @@ export function createSqliteContext(
       listConfirmationsByRevision: async (revisionId) =>
         confirmations.select("WHERE revisionId = ? ORDER BY confirmedAt, rowid", revisionId),
     },
-    audit: {
-      record: async (e) => audit.append(e),
-      listByEntity: async (entityType, entityId) =>
-        audit.select(
-          `WHERE json_extract(doc, '$.entityType') = ? AND json_extract(doc, '$.entityId') = ?
-           ORDER BY rowid LIMIT 100`,
-          entityType,
-          entityId,
-        ),
-    },
+    audit: { record: async (e) => audit.append(e) },
     checks: {
       findById: async (id) => checks.get(id),
       listByRevision: async (revisionId) =>

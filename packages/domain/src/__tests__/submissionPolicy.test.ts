@@ -15,7 +15,6 @@ const draft = (over: Partial<SubmissionDraft> = {}): SubmissionDraft => ({
   changeSummary: "",
   selfChecks: [],
   fileNames: ["a.pdf"],
-  proxy: false,
   ...over,
 });
 const on = (over: Partial<SubmissionPolicy>): SubmissionPolicy => ({
@@ -80,33 +79,22 @@ describe("提出の条件（unmetSubmissionRequirements）", () => {
     );
   });
 
-  it("代理提出には理由が要る（空白だけは理由に数えない）", () => {
-    expect(unmetSubmissionRequirements(draft({ proxy: true }))).toEqual(["proxy_reason"]);
-    expect(unmetSubmissionRequirements(draft({ proxy: true, proxyReason: " " }))).toEqual([
-      "proxy_reason",
-    ]);
-    expect(
-      unmetSubmissionRequirements(draft({ proxy: true, proxyReason: "締切に間に合わないため" })),
-    ).toEqual([]);
-  });
-
   it("満たしていない条件をすべて返し、サーバーはその一覧を付けて拒否する", () => {
     const policy = on({
       requireChangeSummaryFromSecondRevision: true,
       requireSelfCheck: true,
       requireSourceData: true,
     });
-    const all = draft({ proxy: true });
+    const all = draft();
     expect(unmetSubmissionRequirements(all, policy)).toEqual([
       "change_summary",
       "self_check",
       "source_data",
-      "proxy_reason",
     ]);
     expect(() => assertSubmissionRequirements(all, policy)).toThrowError(
       expect.objectContaining({
         code: "revision_requirements_unmet",
-        details: { unmet: ["change_summary", "self_check", "source_data", "proxy_reason"] },
+        details: { unmet: ["change_summary", "self_check", "source_data"] },
       }),
     );
   });

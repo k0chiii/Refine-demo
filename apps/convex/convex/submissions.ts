@@ -73,10 +73,7 @@ export const prepare = mutation({
   handler: async (ctx, args) => {
     const { principal } = await requireUser(ctx);
     return runUseCase(async () => {
-      const { session, items } = await prepareSubmission(createAppContext(ctx), principal, {
-        ...args,
-        policy: submissionPolicy,
-      });
+      const { session, items } = await prepareSubmission(createAppContext(ctx), principal, args);
       return {
         sessionId: session.id,
         expiresAt: session.expiresAt,
@@ -103,9 +100,7 @@ export const beginUpload = internalMutation({
   args: { itemId: v.string() },
   handler: async (ctx, args) => {
     const { principal } = await requireUser(ctx);
-    return runUseCase(() =>
-      beginItemUpload(createAppContext(ctx), principal, { ...args, policy: submissionPolicy }),
-    );
+    return runUseCase(() => beginItemUpload(createAppContext(ctx), principal, args));
   },
 });
 
@@ -113,9 +108,7 @@ export const resumeUpload = internalMutation({
   args: { attemptId: v.string() },
   handler: async (ctx, args) => {
     const { principal } = await requireUser(ctx);
-    return runUseCase(() =>
-      resumeItemUpload(createAppContext(ctx), principal, { ...args, policy: submissionPolicy }),
-    );
+    return runUseCase(() => resumeItemUpload(createAppContext(ctx), principal, args));
   },
 });
 
@@ -134,10 +127,7 @@ export const completeUpload = internalMutation({
   handler: async (ctx, args) => {
     const { principal } = await requireUser(ctx);
     return runUseCase(async () => {
-      const item = await completeItemUpload(createAppContext(ctx), principal, {
-        ...args,
-        policy: submissionPolicy,
-      });
+      const item = await completeItemUpload(createAppContext(ctx), principal, args);
       return { status: item.status, failureMessage: item.failureMessage ?? null };
     });
   },
@@ -172,8 +162,6 @@ export const confirm = mutation({
     sessionId: v.id("uploadSessions"),
     requestId: v.optional(v.string()),
     expectedWorkVersion: v.optional(v.number()),
-    /** 統括が制作者の代わりに出すとき（代理提出）の理由 */
-    proxyReason: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     const { principal } = await requireUser(ctx);
@@ -220,10 +208,7 @@ export const voidRevision = mutation({
   handler: async (ctx, args) => {
     const { principal } = await requireUser(ctx);
     return runUseCase(async () => {
-      const r = await voidRevisionUseCase(createAppContext(ctx), principal, {
-        ...args,
-        policy: submissionPolicy,
-      });
+      const r = await voidRevisionUseCase(createAppContext(ctx), principal, args);
       return { reviewState: r.reviewState };
     });
   },

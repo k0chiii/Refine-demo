@@ -148,8 +148,6 @@ export function SubmitDialog({
     externalUrl: "",
     /** Figma のフレームの URL（1 行 1 つ。取り込んで画像の添付にし、URL も外部リンクとして残す） */
     figmaUrls: "",
-    /** 主管が制作者の代わりに出すとき（代理提出）の理由 */
-    proxyReason: "",
   });
   // Figma 連携（Worker にトークンがあるか）。無ければ URL は外部リンク（埋め込み表示）だけ付く
   const [figmaEnabled, setFigmaEnabled] = useState<boolean | null>(null);
@@ -246,8 +244,6 @@ export function SubmitDialog({
   const work = data?.work ?? null;
   const slideSubmit = isSlideSubGenre(work?.subGenre);
   const revisions = data?.revisions ?? [];
-  /** 統括・校了者が制作者の代わりに出す（代理提出。理由が要る） */
-  const proxy = data?.actions.proxySubmit ?? false;
   const hasRough = revisions.some((r) => r.kind === "rough");
   const hasStandard = revisions.some((r) => r.kind === "standard");
   const accepting = revisions.find((r) => r.id === data?.acceptingRevisionId) ?? null;
@@ -453,7 +449,6 @@ export function SubmitDialog({
             sessionId: sessionId as Id<"uploadSessions">,
             requestId: rid,
             expectedWorkVersion: work.version,
-            ...(proxy ? { proxyReason: form.proxyReason } : {}),
           }),
         randomId: () => crypto.randomUUID(),
       },
@@ -482,8 +477,6 @@ export function SubmitDialog({
           changeSummary: form.changeSummary,
           selfChecks,
           fileNames: files.map((f) => f.name),
-          proxy,
-          proxyReason: form.proxyReason,
         },
         data?.submissionPolicy,
       )
@@ -674,15 +667,6 @@ export function SubmitDialog({
                 {...(urgent && maxUrgentDeadline !== undefined ? { max: maxUrgentDeadline } : {})}
               />
             </div>
-            {proxy ? (
-              <Field
-                label="代理提出の理由"
-                required
-                hint="代理提出です。理由は版の一覧に表示します"
-              >
-                <TextArea value={form.proxyReason} onChange={set("proxyReason")} />
-              </Field>
-            ) : null}
             <Field label={isFirst ? "この案の意図" : "変更点とその理由"}>
               <TextArea
                 value={form.changeSummary}

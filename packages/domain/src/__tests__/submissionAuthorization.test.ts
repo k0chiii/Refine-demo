@@ -1,18 +1,12 @@
 import { describe, expect, it } from "vite-plus/test";
-import {
-  isAllowed,
-  isProxySubmitter,
-  type AuthorizationContext,
-  type WorkAction,
-} from "../acl/authorize.ts";
+import { isAllowed, type WorkAction } from "../acl/authorize.ts";
 import type { PermissionLevel, Principal, WorkPermissionGrant } from "../acl/Permission.ts";
 import { evaluateFinalization } from "../approval/ApprovalPolicy.ts";
-import { defaultSubmissionPolicy, type SubmissionPolicy } from "../revision/SubmissionPolicy.ts";
 import { makeRevision, makeWork } from "./fixtures.ts";
 
 /**
- * 版の提出に関わる権限の答え（職責・ACL × 操作）。代理提出を切ったときの答えを表で固定し、
- * 既定（統括・校了者の代理提出あり。利用者決定 2026-12-07）との違いを確かめる。
+ * 版の提出に関わる権限の答え（職責・ACL × 操作）。統括・校了者・管理者は制作者と同じように版を出せる。
+ * 代理という扱いは無い（利用者指示 2026-12-08）
  */
 const actions: WorkAction[] = [
   "work.view",
@@ -65,83 +59,49 @@ const people = {
 };
 const work = makeWork({ managerIds: ["manager", "manager-edit"] });
 
-const proxyOff: SubmissionPolicy = { ...defaultSubmissionPolicy, proxySubmission: [] };
-
-function allowedTable(extra: Partial<AuthorizationContext> = { submissionPolicy: proxyOff }) {
+function allowedTable() {
   return Object.fromEntries(
     Object.entries(people).map(([name, principal]) => [
       name,
-      actions.filter((a) => isAllowed(a, { work, grants, principal, ...extra })).join(" "),
+      actions.filter((a) => isAllowed(a, { work, grants, principal })).join(" "),
     ]),
   );
 }
 
-describe("代理提出を切ったときの版の提出に関わる権限", () => {
-  it("版を出せるのは制作者と edit 以上の ACL だけ。統括は ACL が無ければ出せない", () => {
-    expect(allowedTable()).toMatchSnapshot();
-    expect(allowedTable().manager).not.toContain("revision.submit");
+describe("版の提出に関わる権限", () => {
+  it("制作者・統括・校了者・管理者と edit 以上の ACL が版を出せる。校正者は出せない", () => {
+    const table = allowedTable();
+    expect(table).toMatchSnapshot();
+    const submitters = Object.keys(people).filter((name) =>
+      table[name]!.split(" ").includes("revision.submit"),
+    );
+    expect(submitters).toEqual([
+      "creator",
+      "approver",
+      "manager",
+      "managerEdit",
+      "editAcl",
+      "manageAcl",
+      "sysadmin",
+    ]);
   });
 
-  it("版を出した校了者（制作者ではない）は、独立確認なしに校了できる", () => {
+  it("ほかの制作物の統括は出せない", () => {
+    const other = makeWork({ managerIds: ["someone"] });
+    expect(
+      isAllowed("revision.submit", { work: other, grants: [], principal: people.manager }),
+    ).toBe(false);
+  });
+
+  it("版を出した校了者（制作者ではない）も、既定のポリシーではほかの版と同じく独立確認なしに校了できる", () => {
     const out = evaluateFinalization({
       work: makeWork({ approverId: "manager" }),
       revisionId: "rev1",
       revisions: [makeRevision({ submittedBy: "manager" })],
       threads: [],
       actorId: "manager",
-      submissionPolicy: proxyOff,
     });
     expect(out.reached).toBe(true);
     expect(out.requiredChecksSnapshot["independentConfirmation"]).toBeNull();
-  });
-});
-
-describe("代理提出（SubmissionPolicy.proxySubmission）", () => {
-  const manager: SubmissionPolicy = { ...defaultSubmissionPolicy, proxySubmission: ["manager"] };
-
-  it("既定では、ACL の無い統括と校了者も版を出せる。ほかの人・ほかの操作の答えは変わらない", () => {
-    const off = allowedTable();
-    expect(allowedTable({})).toEqual({
-      ...off,
-      manager: off.manager!.replace("work.edit", "work.edit revision.submit"),
-      approver: off.approver!.replace("work.view", "work.view revision.submit"),
-    });
-    expect(allowedTable({ submissionPolicy: defaultSubmissionPolicy })).toEqual(allowedTable({}));
-  });
-
-  it("既定で代理提出になるのは統括と校了者。制作者・edit 以上の ACL がある人・システム管理者は本人として出す", () => {
-    const proxies = (submissionPolicy?: SubmissionPolicy) =>
-      Object.entries(people)
-        .filter(([, principal]) =>
-          isProxySubmitter({
-            work,
-            grants,
-            principal,
-            ...(submissionPolicy ? { submissionPolicy } : {}),
-          }),
-        )
-        .map(([name]) => name);
-    expect(proxies()).toEqual(["approver", "manager"]);
-    expect(proxies(manager)).toEqual(["manager"]);
-    expect(proxies(proxyOff)).toEqual([]);
-  });
-
-  it("制作者でもある主管は本人として出す", () => {
-    const both = makeWork({ creatorIds: ["manager"] });
-    const ctx = { work: both, grants: [], principal: people.manager, submissionPolicy: manager };
-    expect(isAllowed("revision.submit", ctx)).toBe(true);
-    expect(isProxySubmitter(ctx)).toBe(false);
-  });
-
-  it("ほかの制作物の主管は出せない", () => {
-    const other = makeWork({ managerIds: ["someone"] });
-    expect(
-      isAllowed("revision.submit", {
-        work: other,
-        grants: [],
-        principal: people.manager,
-        submissionPolicy: manager,
-      }),
-    ).toBe(false);
   });
 });

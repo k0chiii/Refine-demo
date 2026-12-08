@@ -328,7 +328,7 @@ describe("processing:get / cancel / status", () => {
       enabled: true,
       kinds: ["image", "web-snapshot"],
     });
-    // 代理提出できる校了者には出し、提出できない人（閲覧だけ）には出さない
+    // 校了者（版を出せる）には出し、提出できない人（閲覧だけ）には出さない
     expect(await w.call("processing:status", { workId: s.workId }, "u_approver")).toMatchObject({
       enabled: true,
     });

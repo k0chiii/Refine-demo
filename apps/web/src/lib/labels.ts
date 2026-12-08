@@ -91,7 +91,6 @@ export const submissionRequirementLabel: Record<string, string> = {
   change_summary: "変更点",
   self_check: "提出前の確認",
   source_data: "原本（.ai・.indd）",
-  proxy_reason: "代理提出の理由",
 };
 export const checkStateLabel: Record<string, string> = {
   pending: "未完了",

@@ -3,7 +3,6 @@ import {
   createWork,
   importWorks,
   loadAuthorizedWork,
-  proxySubmissionReasons,
   updateWork,
   workCapabilities,
 } from "@mf100/application";
@@ -229,10 +228,8 @@ export const works = {
         work,
         grants,
         principal,
-        submissionPolicy,
         approval: approvers,
       });
-      const proxyReasons = await proxySubmissionReasons(ctx.db, work, revisions);
       const users = resolveUsers(ctx.sql, [
         ...work.creatorIds,
         ...work.managerIds,
@@ -308,7 +305,6 @@ export const works = {
           ...r,
           label: revisionLabel(r),
           submitter: users.get(r.submittedBy),
-          proxyReason: proxyReasons.get(r.id) ?? null,
           unresolvedCount: counts.get(r.id)?.unresolved ?? 0,
           openBotCount: counts.get(r.id)?.openBot ?? 0,
           openFindingCount: counts.get(r.id)?.openFinding ?? 0,

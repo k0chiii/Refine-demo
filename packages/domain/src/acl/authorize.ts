@@ -1,4 +1,3 @@
-import { defaultSubmissionPolicy, type SubmissionPolicy } from "../revision/SubmissionPolicy.ts";
 import { DomainError } from "../shared/DomainError.ts";
 import { hasOrgPermission, orgPermissions } from "./OrgPermission.ts";
 import { isApproverOf } from "../work/approvers.ts";
@@ -41,8 +40,6 @@ export interface AuthorizationContext {
   work: Work;
   grants: readonly WorkPermissionGrant[];
   principal: Principal;
-  /** 版の提出のポリシー（省略すると {@link defaultSubmissionPolicy}。ここでは代理提出だけを見る） */
-  submissionPolicy?: SubmissionPolicy;
 }
 
 export interface WorkRoles {
@@ -105,22 +102,6 @@ export function canViewWork(_ctx: AuthorizationContext): boolean {
 }
 
 /**
- * 統括・校了者として、制作者の代わりに版を出すか（代理提出。SubmissionPolicy.proxySubmission に挙げた職責だけ）。
- * 制作者と edit 以上の ACL がある人・システム管理者は本人として出すので、代理提出にはならない
- */
-export function isProxySubmitter(ctx: AuthorizationContext): boolean {
-  if (overridesAllPermissions(ctx.principal)) return false;
-  const roles = rolesOf(ctx.work, ctx.principal);
-  const proxyRoles = (ctx.submissionPolicy ?? defaultSubmissionPolicy).proxySubmission;
-  return (
-    ((proxyRoles.includes("manager") && roles.isManager) ||
-      (proxyRoles.includes("approver") && roles.isApprover)) &&
-    !roles.isCreator &&
-    !hasLevel(ctx, "edit")
-  );
-}
-
-/**
  * 専門確認を完了できる立場か: 校正に参加できる人（review.participate）か、その版に校正者として割り当てられた人。
  * 利用者決定 2026-12-07「校正自体に権限は設けたくない」。担当外の確認を完了できるかは completeCheck が決める
  */
@@ -137,7 +118,8 @@ export function isAllowed(action: WorkAction, ctx: AuthorizationContext): boolea
     case "work.edit":
       return roles.isManager || hasLevel(ctx, "manage");
     case "revision.submit":
-      return roles.isCreator || hasLevel(ctx, "edit") || isProxySubmitter(ctx);
+      // 統括・校了者も制作者と同じように出せる。代理という扱いは無い（利用者指示 2026-12-08）
+      return roles.isCreator || roles.isManager || roles.isApprover || hasLevel(ctx, "edit");
     case "comment.post":
       return canViewWork(ctx);
     case "comment.reply":

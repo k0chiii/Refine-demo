@@ -2,7 +2,7 @@
 
 このファイルは `node scripts/ui-strings.mjs` が作る。手で編集しない。古いかどうかは `node scripts/ui-strings.mjs --check` で確かめる。
 
-合計 2868 件（同じファイルの同じ文字列をまとめて 2585 行）。
+合計 2863 件（同じファイルの同じ文字列をまとめて 2580 行）。
 
 画面に出うる日本語の文字列だけを拾う。コメント・テスト・デモのシード・ログ・比較や検索に使うだけの文字列は含めない。`${…}` は実行時に値が入る場所。場所の `path:行` が複数あるときは、同じファイルの複数の行に同じ文字列がある。
 
@@ -464,7 +464,7 @@
 
 ## features/editor
 
-291 件（236 行）
+289 件（234 行）
 
 | 文字列 | 場所 |
 | --- | --- |
@@ -680,19 +680,17 @@
 | `表示中` | apps/web/src/features/editor/VersionsTab.tsx:95 |
 | `開く` | apps/web/src/features/editor/VersionsTab.tsx:98 |
 | `校正中・校正期日 ${…}` | apps/web/src/features/editor/VersionsTab.tsx:106 |
-| `（代理提出）` | apps/web/src/features/editor/VersionsTab.tsx:116 |
-| `・未対応 ${r.unresolvedCount}` | apps/web/src/features/editor/VersionsTab.tsx:117 |
-| `・専門確認 ${r.pendingChecks.length}` | apps/web/src/features/editor/VersionsTab.tsx:118 |
-| `代理提出の理由: ${r.proxyReason}` | apps/web/src/features/editor/VersionsTab.tsx:121 |
-| `見てほしい観点: ${r.focusNotes}` | apps/web/src/features/editor/VersionsTab.tsx:125 |
-| `この版を無効化` | apps/web/src/features/editor/VersionsTab.tsx:134 |
-| `閉じる` | apps/web/src/features/editor/VersionsTab.tsx:138 |
-| `誤提出した版を無効化` | apps/web/src/features/editor/VersionsTab.tsx:139 |
-| `${current?.label}の受付を終了して「無効」にします。添付とコメントは履歴に残り、版番号は欠番になります。` | apps/web/src/features/editor/VersionsTab.tsx:143 |
-| `理由` | apps/web/src/features/editor/VersionsTab.tsx:145 |
-| `例: 別の制作物のファイルを提出した` | apps/web/src/features/editor/VersionsTab.tsx:150 |
-| `キャンセル` | apps/web/src/features/editor/VersionsTab.tsx:156 |
-| `無効化する` | apps/web/src/features/editor/VersionsTab.tsx:163 |
+| `・未対応 ${r.unresolvedCount}` | apps/web/src/features/editor/VersionsTab.tsx:116 |
+| `・専門確認 ${r.pendingChecks.length}` | apps/web/src/features/editor/VersionsTab.tsx:117 |
+| `見てほしい観点: ${r.focusNotes}` | apps/web/src/features/editor/VersionsTab.tsx:121 |
+| `この版を無効化` | apps/web/src/features/editor/VersionsTab.tsx:130 |
+| `閉じる` | apps/web/src/features/editor/VersionsTab.tsx:134 |
+| `誤提出した版を無効化` | apps/web/src/features/editor/VersionsTab.tsx:135 |
+| `${current?.label}の受付を終了して「無効」にします。添付とコメントは履歴に残り、版番号は欠番になります。` | apps/web/src/features/editor/VersionsTab.tsx:139 |
+| `理由` | apps/web/src/features/editor/VersionsTab.tsx:141 |
+| `例: 別の制作物のファイルを提出した` | apps/web/src/features/editor/VersionsTab.tsx:146 |
+| `キャンセル` | apps/web/src/features/editor/VersionsTab.tsx:152 |
+| `無効化する` | apps/web/src/features/editor/VersionsTab.tsx:159 |
 | `この形式は比較できません` | apps/web/src/features/editor/viewers.tsx:207 |
 | `この形式はブラウザ内でプレビューできません${…}` | apps/web/src/features/editor/viewers.tsx:213 |
 | `ダウンロード` | apps/web/src/features/editor/viewers.tsx:216 |
@@ -1554,7 +1552,7 @@
 
 ## features/upload
 
-85 件（83 行）
+83 件（81 行）
 
 | 文字列 | 場所 |
 | --- | --- |
@@ -1564,83 +1562,81 @@
 | `まだ確認できていないファイルがあります` | apps/web/src/features/upload/submissionFlow.ts:250 |
 | `PDF・画像・Illustrator（.ai）・InDesign（.indd）` | apps/web/src/features/upload/SubmitDialog.tsx:83 |
 | `動画` | apps/web/src/features/upload/SubmitDialog.tsx:90 |
-| `${failed} 件を送れませんでした。再アップロードしてから提出してください` | apps/web/src/features/upload/SubmitDialog.tsx:227 |
-| `${input.noun} のファイルだけ出せます` | apps/web/src/features/upload/SubmitDialog.tsx:288 |
-| `校正期日を入力してください` | apps/web/src/features/upload/SubmitDialog.tsx:319 |
-| `校正期日が過ぎています。今より後の日時にしてください` | apps/web/src/features/upload/SubmitDialog.tsx:321 |
-| `緊急の校正期日には日付と時刻の両方を指定してください` | apps/web/src/features/upload/SubmitDialog.tsx:325 |
-| `緊急の校正期日は、通常の既定（3 日後）またはいま受付中の版の校正期日より前にしてください` | apps/web/src/features/upload/SubmitDialog.tsx:329 |
-| `サインインの有効期限が切れました。もう一度サインインしてください。` | apps/web/src/features/upload/SubmitDialog.tsx:332 |
-| `リンクは https:// から入れてください` | apps/web/src/features/upload/SubmitDialog.tsx:338 |
-| `Figma のフレームの URL を入れてください` | apps/web/src/features/upload/SubmitDialog.tsx:340 |
-| `スライドのリンクを入力してください` | apps/web/src/features/upload/SubmitDialog.tsx:342 |
-| `${…} 【補足】 ${…}` | apps/web/src/features/upload/SubmitDialog.tsx:437 |
-| `提出する` | apps/web/src/features/upload/SubmitDialog.tsx:474,883 |
-| `アップロードを開始` | apps/web/src/features/upload/SubmitDialog.tsx:474 |
-| `閉じる` | apps/web/src/features/upload/SubmitDialog.tsx:506 |
-| `版を提出` | apps/web/src/features/upload/SubmitDialog.tsx:508 |
-| `緊急` | apps/web/src/features/upload/SubmitDialog.tsx:515 |
-| `提出すると ${accepting.label} の校正は締め切られます` | apps/web/src/features/upload/SubmitDialog.tsx:528 |
-| `読み込んでいます` | apps/web/src/features/upload/SubmitDialog.tsx:533 |
-| `サイトの URL` | apps/web/src/features/upload/SubmitDialog.tsx:537 |
-| `Figma のフレームの URL（1 行に 1 つ）` | apps/web/src/features/upload/SubmitDialog.tsx:551 |
-| `Figma 連携が未設定なので、リンクとして付けます` | apps/web/src/features/upload/SubmitDialog.tsx:555 |
-| `フレームのリンクを貼ってください。画像として取り込みます` | apps/web/src/features/upload/SubmitDialog.tsx:556 |
-| `${figmaFrames.length} 件の URL${…}${…}` | apps/web/src/features/upload/SubmitDialog.tsx:568 |
-| `・${figmaImports.length} 件を画像として取り込みます` | apps/web/src/features/upload/SubmitDialog.tsx:570 |
-| `・ノード ID の無い URL はファイル全体の埋め込み表示だけです` | apps/web/src/features/upload/SubmitDialog.tsx:573 |
-| `PDF（必須、校正対象）` | apps/web/src/features/upload/SubmitDialog.tsx:595 |
-| `${input.noun} をここにドロップするか、` | apps/web/src/features/upload/SubmitDialog.tsx:601 |
-| `ここにファイルをドロップするか、` | apps/web/src/features/upload/SubmitDialog.tsx:602 |
-| `選択` | apps/web/src/features/upload/SubmitDialog.tsx:605 |
-| `ファイルを選択` | apps/web/src/features/upload/SubmitDialog.tsx:610 |
-| `プレビューに表示（コメントはこのファイルに）` | apps/web/src/features/upload/SubmitDialog.tsx:622 |
-| `${…}（ダウンロード用）` | apps/web/src/features/upload/SubmitDialog.tsx:623 |
-| `${f.name} を外す` | apps/web/src/features/upload/SubmitDialog.tsx:627 |
-| `.ai・.indd はプレビューできません。PDF か画像も付けてください` | apps/web/src/features/upload/SubmitDialog.tsx:638 |
-| `スライドのリンク` | apps/web/src/features/upload/SubmitDialog.tsx:643 |
-| `共有 URL（https）。校正は PDF 上` | apps/web/src/features/upload/SubmitDialog.tsx:643 |
-| `版の種別` | apps/web/src/features/upload/SubmitDialog.tsx:656 |
-| `通常版（第${…}版）` | apps/web/src/features/upload/SubmitDialog.tsx:659 |
-| `0版（ラフ）${…}` | apps/web/src/features/upload/SubmitDialog.tsx:662 |
-| `・最初の版だけ` | apps/web/src/features/upload/SubmitDialog.tsx:662 |
-| `・再提出` | apps/web/src/features/upload/SubmitDialog.tsx:662 |
-| `校正期日` | apps/web/src/features/upload/SubmitDialog.tsx:667 |
-| `代理提出の理由` | apps/web/src/features/upload/SubmitDialog.tsx:679 |
-| `代理提出です。理由は版の一覧に表示します` | apps/web/src/features/upload/SubmitDialog.tsx:681 |
-| `この案の意図` | apps/web/src/features/upload/SubmitDialog.tsx:686 |
-| `変更点とその理由` | apps/web/src/features/upload/SubmitDialog.tsx:686 |
-| `意識したこと・この表現にした理由など` | apps/web/src/features/upload/SubmitDialog.tsx:692 |
-| `どこを変更したか・なぜ変更したか・この表現にした理由など` | apps/web/src/features/upload/SubmitDialog.tsx:693 |
-| `今回見てほしい点` | apps/web/src/features/upload/SubmitDialog.tsx:697 |
-| `まだ見てほしい点` | apps/web/src/features/upload/SubmitDialog.tsx:697 |
-| `迷っていること・判断したいことなど` | apps/web/src/features/upload/SubmitDialog.tsx:703 |
-| `変更で生まれた新たな迷い・まだ見てほしい点など` | apps/web/src/features/upload/SubmitDialog.tsx:704 |
-| `提出前の確認` | apps/web/src/features/upload/SubmitDialog.tsx:711 |
-| `この版の申告` | apps/web/src/features/upload/SubmitDialog.tsx:729 |
-| `詳細（${…}専門確認${…}）` | apps/web/src/features/upload/SubmitDialog.tsx:743 |
-| `補足・` | apps/web/src/features/upload/SubmitDialog.tsx:743 |
-| `${requiredCount} 件` | apps/web/src/features/upload/SubmitDialog.tsx:744 |
-| `補足（必要な場合のみ）` | apps/web/src/features/upload/SubmitDialog.tsx:748 |
-| `リファレンス・未確定や未調整の部分・変更できない条件など` | apps/web/src/features/upload/SubmitDialog.tsx:752 |
-| `外部リンク（任意）` | apps/web/src/features/upload/SubmitDialog.tsx:757 |
-| `専門確認を依頼する` | apps/web/src/features/upload/SubmitDialog.tsx:766 |
-| `担当者（任意）` | apps/web/src/features/upload/SubmitDialog.tsx:779 |
-| `アップロード` | apps/web/src/features/upload/SubmitDialog.tsx:799 |
-| `失敗: ${it.error}` | apps/web/src/features/upload/SubmitDialog.tsx:807 |
-| `${it.fileName} の転送` | apps/web/src/features/upload/SubmitDialog.tsx:814 |
-| `待機` | apps/web/src/features/upload/SubmitDialog.tsx:832 |
-| `圧縮しています` | apps/web/src/features/upload/SubmitDialog.tsx:835,875 |
-| `Figma から取り込み中` | apps/web/src/features/upload/SubmitDialog.tsx:837 |
-| `転送中` | apps/web/src/features/upload/SubmitDialog.tsx:838 |
-| `確認済み` | apps/web/src/features/upload/SubmitDialog.tsx:839 |
-| `失敗` | apps/web/src/features/upload/SubmitDialog.tsx:840 |
-| `再取り込み` | apps/web/src/features/upload/SubmitDialog.tsx:853 |
-| `再アップロード` | apps/web/src/features/upload/SubmitDialog.tsx:853 |
-| `確定処理中` | apps/web/src/features/upload/SubmitDialog.tsx:860 |
-| `必須: ${…}` | apps/web/src/features/upload/SubmitDialog.tsx:867 |
-| `キャンセルして戻る` | apps/web/src/features/upload/SubmitDialog.tsx:871 |
-| `キャンセル` | apps/web/src/features/upload/SubmitDialog.tsx:871 |
+| `${failed} 件を送れませんでした。再アップロードしてから提出してください` | apps/web/src/features/upload/SubmitDialog.tsx:225 |
+| `${input.noun} のファイルだけ出せます` | apps/web/src/features/upload/SubmitDialog.tsx:284 |
+| `校正期日を入力してください` | apps/web/src/features/upload/SubmitDialog.tsx:315 |
+| `校正期日が過ぎています。今より後の日時にしてください` | apps/web/src/features/upload/SubmitDialog.tsx:317 |
+| `緊急の校正期日には日付と時刻の両方を指定してください` | apps/web/src/features/upload/SubmitDialog.tsx:321 |
+| `緊急の校正期日は、通常の既定（3 日後）またはいま受付中の版の校正期日より前にしてください` | apps/web/src/features/upload/SubmitDialog.tsx:325 |
+| `サインインの有効期限が切れました。もう一度サインインしてください。` | apps/web/src/features/upload/SubmitDialog.tsx:328 |
+| `リンクは https:// から入れてください` | apps/web/src/features/upload/SubmitDialog.tsx:334 |
+| `Figma のフレームの URL を入れてください` | apps/web/src/features/upload/SubmitDialog.tsx:336 |
+| `スライドのリンクを入力してください` | apps/web/src/features/upload/SubmitDialog.tsx:338 |
+| `${…} 【補足】 ${…}` | apps/web/src/features/upload/SubmitDialog.tsx:433 |
+| `提出する` | apps/web/src/features/upload/SubmitDialog.tsx:469,867 |
+| `アップロードを開始` | apps/web/src/features/upload/SubmitDialog.tsx:469 |
+| `閉じる` | apps/web/src/features/upload/SubmitDialog.tsx:499 |
+| `版を提出` | apps/web/src/features/upload/SubmitDialog.tsx:501 |
+| `緊急` | apps/web/src/features/upload/SubmitDialog.tsx:508 |
+| `提出すると ${accepting.label} の校正は締め切られます` | apps/web/src/features/upload/SubmitDialog.tsx:521 |
+| `読み込んでいます` | apps/web/src/features/upload/SubmitDialog.tsx:526 |
+| `サイトの URL` | apps/web/src/features/upload/SubmitDialog.tsx:530 |
+| `Figma のフレームの URL（1 行に 1 つ）` | apps/web/src/features/upload/SubmitDialog.tsx:544 |
+| `Figma 連携が未設定なので、リンクとして付けます` | apps/web/src/features/upload/SubmitDialog.tsx:548 |
+| `フレームのリンクを貼ってください。画像として取り込みます` | apps/web/src/features/upload/SubmitDialog.tsx:549 |
+| `${figmaFrames.length} 件の URL${…}${…}` | apps/web/src/features/upload/SubmitDialog.tsx:561 |
+| `・${figmaImports.length} 件を画像として取り込みます` | apps/web/src/features/upload/SubmitDialog.tsx:563 |
+| `・ノード ID の無い URL はファイル全体の埋め込み表示だけです` | apps/web/src/features/upload/SubmitDialog.tsx:566 |
+| `PDF（必須、校正対象）` | apps/web/src/features/upload/SubmitDialog.tsx:588 |
+| `${input.noun} をここにドロップするか、` | apps/web/src/features/upload/SubmitDialog.tsx:594 |
+| `ここにファイルをドロップするか、` | apps/web/src/features/upload/SubmitDialog.tsx:595 |
+| `選択` | apps/web/src/features/upload/SubmitDialog.tsx:598 |
+| `ファイルを選択` | apps/web/src/features/upload/SubmitDialog.tsx:603 |
+| `プレビューに表示（コメントはこのファイルに）` | apps/web/src/features/upload/SubmitDialog.tsx:615 |
+| `${…}（ダウンロード用）` | apps/web/src/features/upload/SubmitDialog.tsx:616 |
+| `${f.name} を外す` | apps/web/src/features/upload/SubmitDialog.tsx:620 |
+| `.ai・.indd はプレビューできません。PDF か画像も付けてください` | apps/web/src/features/upload/SubmitDialog.tsx:631 |
+| `スライドのリンク` | apps/web/src/features/upload/SubmitDialog.tsx:636 |
+| `共有 URL（https）。校正は PDF 上` | apps/web/src/features/upload/SubmitDialog.tsx:636 |
+| `版の種別` | apps/web/src/features/upload/SubmitDialog.tsx:649 |
+| `通常版（第${…}版）` | apps/web/src/features/upload/SubmitDialog.tsx:652 |
+| `0版（ラフ）${…}` | apps/web/src/features/upload/SubmitDialog.tsx:655 |
+| `・最初の版だけ` | apps/web/src/features/upload/SubmitDialog.tsx:655 |
+| `・再提出` | apps/web/src/features/upload/SubmitDialog.tsx:655 |
+| `校正期日` | apps/web/src/features/upload/SubmitDialog.tsx:660 |
+| `この案の意図` | apps/web/src/features/upload/SubmitDialog.tsx:670 |
+| `変更点とその理由` | apps/web/src/features/upload/SubmitDialog.tsx:670 |
+| `意識したこと・この表現にした理由など` | apps/web/src/features/upload/SubmitDialog.tsx:676 |
+| `どこを変更したか・なぜ変更したか・この表現にした理由など` | apps/web/src/features/upload/SubmitDialog.tsx:677 |
+| `今回見てほしい点` | apps/web/src/features/upload/SubmitDialog.tsx:681 |
+| `まだ見てほしい点` | apps/web/src/features/upload/SubmitDialog.tsx:681 |
+| `迷っていること・判断したいことなど` | apps/web/src/features/upload/SubmitDialog.tsx:687 |
+| `変更で生まれた新たな迷い・まだ見てほしい点など` | apps/web/src/features/upload/SubmitDialog.tsx:688 |
+| `提出前の確認` | apps/web/src/features/upload/SubmitDialog.tsx:695 |
+| `この版の申告` | apps/web/src/features/upload/SubmitDialog.tsx:713 |
+| `詳細（${…}専門確認${…}）` | apps/web/src/features/upload/SubmitDialog.tsx:727 |
+| `補足・` | apps/web/src/features/upload/SubmitDialog.tsx:727 |
+| `${requiredCount} 件` | apps/web/src/features/upload/SubmitDialog.tsx:728 |
+| `補足（必要な場合のみ）` | apps/web/src/features/upload/SubmitDialog.tsx:732 |
+| `リファレンス・未確定や未調整の部分・変更できない条件など` | apps/web/src/features/upload/SubmitDialog.tsx:736 |
+| `外部リンク（任意）` | apps/web/src/features/upload/SubmitDialog.tsx:741 |
+| `専門確認を依頼する` | apps/web/src/features/upload/SubmitDialog.tsx:750 |
+| `担当者（任意）` | apps/web/src/features/upload/SubmitDialog.tsx:763 |
+| `アップロード` | apps/web/src/features/upload/SubmitDialog.tsx:783 |
+| `失敗: ${it.error}` | apps/web/src/features/upload/SubmitDialog.tsx:791 |
+| `${it.fileName} の転送` | apps/web/src/features/upload/SubmitDialog.tsx:798 |
+| `待機` | apps/web/src/features/upload/SubmitDialog.tsx:816 |
+| `圧縮しています` | apps/web/src/features/upload/SubmitDialog.tsx:819,859 |
+| `Figma から取り込み中` | apps/web/src/features/upload/SubmitDialog.tsx:821 |
+| `転送中` | apps/web/src/features/upload/SubmitDialog.tsx:822 |
+| `確認済み` | apps/web/src/features/upload/SubmitDialog.tsx:823 |
+| `失敗` | apps/web/src/features/upload/SubmitDialog.tsx:824 |
+| `再取り込み` | apps/web/src/features/upload/SubmitDialog.tsx:837 |
+| `再アップロード` | apps/web/src/features/upload/SubmitDialog.tsx:837 |
+| `確定処理中` | apps/web/src/features/upload/SubmitDialog.tsx:844 |
+| `必須: ${…}` | apps/web/src/features/upload/SubmitDialog.tsx:851 |
+| `キャンセルして戻る` | apps/web/src/features/upload/SubmitDialog.tsx:855 |
+| `キャンセル` | apps/web/src/features/upload/SubmitDialog.tsx:855 |
 
 ## features/work
 
@@ -2024,7 +2020,7 @@
 
 ## 共通 lib
 
-250 件（228 行）
+249 件（227 行）
 
 | 文字列 | 場所 |
 | --- | --- |
@@ -2171,7 +2167,7 @@
 | `下書き` | apps/web/src/lib/labels.ts:3 |
 | `進行中` | apps/web/src/lib/labels.ts:4 |
 | `保留` | apps/web/src/lib/labels.ts:5 |
-| `校了` | apps/web/src/lib/labels.ts:6,76,110 |
+| `校了` | apps/web/src/lib/labels.ts:6,76,109 |
 | `中止` | apps/web/src/lib/labels.ts:7,13 |
 | `準備中` | apps/web/src/lib/labels.ts:10 |
 | `校正中` | apps/web/src/lib/labels.ts:11 |
@@ -2191,7 +2187,7 @@
 | `軽微` | apps/web/src/lib/labels.ts:42 |
 | `参考` | apps/web/src/lib/labels.ts:43 |
 | `未対応` | apps/web/src/lib/labels.ts:46 |
-| `確認済み` | apps/web/src/lib/labels.ts:47,98 |
+| `確認済み` | apps/web/src/lib/labels.ts:47,97 |
 | `反映する` | apps/web/src/lib/labels.ts:48 |
 | `反映しない` | apps/web/src/lib/labels.ts:49 |
 | `次の版で対応` | apps/web/src/lib/labels.ts:50 |
@@ -2199,7 +2195,7 @@
 | `未確認` | apps/web/src/lib/labels.ts:54 |
 | `閲覧済み` | apps/web/src/lib/labels.ts:55 |
 | `校正完了` | apps/web/src/lib/labels.ts:56 |
-| `免除` | apps/web/src/lib/labels.ts:57,99 |
+| `免除` | apps/web/src/lib/labels.ts:57,98 |
 | `校正` | apps/web/src/lib/labels.ts:60 |
 | `編集` | apps/web/src/lib/labels.ts:61 |
 | `管理` | apps/web/src/lib/labels.ts:62 |
@@ -2210,7 +2206,7 @@
 | `その他` | apps/web/src/lib/labels.ts:72 |
 | `校了する` | apps/web/src/lib/labels.ts:75 |
 | `未対応のまま校了` | apps/web/src/lib/labels.ts:77 |
-| `再開` | apps/web/src/lib/labels.ts:78,111 |
+| `再開` | apps/web/src/lib/labels.ts:78,110 |
 | `校了済みのため、コメントできません` | apps/web/src/lib/labels.ts:81 |
 | `新しい版が出たため、この版の校正は終わりました` | apps/web/src/lib/labels.ts:82 |
 | `校正期日を過ぎたため、この版の校正は終わりました` | apps/web/src/lib/labels.ts:83 |
@@ -2221,22 +2217,21 @@
 | `変更点` | apps/web/src/lib/labels.ts:91 |
 | `提出前の確認` | apps/web/src/lib/labels.ts:92 |
 | `原本（.ai・.indd）` | apps/web/src/lib/labels.ts:93 |
-| `代理提出の理由` | apps/web/src/lib/labels.ts:94 |
-| `未完了` | apps/web/src/lib/labels.ts:97 |
-| `版の提出` | apps/web/src/lib/labels.ts:102 |
-| `校正の割り当て` | apps/web/src/lib/labels.ts:103 |
-| `コメント` | apps/web/src/lib/labels.ts:104 |
-| `反映するかどうか` | apps/web/src/lib/labels.ts:105 |
-| `担当者` | apps/web/src/lib/labels.ts:106 |
-| `専門確認の依頼` | apps/web/src/lib/labels.ts:107 |
-| `専門確認の完了` | apps/web/src/lib/labels.ts:108 |
-| `校正期日が近い` | apps/web/src/lib/labels.ts:109 |
-| `版を無効にした` | apps/web/src/lib/labels.ts:112 |
-| `自動校正` | apps/web/src/lib/labels.ts:113 |
-| `表記ルールの提案` | apps/web/src/lib/labels.ts:114 |
-| `提案の結果` | apps/web/src/lib/labels.ts:115 |
-| `進行中に戻す` | apps/web/src/lib/labels.ts:118 |
-| `中止する` | apps/web/src/lib/labels.ts:119 |
+| `未完了` | apps/web/src/lib/labels.ts:96 |
+| `版の提出` | apps/web/src/lib/labels.ts:101 |
+| `校正の割り当て` | apps/web/src/lib/labels.ts:102 |
+| `コメント` | apps/web/src/lib/labels.ts:103 |
+| `反映するかどうか` | apps/web/src/lib/labels.ts:104 |
+| `担当者` | apps/web/src/lib/labels.ts:105 |
+| `専門確認の依頼` | apps/web/src/lib/labels.ts:106 |
+| `専門確認の完了` | apps/web/src/lib/labels.ts:107 |
+| `校正期日が近い` | apps/web/src/lib/labels.ts:108 |
+| `版を無効にした` | apps/web/src/lib/labels.ts:111 |
+| `自動校正` | apps/web/src/lib/labels.ts:112 |
+| `表記ルールの提案` | apps/web/src/lib/labels.ts:113 |
+| `提案の結果` | apps/web/src/lib/labels.ts:114 |
+| `進行中に戻す` | apps/web/src/lib/labels.ts:117 |
+| `中止する` | apps/web/src/lib/labels.ts:118 |
 | `ファイルをアップロードできませんでした。再送すると送信済みの部分から再開します。` | apps/web/src/lib/multipartUpload.ts:55 |
 | `その他` | apps/web/src/lib/push.ts:74 |
 | `ブラウザ` | apps/web/src/lib/push.ts:83 |
@@ -2324,14 +2319,14 @@
 
 | 文字列 | 場所 |
 | --- | --- |
-| `制作物が例外校了しました` | packages/application/src/usecases/approvals.ts:168 |
-| `制作物が校了しました` | packages/application/src/usecases/approvals.ts:168 |
-| `「${work.title}」${…}を${who}が${…}しました${…}${…}` | packages/application/src/usecases/approvals.ts:169 |
-| `例外校了` | packages/application/src/usecases/approvals.ts:169 |
-| `校了` | packages/application/src/usecases/approvals.ts:169 |
-| `（理由: ${…}）` | packages/application/src/usecases/approvals.ts:170 |
-| `校了が解除されました` | packages/application/src/usecases/approvals.ts:221 |
-| `「${work.title}」を${who}が再開しました（理由: ${…}）` | packages/application/src/usecases/approvals.ts:222 |
+| `制作物が例外校了しました` | packages/application/src/usecases/approvals.ts:164 |
+| `制作物が校了しました` | packages/application/src/usecases/approvals.ts:164 |
+| `「${work.title}」${…}を${who}が${…}しました${…}${…}` | packages/application/src/usecases/approvals.ts:165 |
+| `例外校了` | packages/application/src/usecases/approvals.ts:165 |
+| `校了` | packages/application/src/usecases/approvals.ts:165 |
+| `（理由: ${…}）` | packages/application/src/usecases/approvals.ts:166 |
+| `校了が解除されました` | packages/application/src/usecases/approvals.ts:217 |
+| `「${work.title}」を${who}が再開しました（理由: ${…}）` | packages/application/src/usecases/approvals.ts:218 |
 | `自動校正が終わりました` | packages/application/src/usecases/autoProofread.ts:284 |
 | `${…}: 表記のコメント ${total} 件。校正画面の「自動校正」で確認してください（自動では解決済みになりません）。` | packages/application/src/usecases/autoProofread.ts:285 |
 | `専門確認を依頼されました` | packages/application/src/usecases/checks.ts:58 |
@@ -2367,12 +2362,12 @@
 | `校正画面で内容を確認し、終わったら「校正を完了」を押してください。` | packages/application/src/usecases/reviewers.ts:121 |
 | `校正の締切が近づいています` | packages/application/src/usecases/reviews.ts:87 |
 | `${…}・締切は ${…}。それまでに校正画面で確認し、「校正を完了」を押してください。締切を過ぎるとコメントできません。` | packages/application/src/usecases/reviews.ts:88 |
-| `新しい版が提出されました` | packages/application/src/usecases/submissions.ts:527 |
-| `変更点の記載なし` | packages/application/src/usecases/submissions.ts:529 |
-| `専門確認を依頼されました` | packages/application/src/usecases/submissions.ts:543 |
-| `${who}から` | packages/application/src/usecases/submissions.ts:544 |
-| `版が無効になりました` | packages/application/src/usecases/submissions.ts:593 |
-| `${…}が無効にしました（理由: ${…}）` | packages/application/src/usecases/submissions.ts:594 |
+| `新しい版が提出されました` | packages/application/src/usecases/submissions.ts:493 |
+| `変更点の記載なし` | packages/application/src/usecases/submissions.ts:495 |
+| `専門確認を依頼されました` | packages/application/src/usecases/submissions.ts:509 |
+| `${who}から` | packages/application/src/usecases/submissions.ts:510 |
+| `版が無効になりました` | packages/application/src/usecases/submissions.ts:553 |
+| `${…}が無効にしました（理由: ${…}）` | packages/application/src/usecases/submissions.ts:554 |
 | `新しい通知` | packages/domain/src/notification/message.ts:107,120 |
 | `校正システムを開いて確認してください` | packages/domain/src/notification/message.ts:108 |
 | `校正システム` | packages/domain/src/notification/message.ts:121,136 |
@@ -2635,9 +2630,9 @@
 | `（不明なユーザー）` | apps/convex/convex/lib/users.ts:29 |
 | `システム` | apps/convex/convex/lib/users.ts:42,47 |
 | `委員` | apps/convex/convex/presence.ts:51 |
-| `（不明なユーザー）` | apps/convex/convex/works.ts:664,669,681 |
-| `自動校正の未確認のコメント ${openBot} 件を残して校了${…}` | packages/application/src/usecases/approvals.ts:148 |
-| `校了者` | packages/application/src/usecases/approvals.ts:163,214 |
+| `（不明なユーザー）` | apps/convex/convex/works.ts:659,664,676 |
+| `自動校正の未確認のコメント ${openBot} 件を残して校了${…}` | packages/application/src/usecases/approvals.ts:144 |
+| `校了者` | packages/application/src/usecases/approvals.ts:159,210 |
 | `確認済み` | packages/application/src/usecases/comments.ts:72 |
 | `採用` | packages/application/src/usecases/comments.ts:73 |
 | `不採用` | packages/application/src/usecases/comments.ts:74 |
