@@ -919,10 +919,6 @@
   -webkit-user-select: none;
   user-select: none;
 }
-/* 「コメントを追加」を押した直後（次のクリック・ドラッグ 1 回だけ印を付ける） */
-.sp-marks.is-drawable {
-  cursor: crosshair;
-}
 .sp-marks:focus-visible {
   outline: 3px solid var(--mf-primary);
   outline-offset: -3px;

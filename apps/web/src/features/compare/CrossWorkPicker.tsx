@@ -3,7 +3,7 @@ import { api } from "@mf100/convex/api";
 import { useQuery } from "convex/react";
 import { useEffect, useMemo, useState } from "react";
 import { formatJstShort } from "@/lib/format";
-import { lifecycleLabel, mediaLabel, reviewStateLabel } from "@/lib/labels";
+import { lifecycleLabel, mediaLabel, reviewStateLabel, revisionStateKey } from "@/lib/labels";
 import { Loading } from "@/ui/Loading";
 import { M3eDialog } from "@/ui/LazyDialog";
 import { M3eButton } from "@m3e/react/button";
@@ -157,8 +157,9 @@ export function CrossWorkPicker({
                         ) : null}
                       </span>
                       <span slot="supporting-text">
-                        {reviewStateLabel[r.reviewState] ?? r.reviewState}・{r.submitter?.name}・
-                        {formatJstShort(r.submittedAt)}
+                        {reviewStateLabel[revisionStateKey(r.reviewState, picked.work.lifecycle)] ??
+                          r.reviewState}
+                        ・{r.submitter?.name}・{formatJstShort(r.submittedAt)}
                         {r.changeSummary ? `・${r.changeSummary}` : ""}
                       </span>
                     </M3eListAction>

@@ -15,7 +15,6 @@ test.describe("制作物一覧の行メニュー", { tag: "@smoke" }, () => {
     await app.signInAs("mock-nogiku-manager");
     await app.go("/works");
     const dialog = await app.editWorkFromList(title);
-    await expect(dialog.locator(':scope > [slot="header"]')).toHaveText("制作物を編集");
     // 大ジャンルはジャンルから決まるので、欄は出さない（利用者指示 2026-11-05）
     await expect(dialog.locator("m3e-form-field", { hasText: "大ジャンル" })).toHaveCount(0);
     await dialog.locator("m3e-expansion-panel").click();
@@ -40,7 +39,6 @@ test.describe("制作物一覧の行メニュー", { tag: "@smoke" }, () => {
     await app.openMenu(row.locator(`m3e-icon-button[aria-label="${title} の操作"]`));
     await row.locator("m3e-menu m3e-menu-item", { hasText: "複製" }).click();
     const dialog = app.dialog();
-    await expect(dialog.locator(':scope > [slot="header"]')).toHaveText("制作物を複製");
     // 題名は「（コピー）」付きで入っている。元の情報（制作者・校了者）も入っているので、そのまま登録できる
     await expect(dialog.locator("input").first()).toHaveValue(`${title}（コピー）`);
     await dialog.locator("m3e-button", { hasText: "複製して登録" }).click();

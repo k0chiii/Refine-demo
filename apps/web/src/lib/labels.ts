@@ -10,8 +10,16 @@ export const reviewStateLabel: Record<string, string> = {
   scheduled: "準備中",
   open: "校正中",
   closed: "次版作成中",
+  cancelled: "中止",
   void: "無効",
 };
+/**
+ * 版の状態の表示キー。版そのものに中止はなく、制作物の中止で閉じた版も closed のまま（理由も付かない）。
+ * 中止した制作物の閉じた版は次の版を待っていないので cancelled として出す（利用者回答 2026-12-07）。
+ */
+export function revisionStateKey(reviewState: string, workLifecycle: string | undefined): string {
+  return reviewState === "closed" && workLifecycle === "cancelled" ? "cancelled" : reviewState;
+}
 export const closedReasonLabel: Record<string, string> = {
   deadline: "校正期日を過ぎた",
   superseded: "新しい版が出た",

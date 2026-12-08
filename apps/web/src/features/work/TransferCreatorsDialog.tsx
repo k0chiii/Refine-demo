@@ -53,7 +53,7 @@ export function TransferCreatorsDialog({
     <M3eDialog open={open} onClosed={onClose} closeLabel="閉じる">
       <span slot="header">制作者を変更</span>
       <div className="dialog-body">
-        <p className="body-medium">新しい制作者を選んで保存してください。</p>
+        <p className="body-medium">新しい制作者を選択して保存してください。</p>
         <UserPicker
           label="制作者"
           required

@@ -75,7 +75,7 @@ const messages: Record<string, string> = {
   approval_blocking_threads_remain:
     "未対応のコメントが残っています。採否を決めるか、理由を書いて例外校了してください。",
   approval_self_approval_not_allowed:
-    "制作者本人が校了するには、制作者・校了者以外の人（主管・校正者など）が、この版の独立確認をしておく必要があります",
+    "制作者本人が校了するには、制作者・校了者以外の人（統括・校正者など）が、この版の独立確認をしておく必要があります",
   approval_confirmer_not_independent: "制作者・校了者は独立確認をできません",
   approval_confirmation_not_needed:
     "この制作物は独立確認なしで校了できます（独立確認は、制作者本人が校了するときだけ必要です）",
@@ -95,7 +95,7 @@ const messages: Record<string, string> = {
   revision_void_reason_required: "無効化の理由を書いてください",
   check_not_found: "専門確認が見つかりません",
   check_already_done: "この専門確認はもう完了しているか、免除されています",
-  check_not_assignee: "この専門確認を完了できるのは担当者（または主管・校了者）だけです",
+  check_not_assignee: "この専門確認を完了できるのは担当者（または統括・校了者）だけです",
   check_waive_reason_required: "免除の理由を書いてください",
   approval_required_checks_incomplete:
     "未完了の専門確認があります。確認を完了するか免除するか、理由を書いて例外校了してください。",
@@ -231,7 +231,7 @@ function workInvalidMessage(details: unknown): string | null {
     creatorIds: "制作者",
     approverIds: "校了者",
     approvalQuorum: "校了とみなす人数",
-    managerIds: "主管・制作統括",
+    managerIds: "統括",
     mediaType: "媒体",
     productionTeamIds: "制作担当",
   };

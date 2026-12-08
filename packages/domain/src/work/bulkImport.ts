@@ -84,7 +84,7 @@ export const workCsvColumns = [
   {
     key: "ownerTeam",
     header: "担当",
-    aliases: ["担当", "主管担当", "主管の担当", "ownerTeam"],
+    aliases: ["担当", "統括担当", "主管担当", "主管の担当", "ownerTeam"],
     required: false,
   },
   {
@@ -101,7 +101,12 @@ export const workCsvColumns = [
   },
   { key: "creators", header: "制作者", aliases: ["制作者", "creators", "creator"], required: true },
   { key: "stakeholders", header: "関係者", aliases: ["関係者", "stakeholders"], required: false },
-  { key: "managers", header: "主管", aliases: ["主管", "managers", "manager"], required: false },
+  {
+    key: "managers",
+    header: "統括",
+    aliases: ["統括", "主管", "managers", "manager"],
+    required: false,
+  },
   {
     key: "approver",
     header: "校了者",
@@ -385,7 +390,7 @@ export function parseWorkCsv(
     }
 
     const ownerTeams = splitList(get("ownerTeam"));
-    if (ownerTeams.length > 1) problems.push("担当（主管担当）は 1 つだけ書いてください");
+    if (ownerTeams.length > 1) problems.push("担当（統括担当）は 1 つだけ書いてください");
     const productionTeams = splitList(get("productionTeams"));
     if (productionTeams.length > maxProduction)
       problems.push(
@@ -572,7 +577,7 @@ export function resolveWorkImport(
     const problems = [...row.problems];
     for (const [label, list] of [
       ["制作者", creators],
-      ["主管", managers],
+      ["統括", managers],
       ["関係者", stakeholders],
       ["校了者", approvers],
     ] as const)
@@ -589,7 +594,7 @@ export function resolveWorkImport(
         );
     }
     if (ownerTeam) {
-      const p = describeTeamMiss("担当（主管担当）", ownerTeam);
+      const p = describeTeamMiss("担当（統括担当）", ownerTeam);
       if (p) problems.push(p);
     }
     for (const [label, list] of [
@@ -674,7 +679,7 @@ export function workCsvTemplate(now: Instant = Date.now()): string {
     relatedTeams: "JIM",
     creators: "mock-creator@example.invalid",
     stakeholders: "",
-    managers: "五月 主管",
+    managers: "五月 統括",
     approver: "mock-approver@example.invalid",
     approvalQuorum: "",
     deadline: toJstDate(now + 30 * 86_400_000),

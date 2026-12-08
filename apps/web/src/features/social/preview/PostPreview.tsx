@@ -426,7 +426,7 @@ export function PostText({
               role: "textbox",
               "aria-multiline": true,
               "aria-readonly": true,
-              "aria-label": "投稿の本文（Shift＋矢印キーで範囲を選んでコメント）",
+              "aria-label": "投稿の本文（Shift＋矢印キーで範囲を選択してコメント）",
               onBeforeInput: (e: React.FormEvent) => e.preventDefault(),
               onPaste: (e: React.ClipboardEvent) => e.preventDefault(),
               onDrop: (e: React.DragEvent) => e.preventDefault(),
@@ -1049,11 +1049,11 @@ function useFitScale(outer: { w: number; h: number }) {
       setScale(Math.min(1, w / outer.w, h / outer.h));
     };
     fit();
-    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(fit);
-    if (ro && el.parentElement) ro.observe(el.parentElement);
+    const ro = new ResizeObserver(fit);
+    if (el.parentElement) ro.observe(el.parentElement);
     window.addEventListener("resize", fit);
     return () => {
-      ro?.disconnect();
+      ro.disconnect();
       window.removeEventListener("resize", fit);
     };
   }, [outer.w, outer.h]);
@@ -1129,7 +1129,7 @@ export function FullscreenPreview({
   overlay?: ReactNode;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(() => (typeof window === "undefined" ? 393 : innerWidth));
+  const [width, setWidth] = useState(() => innerWidth);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
   useEffect(() => {

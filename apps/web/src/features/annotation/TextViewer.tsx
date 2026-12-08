@@ -242,7 +242,7 @@ export function TextViewer({
             ref={bodyRef}
             className="text-viewer__body"
             style={{ zoom: scale }}
-            aria-label="校正対象の文章（Shift＋矢印キーで範囲を選んでコメント）"
+            aria-label="校正対象の文章（Shift＋矢印キーで範囲を選択してコメント）"
             // キーボードでも範囲を選べるように、マウス・キーボードの端末では文字カーソルを置けるようにする（編集はさせない）。
             // タッチの端末は長押しで選ぶ（編集の振る舞いを持ち込まない）（M3 Designing › Flow。§35 I-16。利用者決定 2026-10-15）
             {...(finePointer

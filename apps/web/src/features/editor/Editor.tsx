@@ -52,6 +52,7 @@ import {
   closedReasonLabel,
   resolutionLabel,
   reviewStateLabel,
+  revisionStateKey,
 } from "@/lib/labels";
 import { ActionSheet } from "@/ui/ActionSheet";
 import type { Drawer, EditorSearch } from "./search";
@@ -852,7 +853,7 @@ export function Editor({
             onScroll={(e) => setListScrolled(e.currentTarget.scrollTop > 0)}
           >
             {carryCandidates && carryCandidates.length > 0 ? (
-              <div className="carry-box" aria-label="前版の未解決コメント">
+              <div className="carry-box">
                 <div className="label-large">前版の未解決コメント {carryCandidates.length}</div>
                 {carryCandidates.map((c) => (
                   <div key={c.id} className="carry">
@@ -990,9 +991,13 @@ export function Editor({
               {revision.reviewUrgent ? <UrgentReviewChip className="review-urgent-chip" /> : null}
               {open
                 ? `校正中・校正期日 ${formatDeadline(revision.deadlineAt)}（${remaining(revision.deadlineAt, now)}）`
-                : revision.reviewClosedReason
-                  ? `次版作成中（${closedReasonLabel[revision.reviewClosedReason]}）`
-                  : reviewStateLabel[revision.reviewState]}
+                : revision.reviewState === "void"
+                  ? reviewStateLabel.void
+                  : `${reviewStateLabel[revisionStateKey(revision.reviewState, work.lifecycle)]}${
+                      revision.reviewClosedReason
+                        ? `（${closedReasonLabel[revision.reviewClosedReason]}）`
+                        : ""
+                    }`}
               {work.finalRevisionId === revision.id ? "・校了版" : ""}
             </>
           ) : (
@@ -1004,6 +1009,7 @@ export function Editor({
           {!initial && workData && revisionId ? (
             <CompareButton
               revisions={workData.revisions}
+              workLifecycle={work?.lifecycle}
               currentId={revisionId}
               compareWith={compareWith}
               target={

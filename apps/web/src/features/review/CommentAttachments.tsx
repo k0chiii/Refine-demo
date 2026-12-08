@@ -42,9 +42,7 @@ export interface CommentAttachmentsProps {
 /** 一度でも画面（の近く）に入ったか。入ったら監視をやめる */
 function useSeen<T extends Element>() {
   const ref = useRef<T | null>(null);
-  const [seen, setSeen] = useState(
-    typeof IntersectionObserver === "undefined", // 使えない環境では最初から取りに行く
-  );
+  const [seen, setSeen] = useState(false);
   useEffect(() => {
     const el = ref.current;
     if (seen || !el) return;

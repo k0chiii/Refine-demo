@@ -245,7 +245,7 @@ export function InfoTab({
           （利用者指示 2026-11-05「情報タブから整理することはない。基本は全て制作物登録の時か制作物一覧から」）。
           節は Notion の制作物 DB に揃えて 基本／担当と人／日程と入稿（SNS は媒体が SNS のときだけ。利用者決定 2026-10-17。docs/NOTION_ALIGNMENT.md） */}
       {propGroups.map((g) => (
-        <section key={g.title} className="info-tab__section" aria-label={g.title}>
+        <section key={g.title} className="info-tab__section">
           <h2 className="info-tab__h">{g.title}</h2>
           <M3eList className="list prop-list">
             {g.rows.map(([label, value]) => (
@@ -259,7 +259,7 @@ export function InfoTab({
       ))}
       {/* 「現在の版」の申告（写真・めい・指針外の色の使用）と、表示中の版の提出前の確認。Notion の版 DB の formula に相当 */}
       {work.currentDeclarations || (revision?.revision.selfChecks?.length ?? 0) > 0 ? (
-        <section className="info-tab__section" aria-label="現在の版の申告">
+        <section className="info-tab__section">
           <h2 className="info-tab__h">現在の版の申告</h2>
           {work.currentDeclarations ? (
             <div className="row info-tab__flags">
@@ -328,7 +328,7 @@ export function InfoTab({
 
       {/* 校正者ごとの状態。読了印として、校正完了にした人と時刻を制作者・主管が見られる（割り当てる権限のある人だけ） */}
       {revision && revision.can.assign && revision.assignments.length > 0 ? (
-        <section className="info-tab__section" aria-label="校正者">
+        <section className="info-tab__section">
           <h2 className="info-tab__h">
             校正者
             <StatusText
@@ -366,7 +366,7 @@ export function InfoTab({
       ) : null}
 
       {revision && (checks.length > 0 || revision.can.addCheck) ? (
-        <section className="info-tab__section" aria-label="専門確認">
+        <section className="info-tab__section">
           <h2 className="info-tab__h">
             専門確認
             {checks.length > 0 ? (
@@ -488,7 +488,7 @@ export function InfoTab({
       ) : null}
 
       {confirmation?.required && w.lifecycle === "active" ? (
-        <section className="info-tab__section" aria-label="独立確認">
+        <section className="info-tab__section">
           <h2 className="info-tab__h">
             独立確認
             <StatusText tone={confirmation.valid ? "success" : "warning"} className="ml">
@@ -519,7 +519,7 @@ export function InfoTab({
       ) : null}
 
       {approvals.length > 0 ? (
-        <section className="info-tab__section" aria-label="校了履歴">
+        <section className="info-tab__section">
           <h2 className="info-tab__h">校了履歴</h2>
           <ul className="info__history">
             {approvals.map((a, i) => (
@@ -542,7 +542,7 @@ export function InfoTab({
       ) : null}
 
       {can.viewAudit ? (
-        <section className="info-tab__section" aria-label="権限">
+        <section className="info-tab__section">
           <h2 className="info-tab__h">権限</h2>
           {/* 権限は見るだけ。付与・変更はシステム管理の「制作物ごとの権限」から（利用者指示 2026-11-05） */}
           <AclPanel workId={w.id} readOnly />

@@ -362,9 +362,9 @@ describe("制作物の一括登録の主管担当・制作担当", () => {
     expect(preview.rows[1]!.input).toMatchObject({ productionTeamIds: [] });
     expect(preview.rows[1]!.input).not.toHaveProperty("ownerTeamId");
     const c = preview.rows[2]!.problems.join("／");
-    expect(c).toContain("担当（主管担当）「デザイン担当」に当たる担当が 2 つあります");
+    expect(c).toContain("担当（統括担当）「デザイン担当」に当たる担当が 2 つあります");
     expect(c).toContain("制作担当「どこか」が見つかりません");
-    expect(preview.rows[3]!.problems.join()).toContain("担当（主管担当）は 1 つだけ");
+    expect(preview.rows[3]!.problems.join()).toContain("担当（統括担当）は 1 つだけ");
     expect(preview.ready).toBe(2);
     // 組織を渡さなければ、担当を書いた行は登録できない
     expect(resolveWorkImport(parsed, directory).ready).toBe(1);
@@ -373,7 +373,7 @@ describe("制作物の一括登録の主管担当・制作担当", () => {
   it("「主管」は人、「主管担当」は組織の列。雛形に両方の列がある", () => {
     const parsed = parseWorkCsv(workCsvTemplate(T0), { defaultYear: 100, now: T0 });
     expect(parsed.rows[0]).toMatchObject({
-      managers: ["五月 主管"],
+      managers: ["五月 統括"],
       ownerTeam: "PR › デザイン担当",
       productionTeams: ["PR › デザイン担当"],
       relatedTeams: ["JIM"],

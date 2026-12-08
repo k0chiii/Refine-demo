@@ -3,6 +3,4 @@
  * CSS の動きは styles.css と M3E が同じ設定を見ている
  */
 export const scrollBehavior = (): ScrollBehavior =>
-  typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches
-    ? "auto"
-    : "smooth";
+  matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";

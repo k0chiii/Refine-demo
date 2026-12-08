@@ -48,7 +48,7 @@ export function ViewSwitcher({
       className="home-view-switcher"
       choices={choices.map(({ value: v, label, icon }) => ({
         value: v,
-        label: <span className="home-view-switcher__sr">{label}</span>,
+        label: <span className="sr-only">{label}</span>,
         icon,
       }))}
     />

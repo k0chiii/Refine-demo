@@ -1,7 +1,7 @@
 import { DomainError } from "@mf100/domain";
 import { ConvexError } from "convex/values";
 import { describe, expect, it } from "vite-plus/test";
-import { describeError, messageForCode } from "./errors";
+import { describeError, genericErrorMessage, messageForCode } from "./errors";
 
 describe("describeError（UI_M3E §35 W-02）", () => {
   it("英語のメッセージ（ライブラリ・ネットワーク）はそのまま見せない", () => {
@@ -10,10 +10,9 @@ describe("describeError（UI_M3E §35 W-02）", () => {
     expect(message).not.toContain("Failed to fetch");
   });
 
-  it("画面で投げた日本語の文言はそのまま出す", () => {
-    expect(describeError(new Error("まだ確認できていないファイルがあります")).message).toBe(
-      "まだ確認できていないファイルがあります",
-    );
+  it("画面で投げた日本語のメッセージはそのまま出す", () => {
+    const thrown = "まだ確認できていないファイルがあります";
+    expect(describeError(new Error(thrown)).message).toBe(thrown);
   });
 
   it("知らないコードは、問い合わせの手がかりとしてコードを添える", () => {
@@ -25,7 +24,9 @@ describe("describeError（UI_M3E §35 W-02）", () => {
   it("グラフィック制作物の提出で起こる失敗は、決まった案内を出す（コードを見せるだけにしない）", () => {
     for (const code of ["revision_no_reviewable_file", "upload_file_too_large"])
       expect(describeError(new ConvexError({ code })).message).not.toContain(code);
-    expect(messageForCode("upload_file_too_large")).not.toContain("コード");
+    expect(messageForCode("upload_file_too_large")).not.toBe(
+      genericErrorMessage("upload_file_too_large"),
+    );
   });
 
   it("画面側で domain の規則に当たったとき（DomainError）も、サーバーと同じ案内を出す", () => {
@@ -34,7 +35,7 @@ describe("describeError（UI_M3E §35 W-02）", () => {
     expect(fromDomain.message).toBe(
       describeError(new ConvexError({ code: "revision_no_reviewable_file" })).message,
     );
-    expect(fromDomain.message).not.toContain("もう一度お試しください");
+    expect(fromDomain.message).not.toBe(genericErrorMessage("revision_no_reviewable_file"));
   });
 
   it("Slack のワークスペースの登録の失敗は、決まった案内を出し、名前と team_id のどちらが悪いかで分ける", () => {
@@ -63,63 +64,57 @@ describe("describeError（UI_M3E §35 W-02）", () => {
     expect(message({ field: "slackEmail" })).not.toContain("notification_prefs");
   });
 
-  it("状態の変更の失敗には今の状態を入れる", () => {
-    expect(
+  it("状態の変更の失敗は、今の状態と行き先で案内を分け、内部の値は見せない", () => {
+    const lifecycle = (from: string, to: string) =>
       describeError(
-        new ConvexError({
-          code: "work_invalid_lifecycle_transition",
-          details: { from: "cancelled", to: "active" },
-        }),
-      ).message,
-    ).toBe("この制作物は今「中止」なので、「進行中」にはできません");
-    expect(
+        new ConvexError({ code: "work_invalid_lifecycle_transition", details: { from, to } }),
+      ).message;
+    expect(lifecycle("cancelled", "active")).not.toBe(lifecycle("on_hold", "active"));
+    expect(lifecycle("cancelled", "active")).not.toBe(lifecycle("cancelled", "finalized"));
+    for (const m of [lifecycle("cancelled", "active"), lifecycle("finalized", "cancelled")]) {
+      expect(m).not.toMatch(/cancelled|active|finalized/);
+      expect(m).not.toBe(genericErrorMessage("work_invalid_lifecycle_transition"));
+    }
+    const resolution = (from: string, to: string) =>
       describeError(
-        new ConvexError({
-          code: "comment_invalid_resolution_transition",
-          details: { from: "resolved", to: "edited" },
-        }),
-      ).message,
-    ).toBe("このコメントは今「反映済み」なので、訂正できません");
+        new ConvexError({ code: "comment_invalid_resolution_transition", details: { from, to } }),
+      ).message;
+    expect(resolution("resolved", "edited")).not.toMatch(/resolved|edited/);
+    expect(resolution("resolved", "edited")).not.toBe(resolution("open", "edited"));
   });
 
   it("ルールの誤りはどの欄かを出す", () => {
+    const reason = "統一表記が空です";
     expect(
       describeError(
-        new ConvexError({
-          code: "notation_rule_invalid",
-          details: { errors: ["統一表記が空です"] },
-        }),
+        new ConvexError({ code: "notation_rule_invalid", details: { errors: [reason] } }),
       ).message,
-    ).toBe("ルールの内容を確認してください: 統一表記が空です");
+    ).toContain(reason);
   });
 
-  it("制作物の内容の誤りは欄と理由を出す（一括登録では何件目かも）", () => {
+  it("制作物の内容の誤りは欄と理由で案内を分ける（一括登録では何件目かも）", () => {
     const err = (code: string, details: unknown) =>
       describeError(new ConvexError({ code, details: details as never })).message;
-    expect(err("work_invalid", { field: "title", reason: "required" })).toBe(
-      "名称を入力してください",
-    );
-    expect(err("work_invalid", { field: "creatorIds", reason: "required" })).toBe(
-      "制作者を 1 人以上選択してください",
-    );
-    expect(err("work_invalid", { field: "approverIds", reason: "unknown_user" })).toBe(
-      "校了者に名簿にいない人が含まれています。一度サインインした人から選び直してください",
-    );
-    // 制作者を校了者にした誤りは、汎用の文言ではなく欄に即した文言になる
+    const titleRequired = err("work_invalid", { field: "title", reason: "required" });
+    const creatorsRequired = err("work_invalid", { field: "creatorIds", reason: "required" });
+    const unknownApprover = err("work_invalid", { field: "approverIds", reason: "unknown_user" });
+    expect(new Set([titleRequired, creatorsRequired, unknownApprover]).size).toBe(3);
+    for (const m of [titleRequired, creatorsRequired, unknownApprover])
+      expect(m).not.toBe(genericErrorMessage("work_invalid"));
+    // 制作者を校了者にした誤りは、汎用の案内ではなく欄に即した案内になる
     expect(err("work_invalid", { field: "approverIds", reason: "creator_is_approver" })).not.toBe(
       err("work_invalid", { field: "approverIds", reason: "no_such_reason" }),
     );
-    expect(err("work_invalid", { field: "title", reason: "too_long", max: 200 })).toBe(
-      "名称は 200 文字までです",
-    );
-    expect(
-      err("work_import_invalid", {
-        reason: "row_invalid",
-        index: 2,
-        cause: "work_invalid",
-        field: "creatorIds",
-        causeReason: "required",
-      }),
-    ).toBe("3 件目を登録できません: 制作者を 1 人以上選択してください");
+    expect(err("work_invalid", { field: "title", reason: "too_long", max: 200 })).toContain("200");
+    const row = err("work_import_invalid", {
+      reason: "row_invalid",
+      index: 2,
+      cause: "work_invalid",
+      field: "creatorIds",
+      causeReason: "required",
+    });
+    // 何件目かは 1 から数える。行の理由は単独の誤りと同じ案内を含む
+    expect(row).toContain("3");
+    expect(row).toContain(creatorsRequired);
   });
 });

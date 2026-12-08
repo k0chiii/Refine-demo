@@ -18,7 +18,7 @@ test.describe("次の版への持ち越し", { tag: "@core" }, () => {
     await submitNextRevision(app, 2, "凡例の文字サイズを調整。");
     await app.drawer("コメント");
 
-    const carry = page.locator('[aria-label="前版の未解決コメント"]');
+    const carry = page.locator(".carry-box");
     await expect(carry).toContainText("凡例の文字が小さく");
     await expect(carry.locator(".carry", { hasText: "おつかれさま" })).toHaveCount(0);
     const before = await app.threads().count();

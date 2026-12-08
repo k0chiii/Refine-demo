@@ -24,7 +24,7 @@ import { M3eToolbar } from "@m3e/react/toolbar";
 export function EditorPending({ workId }: { workId: string }) {
   const navigate = useNavigate();
   const me = useQuery(api.me.me, {});
-  const mobile = useMedia("(max-width: 839px)");
+  const mobile = useMedia("(width < 840px)");
   const hint = workHint(workId);
   const mediaType = hint?.mediaType;
   useEffect(() => {

@@ -40,7 +40,7 @@ export function RevisionFiles({
   });
   if (artifacts.length === 0) return null;
   return (
-    <section className="info-tab__section" aria-label="この版のファイル">
+    <section className="info-tab__section">
       <h2 className="info-tab__h">この版のファイル</h2>
       <M3eList className="list revision-files" aria-label="この版のファイル">
         {artifacts.map((a) => (

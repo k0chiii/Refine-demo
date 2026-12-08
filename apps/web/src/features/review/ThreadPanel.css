@@ -105,7 +105,7 @@
   color: var(--mf-on-surface-variant);
 }
 /* 狭いとき（360 の引き出し・412px より狭い画面のシート）は、位置を印だけにし番号の見出しを出さない。バーを折り返さず 1 行に収める（§104） */
-@container thread-panel (max-width: 379px) {
+@container thread-panel (width < 380px) {
   .thread-panel__place,
   .thread-panel__title {
     display: none;
@@ -266,7 +266,8 @@
   gap: 8px;
   min-width: 0;
   padding: 4px 8px;
-  margin-inline: -8px;
+  margin: 0 -8px;
+  list-style: none;
   border-radius: var(--mf-shape-sm);
   cursor: pointer;
 }
