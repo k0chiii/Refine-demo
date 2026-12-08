@@ -1,13 +1,9 @@
-import type { Work } from "@mf100/domain";
+import { workSearchText } from "@mf100/domain";
 
 // apps/convex/convex/lib/workSearch.ts の token の作り方をそのまま写したもの。
 // 同じ入力から同じ token を作ることが差分テストの前提なので、手を入れずに揃える
 
-export function workSearchText(
-  work: Pick<Work, "title" | "legacyId" | "category" | "purpose" | "tags">,
-): string {
-  return `${work.title} ${work.legacyId ?? ""} ${work.category} ${work.purpose} ${(work.tags ?? []).join(" ")}`.toLowerCase();
-}
+export { workSearchText };
 
 function token(chars: string[]): string {
   return `g${chars.map((c) => c.codePointAt(0)!.toString(16)).join("x")}`;

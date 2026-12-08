@@ -5,6 +5,7 @@ import {
   reopenWork,
 } from "@mf100/application";
 import { z } from "zod";
+import { submissionPolicy } from "../policies.ts";
 import { mutation, query, type FnDef } from "./define.ts";
 import { resolveUsers } from "./users.ts";
 import { object, vId } from "./validators.ts";
@@ -27,11 +28,10 @@ export const approvals = {
       autoProofreadNote: z.string().optional(),
     }),
     handler: async (ctx, args) => {
-      const { event, finalized, declared, quorum } = await finalizeWork(
-        ctx.db,
-        ctx.principal!,
-        args,
-      );
+      const { event, finalized, declared, quorum } = await finalizeWork(ctx.db, ctx.principal!, {
+        ...args,
+        submissionPolicy,
+      });
       // finalized が false のときは校了者 1 人の宣言を記録しただけ（校了とみなす人数に届いていない）
       return { action: event.action, createdAt: event.createdAt, finalized, declared, quorum };
     },
@@ -52,7 +52,7 @@ export const approvals = {
     auth: "user",
     args: object({ revisionId: vId, note: z.string().optional() }),
     handler: async (ctx, args) => {
-      const c = await confirmIndependently(ctx.db, ctx.principal!, args);
+      const c = await confirmIndependently(ctx.db, ctx.principal!, { ...args, submissionPolicy });
       return { id: c.id, revisionId: c.revisionId, confirmedAt: c.confirmedAt };
     },
   }),
@@ -62,7 +62,7 @@ export const approvals = {
     auth: "user",
     args: object({ workId: vId }),
     handler: async (ctx, { workId }) => {
-      const s = await getConfirmationStatus(ctx.db, ctx.principal!, { workId });
+      const s = await getConfirmationStatus(ctx.db, ctx.principal!, { workId, submissionPolicy });
       const users = resolveUsers(ctx.sql, s.valid ? [s.valid.confirmerId] : []);
       return {
         required: s.required,

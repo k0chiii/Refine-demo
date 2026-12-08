@@ -1,25 +1,25 @@
 import {
-  canChangeCreators,
   changeWorkLifecycle,
   createWork,
   importWorks,
   loadAuthorizedWork,
+  proxySubmissionReasons,
   updateWork,
+  workCapabilities,
 } from "@mf100/application";
 import {
   approvalProgressOf,
   canRegisterWorks,
   currentDeclarations,
   isAccepting,
-  isAllowed,
   isGrantActive,
-  mayAssignReviewers,
   revisionLabel,
   revisionThreadStatsFromRevision,
   revisionThreadStatsOf,
   type DirectoryUser,
 } from "@mf100/domain";
 import { z } from "zod";
+import { submissionPolicy } from "../policies.ts";
 import { mutation, query, type FnDef } from "./define.ts";
 import { matchDirectoryUsers, resolveUsers } from "./users.ts";
 import { listMinePageOf, listMyWorks, summarizeWorkList } from "./workList.ts";
@@ -72,6 +72,13 @@ const listArgs = {
   text: z.string().optional(),
   /** 大ジャンルで絞る（Notion の select） */
   genre: vWorkGenre.optional(),
+  /** 自分がピン留めした制作物だけ */
+  pinned: z.literal(true).optional(),
+  /** 主管担当・制作担当（teams の ID）・制作者・校了者（users の ID） */
+  owner: z.string().optional(),
+  production: z.string().optional(),
+  creator: z.string().optional(),
+  approver: z.string().optional(),
 };
 
 export const works = {
@@ -215,9 +222,16 @@ export const works = {
         a.kind === b.kind ? b.sequence - a.sequence : a.kind === "rough" ? 1 : -1,
       );
       const approvals = await ctx.db.approvals.listByWork(work.id);
-      const authz = { work, grants, principal };
       // 校了者の全員と、宣言の進み具合（n 人中 m 人）。古い行（approverId だけ）も同じに読める
       const approvers = approvalProgressOf(work, approvals, revisions);
+      const caps = workCapabilities({
+        work,
+        grants,
+        principal,
+        submissionPolicy,
+        approval: approvers,
+      });
+      const proxyReasons = await proxySubmissionReasons(ctx.db, work, revisions);
       const users = resolveUsers(ctx.sql, [
         ...work.creatorIds,
         ...work.managerIds,
@@ -285,9 +299,9 @@ export const works = {
           })),
           declaredCount: approvers.declaredIds.length,
           /** 閲覧している人が校了者で、まだ宣言していないか（校了の操作を出す） */
-          canDeclare:
-            approvers.approverIds.includes(principal.userId) &&
-            !approvers.declaredIds.includes(principal.userId),
+          canDeclare: caps.canDeclare,
+          /** 閲覧している人が宣言すると、校了とみなす人数に届くか */
+          reachesWithMyDeclaration: caps.reachesWithMyDeclaration,
         },
         /** 「現在の版」の申告（写真・めい・指針外の色。Notion の formula に相当）。申告の無い版なら null */
         currentDeclarations: currentDeclarations(revisions),
@@ -295,6 +309,7 @@ export const works = {
           ...r,
           label: revisionLabel(r),
           submitter: users.get(r.submittedBy),
+          proxyReason: proxyReasons.get(r.id) ?? null,
           unresolvedCount: openCounts.get(r.id) ?? 0,
           openBotCount: openBotCounts.get(r.id) ?? 0,
           pendingChecks: pendingChecks.get(r.id) ?? [],
@@ -304,22 +319,9 @@ export const works = {
           .map((a) => ({ ...a, actor: users.get(a.actorId) }))
           .sort((a, b) => a.createdAt - b.createdAt),
         activeGrantCount: grants.filter(isGrantActive).length,
-        can: {
-          edit: isAllowed("work.edit", authz),
-          transferCreators: canChangeCreators(work, principal),
-          submit: isAllowed("revision.submit", authz),
-          decide: isAllowed("comment.decide", authz),
-          comment: isAllowed("comment.post", authz),
-          assign: isAllowed("review.assign", authz),
-          editReviewers:
-            mayAssignReviewers(authz) &&
-            work.lifecycle !== "finalized" &&
-            work.lifecycle !== "cancelled",
-          finalize: isAllowed("work.finalize", authz),
-          reopen: isAllowed("work.reopen", authz),
-          manageAcl: isAllowed("acl.manage", authz),
-          viewAudit: isAllowed("audit.view", authz),
-        },
+        submissionPolicy,
+        can: caps.can,
+        actions: caps.actions,
       };
     },
   }),

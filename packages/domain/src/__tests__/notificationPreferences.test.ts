@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import {
   DEFAULT_NOTIFICATION_PREFS,
+  DEFAULT_OFF_CATEGORIES,
   deliversEvenIfRead,
   DomainError,
   isCategoryMuted,
@@ -9,6 +10,7 @@ import {
   normalizeNotificationPrefs,
   notificationCategoryOf,
   slackAddressOf,
+  storedNotificationPrefs,
   validateNotificationPrefsPatch,
 } from "../index.ts";
 
@@ -34,16 +36,41 @@ describe("通知の分類", () => {
 });
 
 describe("通知の受け取り方", () => {
-  it("既定は内容を表示・止めている分類なし", () => {
+  it("既定は内容を表示・止めているのは採否だけ", () => {
     expect(normalizeNotificationPrefs(null)).toEqual(DEFAULT_NOTIFICATION_PREFS);
     expect(DEFAULT_NOTIFICATION_PREFS.showPreview).toBe(true);
+    expect(DEFAULT_NOTIFICATION_PREFS.mutedCategories).toEqual(["decision"]);
+    expect(DEFAULT_OFF_CATEGORIES).toEqual(["decision"]);
   });
 
   it("保存された分類は重複と知らないものを除き、決まった順にそろえる", () => {
     expect(
-      normalizeNotificationPrefs({ mutedCategories: ["other", "mention", "mention", "x"] })
-        .mutedCategories,
+      normalizeNotificationPrefs({
+        mutedCategories: ["other", "mention", "mention", "x"],
+        enabledCategories: ["decision"],
+      }).mutedCategories,
     ).toEqual(["mention", "other"]);
+  });
+
+  it("採否はオンにしたことが無ければ止める（前からある行も）。オンにしたら残す", () => {
+    const old = normalizeNotificationPrefs({ mutedCategories: ["reply"] });
+    expect(old.mutedCategories).toEqual(["reply", "decision"]);
+    expect(isCategoryMuted(old, "comment_decided")).toBe(true);
+    const on = normalizeNotificationPrefs({ mutedCategories: [], enabledCategories: ["decision"] });
+    expect(isCategoryMuted(on, "comment_decided")).toBe(false);
+    // 保存する形: オンにした既定でオフの分類を enabledCategories に残し、読み直しても同じ
+    expect(storedNotificationPrefs(on).enabledCategories).toEqual(["decision"]);
+    expect(normalizeNotificationPrefs(storedNotificationPrefs(on))).toEqual(on);
+    expect(storedNotificationPrefs(old).enabledCategories).toEqual([]);
+  });
+
+  it("採否は「返信・コメント」と別の分類（返信を止めても採否は別に切り替える）", () => {
+    expect(notificationCategoryOf("comment_decided")).toBe("decision");
+    const prefs = normalizeNotificationPrefs({
+      mutedCategories: [],
+      enabledCategories: ["decision"],
+    });
+    expect(isCategoryMuted(prefs, "comment_posted")).toBe(false);
   });
 
   it("利用者が送った分類に知らないものがあれば受け付けない", () => {
@@ -51,6 +78,10 @@ describe("通知の受け取り方", () => {
       DomainError,
     );
     expect(validateNotificationPrefsPatch({ showPreview: false })).toEqual({ showPreview: false });
+    // 送られた分類の全部が止める分類（採否を外せば採否をオンにする）
+    expect(validateNotificationPrefsPatch({ mutedCategories: ["other"] })).toEqual({
+      mutedCategories: ["other"],
+    });
     expect(validateNotificationPrefsPatch({})).toEqual({});
   });
 

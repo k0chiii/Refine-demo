@@ -1,11 +1,8 @@
-import { canChangeCreators } from "@mf100/application";
+import { filterWorkList, workRowCapabilities, type WorkListQuery } from "@mf100/application";
 import {
   approvalSetupOf,
   approversOf,
-  hasOrgPermission,
-  isAllowed,
   nextRevisionPlannedAt,
-  orgPermissions,
   overridesAllPermissions,
   type Principal,
   type RevisionGlance,
@@ -14,7 +11,7 @@ import {
 } from "@mf100/domain";
 import { summaryFromRow } from "../sqlite/derived.ts";
 import { Rows } from "../sqlite/docs.ts";
-import { substringQuery, workSearchText } from "../sqlite/workSearch.ts";
+import { substringQuery } from "../sqlite/workSearch.ts";
 import type { FnCtx } from "./define.ts";
 import { resolveUsers } from "./users.ts";
 
@@ -78,12 +75,7 @@ export function listCandidates(
     : listWorksRelatedTo(ctx, principal, opts);
 }
 
-export interface WorkFilters {
-  year?: number;
-  lifecycle?: Work["lifecycle"];
-  text?: string;
-  genre?: Work["genre"];
-}
+export type WorkFilters = WorkListQuery;
 
 function summarize(
   work: Work,
@@ -148,14 +140,7 @@ export async function summarizeWorkList(
   mine: readonly Work[],
   args: WorkFilters,
 ) {
-  const text = args.text?.trim().toLowerCase() ?? "";
-  const filtered = mine.filter(
-    (work) =>
-      (args.year === undefined || work.year === args.year) &&
-      (args.lifecycle === undefined || work.lifecycle === args.lifecycle) &&
-      (args.genre === undefined || work.genre === args.genre) &&
-      (!text || workSearchText(work).includes(text)),
-  );
+  const filtered = await filterWorkList(ctx.db, principal, mine, args);
   const summaries = await summariesOf(ctx, filtered);
   const picked = filtered.map((work) => {
     const s = summaries.get(work.id);
@@ -175,9 +160,6 @@ export async function summarizeWorkList(
       ...(p.work.reviewerIds ?? []),
     ]),
   );
-  const canAssignReviewers = hasOrgPermission(principal, orgPermissions.reviewsAssign);
-  // 一覧から校了者を直せるか: 校了者を決める権限（approvers:assign）がある人。判定の本体は更新（updateWork）
-  const canAssignApprovers = hasOrgPermission(principal, orgPermissions.approversAssign);
   const unknown = "（不明なユーザー）";
   const out = picked.map(({ work, latest, accepting, declared }) => ({
     ...summarize(
@@ -195,27 +177,8 @@ export async function summarizeWorkList(
     managerIds: [...work.managerIds],
     /** 制作者の ID（校了者の選択肢から外すため。制作者は校了者になれない） */
     creatorIds: [...work.creatorIds],
-    canEditApprovers: work.lifecycle !== "finalized" && canAssignApprovers,
-    /**
-     * 一覧の行メニューから制作物の情報を編集できるか。主管（work.edit の職責）とシステム管理者に限る。
-     * ACL の manage を持つ人の判定には制作物ごとの ACL の読み取りが要るので一覧では行わない。校了後は編集できない
-     */
-    canEdit:
-      work.lifecycle !== "finalized" &&
-      (overridesAllPermissions(principal) || work.managerIds.includes(principal.userId)),
-    canTransferCreators: canChangeCreators(work, principal),
-    /** 一覧の「⋮」から中止できるか。統括・校了者・システム管理者だけ（work.cancel） */
-    canCancel:
-      work.lifecycle !== "finalized" &&
-      work.lifecycle !== "cancelled" &&
-      isAllowed("work.cancel", { work, grants: [], principal }),
+    ...workRowCapabilities(work, principal),
     reviewers: (work.reviewerIds ?? []).map((id) => ({ id, name: users.get(id)?.name ?? unknown })),
-    canEditReviewers:
-      work.lifecycle !== "finalized" &&
-      work.lifecycle !== "cancelled" &&
-      (canAssignReviewers ||
-        work.creatorIds.includes(principal.userId) ||
-        work.managerIds.includes(principal.userId)),
   }));
   return out.sort(
     (a, b) =>

@@ -1,19 +1,20 @@
-import { substringQuery, workSearchText } from "./lib/workSearch";
+import { substringQuery } from "./lib/workSearch";
 import {
   changeWorkLifecycle,
-  canChangeCreators,
+  filterWorkList,
+  type WorkListQuery,
   createWork,
   importWorks,
   loadAuthorizedWork,
+  proxySubmissionReasons,
   updateWork,
+  workCapabilities,
+  workRowCapabilities,
 } from "@mf100/application";
 import {
   currentDeclarations,
   canRegisterWorks,
-  hasOrgPermission,
   normalizePersonKey,
-  orgPermissions,
-  overridesAllPermissions,
   type DirectoryUser,
   approvalProgressOf,
   approvalSetupOf,
@@ -21,9 +22,7 @@ import {
   countsDeclarations,
   glanceOf,
   isAccepting,
-  isAllowed,
   isGrantActive,
-  mayAssignReviewers,
   revisionHeadsOf,
   revisionLabel,
   revisionThreadStatsFromRevision,
@@ -46,6 +45,7 @@ import {
 import { internal } from "./_generated/api";
 import { createAppContext, createReadContext, workFromDoc } from "./lib/adapters.ts";
 import { runUseCase } from "./lib/errors.ts";
+import { submissionPolicy } from "./lib/policies.ts";
 import { requireUser } from "./lib/principal.ts";
 import { resolveUsers, userDisplayName } from "./lib/users.ts";
 import { acceptingWorkOf, openAssignmentRevisionIds } from "./lib/assignmentOpen.ts";
@@ -268,9 +268,16 @@ export const get = query({
         a.kind === b.kind ? b.sequence - a.sequence : a.kind === "rough" ? 1 : -1,
       );
       const approvals = await app.approvals.listByWork(work.id);
-      const authz = { work, grants, principal };
       // 校了者の全員と、宣言の進み具合（n 人中 m 人）。古い行（approverId だけ）も同じに読める
       const approvers = approvalProgressOf(work, approvals, revisions);
+      const caps = workCapabilities({
+        work,
+        grants,
+        principal,
+        submissionPolicy,
+        approval: approvers,
+      });
+      const proxyReasons = await proxySubmissionReasons(app, work, revisions);
       const users = await resolveUsers(ctx.db, [
         ...work.creatorIds,
         ...work.managerIds,
@@ -339,9 +346,9 @@ export const get = query({
           })),
           declaredCount: approvers.declaredIds.length,
           /** 閲覧している人が校了者で、まだ宣言していないか（校了の操作を出す） */
-          canDeclare:
-            approvers.approverIds.includes(principal.userId) &&
-            !approvers.declaredIds.includes(principal.userId),
+          canDeclare: caps.canDeclare,
+          /** 閲覧している人が宣言すると、校了とみなす人数に届くか（校了の評価と同じ数え方） */
+          reachesWithMyDeclaration: caps.reachesWithMyDeclaration,
         },
         /** 「現在の版」の申告（写真・めい・指針外の色。Notion の formula に相当）。申告の無い版なら null */
         currentDeclarations: currentDeclarations(revisions),
@@ -349,6 +356,8 @@ export const get = query({
           ...r,
           label: revisionLabel(r),
           submitter: users.get(r.submittedBy),
+          /** 代理提出の理由（統括が制作者の代わりに出した版だけ。それ以外は null） */
+          proxyReason: proxyReasons.get(r.id) ?? null,
           unresolvedCount: openCounts.get(r.id) ?? 0,
           openBotCount: openBotCounts.get(r.id) ?? 0,
           pendingChecks: pendingChecks.get(r.id) ?? [],
@@ -358,46 +367,46 @@ export const get = query({
           .map((a) => ({ ...a, actor: users.get(a.actorId) }))
           .sort((a, b) => a.createdAt - b.createdAt),
         activeGrantCount: grants.filter(isGrantActive).length,
-        can: {
-          edit: isAllowed("work.edit", authz),
-          transferCreators: canChangeCreators(work, principal),
-          submit: isAllowed("revision.submit", authz),
-          decide: isAllowed("comment.decide", authz),
-          comment: isAllowed("comment.post", authz),
-          assign: isAllowed("review.assign", authz),
-          editReviewers:
-            mayAssignReviewers(authz) &&
-            work.lifecycle !== "finalized" &&
-            work.lifecycle !== "cancelled",
-          finalize: isAllowed("work.finalize", authz),
-          reopen: isAllowed("work.reopen", authz),
-          manageAcl: isAllowed("acl.manage", authz),
-          viewAudit: isAllowed("audit.view", authz),
-        },
+        /** 版の提出の条件（提出の画面が同じドメインの関数で、足りないものを出す） */
+        submissionPolicy,
+        can: caps.can,
+        /** いまの制作物の状態で画面に出す操作（校了の宣言・再開・版の提出） */
+        actions: caps.actions,
       };
     });
   },
 });
 
+/** 一覧の条件（listMine と listMinePage で同じ。domain WorkListFilter に年度を足した形。application filterWorkList が判定する） */
+const vWorkListArgs = {
+  year: v.optional(v.number()),
+  lifecycle: v.optional(
+    v.union(
+      v.literal("draft"),
+      v.literal("active"),
+      v.literal("on_hold"),
+      v.literal("finalized"),
+      v.literal("cancelled"),
+    ),
+  ),
+  text: v.optional(v.string()),
+  /** 大ジャンルで絞る（Notion の select） */
+  genre: v.optional(vWorkGenre),
+  /** 自分がピン留めした制作物だけ */
+  pinned: v.optional(v.literal(true)),
+  /** 主管担当・制作担当（teams の ID。局なら、その局の担当の制作物も） */
+  owner: v.optional(v.string()),
+  production: v.optional(v.string()),
+  /** 制作者・校了者（users の ID。1 人） */
+  creator: v.optional(v.string()),
+  approver: v.optional(v.string()),
+};
+
 /**
  * 制作物一覧（U-02）。自分が見られる制作物を返す（通常の制作物は委員なら誰でも。非公開は関わる人だけ。listMyWorks）。
  */
 export const listMine = query({
-  args: {
-    year: v.optional(v.number()),
-    lifecycle: v.optional(
-      v.union(
-        v.literal("draft"),
-        v.literal("active"),
-        v.literal("on_hold"),
-        v.literal("finalized"),
-        v.literal("cancelled"),
-      ),
-    ),
-    text: v.optional(v.string()),
-    /** 大ジャンルで絞る（Notion の select） */
-    genre: v.optional(vWorkGenre),
-  },
+  args: vWorkListArgs,
   handler: async (ctx, args) => {
     const { principal } = await requireUser(ctx);
     const mine = await listMyWorks(ctx.db, principal);
@@ -573,31 +582,20 @@ export async function listSubmissionCandidates(
   return works;
 }
 
-type WorkFilters = {
-  year?: number;
-  lifecycle?: Work["lifecycle"];
-  text?: string;
-  genre?: Work["genre"];
-};
 async function summarizeWorkList(
   ctx: QueryCtx,
   principal: Principal,
   mine: Work[],
-  args: WorkFilters,
+  args: WorkListQuery,
 ) {
   const app = createReadContext(ctx.db);
-  const text = args.text?.trim().toLowerCase() ?? "";
   const picked: Array<{
     work: Work;
     latest: { label: string } | null;
     accepting: ListAccepting | null;
     declared: number;
   }> = [];
-  for (const work of mine) {
-    if (args.year !== undefined && work.year !== args.year) continue;
-    if (args.lifecycle !== undefined && work.lifecycle !== args.lifecycle) continue;
-    if (args.genre !== undefined && work.genre !== args.genre) continue;
-    if (text && !workSearchText(work).includes(text)) continue;
+  for (const work of await filterWorkList(app, principal, mine, args)) {
     // 一覧の行（workListCards。要約より小さく、指摘の数では書き換わらない）が揃っていれば、それだけを読む
     const card = await ctx.db
       .query("workListCards")
@@ -655,9 +653,6 @@ async function summarizeWorkList(
       ...(p.work.reviewerIds ?? []),
     ]),
   );
-  const canAssignReviewers = hasOrgPermission(principal, orgPermissions.reviewsAssign);
-  // 一覧から校了者を直せるか: 校了者を決める権限（approvers:assign）がある人。判定の本体は更新（updateWork）
-  const canAssignApprovers = hasOrgPermission(principal, orgPermissions.approversAssign);
   const out = picked.map(({ work, latest, accepting, declared }) => ({
     ...summarize(
       work,
@@ -676,32 +671,12 @@ async function summarizeWorkList(
     managerIds: [...work.managerIds],
     /** 制作者の ID（校了者の選択肢から外すため。制作者は校了者になれない） */
     creatorIds: [...work.creatorIds],
-    canEditApprovers: work.lifecycle !== "finalized" && canAssignApprovers,
-    /**
-     * 一覧の行メニューから制作物の情報を編集できるか（利用者 QA 2026-10-24「制作物の情報変更ってどこからやればいい？」）。
-     * 主管（work.edit の職責）とシステム管理者（overridesAllPermissions）に限る。ACL の manage を持つ人の判定には
-     * 制作物ごとの ACL の読み取りが要るので一覧では行わず、その人は制作物の画面（情報）から編集する。
-     * 校了後は編集できない（updateWork と同じ）
-     */
-    canEdit:
-      work.lifecycle !== "finalized" &&
-      (overridesAllPermissions(principal) || work.managerIds.includes(principal.userId)),
-    canTransferCreators: canChangeCreators(work, principal),
-    /** 一覧の「⋮」から中止できるか。統括・校了者・システム管理者だけ（work.cancel。利用者指示 2026-11-05） */
-    canCancel:
-      work.lifecycle !== "finalized" &&
-      work.lifecycle !== "cancelled" &&
-      isAllowed("work.cancel", { work, grants: [], principal }),
+    /** 行メニュー・校了者・校正者の編集を出すか（判定の本体は各ユースケース） */
+    ...workRowCapabilities(work, principal),
     reviewers: (work.reviewerIds ?? []).map((id) => ({
       id,
       name: users.get(id)?.name ?? "（不明なユーザー）",
     })),
-    canEditReviewers:
-      work.lifecycle !== "finalized" &&
-      work.lifecycle !== "cancelled" &&
-      (canAssignReviewers ||
-        work.creatorIds.includes(principal.userId) ||
-        work.managerIds.includes(principal.userId)),
   }));
   return out.sort(
     (a, b) =>
@@ -714,18 +689,7 @@ async function summarizeWorkList(
 export const listMinePage = query({
   args: {
     paginationOpts: paginationOptsValidator,
-    year: v.optional(v.number()),
-    lifecycle: v.optional(
-      v.union(
-        v.literal("draft"),
-        v.literal("active"),
-        v.literal("on_hold"),
-        v.literal("finalized"),
-        v.literal("cancelled"),
-      ),
-    ),
-    text: v.optional(v.string()),
-    genre: v.optional(vWorkGenre),
+    ...vWorkListArgs,
   },
   handler: async (ctx, args) => {
     const { principal } = await requireUser(ctx);

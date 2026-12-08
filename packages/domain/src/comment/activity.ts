@@ -173,28 +173,3 @@ export function isThreadUnread(
   if (thread.origin !== undefined && activity.replyCount === 0) return false;
   return readAt === null || readAt < activity.lastActivityAt;
 }
-
-/**
- * 返信の通知の宛先: スレッドの投稿者と、これまでに（削除されていない返信で）返信した人と、スレッドを購読した人（`subscribers`）。
- * 返信した本人は除く。メンションされた人には「メンション」の通知が別に行くので、重ねない（`mentioned`）。
- * 自動校正の指摘（origin）の投稿者はシステムなので、送らない。
- */
-export function replyRecipients(
-  thread: Pick<CommentThread, "authorId" | "origin">,
-  events: readonly CommentEvent[],
-  replierId: UserId,
-  mentioned: readonly UserId[] = [],
-  subscribers: readonly UserId[] = [],
-): UserId[] {
-  const people = [
-    ...(thread.origin === undefined ? [thread.authorId] : []),
-    ...replyEntries(events)
-      .filter((r) => !r.deleted)
-      .map((r) => r.actorId),
-    ...subscribers,
-  ];
-  const out: UserId[] = [];
-  for (const id of people)
-    if (id !== replierId && !mentioned.includes(id) && !out.includes(id)) out.push(id);
-  return out;
-}

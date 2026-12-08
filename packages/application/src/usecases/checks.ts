@@ -3,6 +3,7 @@ import {
   checkTypeLabels,
   completeCheck,
   DomainError,
+  canCompleteChecks,
   isAllowed,
   type CheckType,
   type Principal,
@@ -12,7 +13,7 @@ import {
 } from "@mf100/domain";
 import type { AppContext } from "../ports.ts";
 import { loadAuthorizedWork } from "../shared.ts";
-import { about, notify, personName, workStakeholders } from "./notifications.ts";
+import { about, notifyEvent, personName } from "./notifications.ts";
 
 /**
  * 専門確認（必須チェック）（§2.2-4 / C3 / D6）。
@@ -47,13 +48,19 @@ export async function addRequiredCheck(
   });
   if (check.assigneeId) {
     const who = await personName(ctx, principal.userId);
-    await notify(ctx, [check.assigneeId], principal.userId, {
-      kind: "check_requested",
-      title: "専門確認を依頼されました",
-      body: `${about(work.title, revisionLabel(revision), who ? `${who}から` : null)}: ${check.label}`,
-      workId: work.id,
-      revisionId: revision.id,
-    });
+    const event = { type: "check_requested", assigneeId: check.assigneeId } as const;
+    await notifyEvent(
+      ctx,
+      event,
+      { actorId: principal.userId },
+      {
+        kind: "check_requested",
+        title: "専門確認を依頼されました",
+        body: `${about(work.title, revisionLabel(revision), who ? `${who}から` : null)}: ${check.label}`,
+        workId: work.id,
+        revisionId: revision.id,
+      },
+    );
   }
   return check;
 }
@@ -77,14 +84,12 @@ export async function completeRequiredCheck(
   principal: Principal,
   input: { checkId: string; note?: string },
 ): Promise<RequiredCheck> {
-  // 完了を記録できるのは制作物の確認に参加できる人（職責・review 以上の ACL）。
+  // 完了を記録できるのは制作物の確認に参加できる人（職責・review 以上の ACL）と、その版に割り当てられた校正者。
   // 通常の制作物は委員なら誰でも見られる（WorkViewPolicy）が、見られるだけでは担当の無い確認を完了できない
-  const { check, revision, work, grants } = await loadCheck(
-    ctx,
-    principal,
-    input.checkId,
-    "review.participate",
-  );
+  const { check, revision, work, grants } = await loadCheck(ctx, principal, input.checkId);
+  const assigned = (await ctx.assignments.find(revision.id, principal.userId)) !== null;
+  if (!canCompleteChecks({ work, grants, principal }, assigned))
+    throw new DomainError("forbidden", { action: "review.participate" });
   if (work.lifecycle === "finalized")
     throw new DomainError("work_already_finalized", { workId: work.id });
   const canActForAnyone =
@@ -102,13 +107,18 @@ export async function completeRequiredCheck(
     at: ctx.clock.now(),
   });
   const who = await personName(ctx, principal.userId);
-  await notify(ctx, workStakeholders(work), principal.userId, {
-    kind: "check_completed",
-    title: "専門確認が完了しました",
-    body: `${about(work.title, revisionLabel(revision), who)}が「${check.label}」を完了しました`,
-    workId: work.id,
-    revisionId: revision.id,
-  });
+  await notifyEvent(
+    ctx,
+    { type: "check_completed" },
+    { actorId: principal.userId, work },
+    {
+      kind: "check_completed",
+      title: "専門確認が完了しました",
+      body: `${about(work.title, revisionLabel(revision), who)}が「${check.label}」を完了しました`,
+      workId: work.id,
+      revisionId: revision.id,
+    },
+  );
   return next;
 }
 

@@ -3,9 +3,10 @@ import {
   completeItemUpload,
   failItemUpload,
   loadAuthorizedWork,
+  processingCapabilities,
   resumeItemUpload,
 } from "@mf100/application";
-import { DomainError, isAllowed } from "@mf100/domain";
+import { DomainError } from "@mf100/domain";
 import { z } from "zod";
 import { consume } from "../rateLimit.ts";
 import { Docs } from "../sqlite/docs.ts";
@@ -133,10 +134,12 @@ export const processing = {
     handler: async (ctx, { workId }) => {
       const principal = ctx.principal!;
       const { work, grants } = await loadAuthorizedWork(ctx.db, principal, workId, "work.view");
-      const enabled =
-        ctx.env.PROCESSING_ENABLED === "true" &&
-        isAllowed("revision.submit", { principal, work, grants }) &&
-        work.lifecycle === "active";
+      const { enabled } = processingCapabilities({
+        principal,
+        work,
+        grants,
+        settings: { enabled: ctx.env.PROCESSING_ENABLED === "true" },
+      });
       return { enabled, kinds: enabled ? enabledKinds(ctx.env) : [] };
     },
   }),

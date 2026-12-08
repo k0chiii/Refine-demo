@@ -66,6 +66,33 @@ export function notificationPath(n: {
   return "/";
 }
 
+/** 通知が何についてのものか。thread・revision・work は ID がその行にあるもの（下の段の ID が無いもの） */
+export interface NotificationSubjectRef {
+  level: "thread" | "revision" | "work" | "notification";
+  id: string;
+}
+
+/**
+ * 通知の主題: スレッド → 版 → 制作物 → その通知だけ。既読と一覧のまとまりはこの単位にそろえる。
+ * pushTagOf（端末の通知を置き換える印）は版を飛ばして制作物にまとめるので、これとは別に持つ
+ */
+export function notificationSubject(n: {
+  id: string;
+  workId?: string;
+  revisionId?: string;
+  threadId?: string;
+}): NotificationSubjectRef {
+  if (n.threadId) return { level: "thread", id: n.threadId };
+  if (n.revisionId) return { level: "revision", id: n.revisionId };
+  if (n.workId) return { level: "work", id: n.workId };
+  return { level: "notification", id: n.id };
+}
+
+/** 主題を 1 つの文字列にする（まとめるときの鍵） */
+export function notificationSubjectKey(s: NotificationSubjectRef): string {
+  return `${s.level}:${s.id}`;
+}
+
 export interface PushPayload {
   title: string;
   body: string;

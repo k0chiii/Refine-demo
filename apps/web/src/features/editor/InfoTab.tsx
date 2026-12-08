@@ -72,11 +72,11 @@ export function InfoTab({
   );
   const [requestId] = useState(newRequestId); // 二重クリック・再送でも同じ requestId（A-10）
 
-  const { work: w, people, approvals, approval, can } = work;
+  const { work: w, people, approvals, approval, can, actions } = work;
   const me = approval.approvers.find((a) => a.isMe) ?? null;
   const multiApprovers = approval.approvers.length > 1;
-  // この宣言で「校了とみなす人数」に届くか（届かなければ宣言の記録だけで、校了にはまだ進まない）
-  const reachesNow = approval.declaredCount + 1 >= approval.quorum;
+  // この宣言で「校了とみなす人数」に届くか（届かなければ宣言の記録だけで、校了にはまだ進まない。判定はサーバー）
+  const reachesNow = approval.reachesWithMyDeclaration;
   // 独立確認（D2）: 制作者本人が校了する制作物では、ほかの人の確認の記録が校了の前に要る（判定はサーバー）
   const confirmation = useQuery(api.approvals.confirmationStatus, {
     workId: w.id as Id<"works">,
@@ -276,7 +276,7 @@ export function InfoTab({
       {revision ? <RevisionFiles artifacts={revision.artifacts} shownId={shownArtifactId} /> : null}
 
       <div className="info-tab__actions">
-        {can.finalize && w.lifecycle === "active" && approval.canDeclare ? (
+        {actions.declare ? (
           // 校了権限者の「いまやる 1 つ」なので filled（M3 Usability。§35 A-20。利用者決定 2026-10-15）。
           // 校了者が複数のときは、まだ宣言していない校了者にだけ出す
           <M3eButton variant="filled" disabled={!candidate} onClick={() => setFinalizeOpen(true)}>
@@ -294,7 +294,7 @@ export function InfoTab({
             校了 {approval.declaredCount}/{approval.quorum} 人
           </StatusText>
         ) : null}
-        {can.reopen && w.lifecycle === "finalized" ? (
+        {actions.reopen ? (
           <M3eButton variant="outlined" onClick={() => setReopenOpen(true)}>
             理由付きで再開
           </M3eButton>

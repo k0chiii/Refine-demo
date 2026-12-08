@@ -4,6 +4,8 @@ import {
   composeNotificationMessage,
   DomainError,
   notificationPath,
+  notificationSubject,
+  notificationSubjectKey,
   PUSH_BODY_MAX,
   PUSH_TITLE_MAX,
   pushOutcome,
@@ -196,5 +198,23 @@ describe("Web Push の内容", () => {
     expect(pushOutcome(410, 0).action).toBe("delete");
     expect(pushOutcome(500, 3)).toEqual({ action: "keep", failureCount: 4 });
     expect(pushOutcome(500, 4).action).toBe("delete");
+  });
+});
+
+describe("通知の主題", () => {
+  it("スレッド → 版 → 制作物 → その通知だけ（端末の印と違い、版を飛ばさない）", () => {
+    const onRevision = { id: "n1", workId: "w1", revisionId: "r1" };
+    expect(notificationSubject({ ...onRevision, threadId: "t1" })).toEqual({
+      level: "thread",
+      id: "t1",
+    });
+    expect(notificationSubject(onRevision)).toEqual({ level: "revision", id: "r1" });
+    expect(notificationSubject({ id: "n1", workId: "w1" })).toEqual({ level: "work", id: "w1" });
+    expect(notificationSubject({ id: "n1" })).toEqual({ level: "notification", id: "n1" });
+    // 同じ ID でも段が違えば別の主題
+    expect(notificationSubjectKey({ level: "thread", id: "x" })).not.toBe(
+      notificationSubjectKey({ level: "revision", id: "x" }),
+    );
+    expect(pushTagOf({ id: "n1", workId: "w1" })).toBe("w1");
   });
 });

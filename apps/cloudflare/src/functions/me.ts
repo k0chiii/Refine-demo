@@ -1,11 +1,5 @@
-import {
-  canManageGroups,
-  hasOrgPermission,
-  orgPermissions,
-  parseAvatarConfig,
-  personDisplayName,
-  validateAvatarConfig,
-} from "@mf100/domain";
+import { accountCapabilities } from "@mf100/application";
+import { parseAvatarConfig, personDisplayName, validateAvatarConfig } from "@mf100/domain";
 import { mutation, query, type FnDef } from "./define.ts";
 import { object, vAvatarConfig } from "./validators.ts";
 
@@ -30,9 +24,7 @@ export const me = {
         name: personDisplayName({ name: user.name, hurigana: user.hurigana }),
         email: user.email ?? null,
         isSystemAdmin: principal.isSystemAdmin,
-        canCreateWorks: hasOrgPermission(principal, orgPermissions.worksCreate),
-        canAssignApprovers: hasOrgPermission(principal, orgPermissions.approversAssign),
-        canManageGroups: canManageGroups(principal),
+        ...accountCapabilities(principal),
         source: user.source ?? null,
         mock: (ctx.env.NOGIKU_MOCK_ENABLED as string | undefined) === "true",
         avatar: parseAvatarConfig(user.avatar),

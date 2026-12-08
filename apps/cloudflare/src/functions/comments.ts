@@ -17,15 +17,10 @@ import {
   searchMentionCandidates as searchMentionCandidatesUseCase,
   searchMentionGroups as searchMentionGroupsUseCase,
   setThreadSubscription,
+  threadCapabilities,
   toggleCommentReaction,
 } from "@mf100/application";
-import {
-  DomainError,
-  groupMentionToken,
-  isAllowed,
-  projectThreadEvents,
-  revisionLabel,
-} from "@mf100/domain";
+import { DomainError, groupMentionToken, projectThreadEvents, revisionLabel } from "@mf100/domain";
 import { z } from "zod";
 import { mutation, query, type FnDef } from "./define.ts";
 import { loadGroupNames, mentionViews, reactionViews } from "./threadView.ts";
@@ -78,10 +73,7 @@ export const comments = {
         /** 自分がこのスレッドを最後に読んだ時刻（「ここから未読」の線の位置。読んだことが無ければ null） */
         readAt: await ctx.db.threads.readAt(principal.userId, threadId),
         subscribed: await ctx.db.threads.isSubscribed(principal.userId, threadId),
-        canDecide:
-          thread.deletedAt === undefined &&
-          isAllowed("comment.decide", { work, grants, principal }) &&
-          work.lifecycle !== "finalized",
+        ...threadCapabilities({ work, grants, principal, thread }),
         events: (
           await Promise.all(
             events.map(async (e) => ({

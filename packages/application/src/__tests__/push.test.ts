@@ -204,11 +204,11 @@ describe("端末への通知（Web Push）", () => {
   });
 
   describe("通知の受け取り方（利用者ごと）", () => {
-    it("既定は内容を表示・止めなし。渡した項目だけ変わり、本人の設定だけを読み書きする", async () => {
+    it("既定は内容を表示・採否だけ止める。渡した項目だけ変わり、本人の設定だけを読み書きする", async () => {
       const ctx = createInMemoryContext();
       expect(await getNotificationPrefs(ctx, principals.reviewer)).toEqual({
         showPreview: true,
-        mutedCategories: [],
+        mutedCategories: ["decision"],
         channels: [],
       });
       await updateNotificationPrefs(ctx, principals.reviewer, {
@@ -222,9 +222,29 @@ describe("端末への通知（Web Push）", () => {
       });
       expect(await getNotificationPrefs(ctx, principals.creator)).toEqual({
         showPreview: true,
-        mutedCategories: [],
+        mutedCategories: ["decision"],
         channels: [],
       });
+    });
+
+    it("採否をオンにして保存すると、ほかの項目を変えても採否はオンのまま", async () => {
+      const ctx = createInMemoryContext();
+      await updateNotificationPrefs(ctx, principals.reviewer, { mutedCategories: ["rule"] });
+      await updateNotificationPrefs(ctx, principals.reviewer, { showPreview: false });
+      expect((await getNotificationPrefs(ctx, principals.reviewer)).mutedCategories).toEqual([
+        "rule",
+      ]);
+      // 前からある行（enabledCategories が無い）は採否を止めて読む
+      await ctx.notificationPrefs.save({
+        userId: principals.creator.userId,
+        showPreview: true,
+        mutedCategories: [],
+        channels: [],
+        updatedAt: 0,
+      });
+      expect((await getNotificationPrefs(ctx, principals.creator)).mutedCategories).toEqual([
+        "decision",
+      ]);
     });
 
     it("知らない分類は保存しない", async () => {

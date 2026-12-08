@@ -11,6 +11,7 @@ export * from "./usecases/commentFiles.ts";
 export * from "./usecases/approvals.ts";
 export * from "./usecases/checks.ts";
 export * from "./usecases/notifications.ts";
+export * from "./usecases/workList.ts";
 export * from "./usecases/dashboard.ts";
 export * from "./usecases/home.ts";
 export * from "./usecases/documents.ts";
@@ -27,5 +28,6 @@ export * from "./usecases/notificationPrefs.ts";
 export * from "./usecases/slackWorkspaces.ts";
 export * from "./usecases/push.ts";
 export * from "./usecases/delivery.ts";
+export * from "./usecases/capabilities.ts";
 
 export { resumeItemUpload } from "./usecases/submissions.ts";

@@ -23,6 +23,8 @@ export const domainErrorCodes = [
   "revision_not_accepting",
   "revision_deadline_passed",
   "revision_not_latest",
+  /** 提出のポリシーの条件（SubmissionPolicy）を満たしていない */
+  "revision_requirements_unmet",
   "revision_deadline_in_past",
   "revision_deadline_required",
   "revision_deadline_after_max",

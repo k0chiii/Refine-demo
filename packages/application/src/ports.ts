@@ -230,6 +230,8 @@ export interface NotificationRepository {
 
 /** 通知の受け取り方（利用者ごと。外への通知に効く）。行が無ければ既定（domain DEFAULT_NOTIFICATION_PREFS） */
 export interface NotificationPrefsRecord extends NotificationPrefs {
+  /** 既定でオフの分類のうちオンにしたもの（domain storedNotificationPrefs）。前からある行には無い */
+  enabledCategories?: string[];
   userId: UserId;
   updatedAt: Instant;
 }
@@ -343,6 +345,8 @@ export interface AuditEntry {
 
 export interface AuditLogger {
   record(entry: AuditEntry): Promise<void>;
+  /** その対象の記録（記録した順。高々 100 件） */
+  listByEntity(entityType: string, entityId: string): Promise<AuditEntry[]>;
 }
 
 /**

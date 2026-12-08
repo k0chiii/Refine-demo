@@ -2281,6 +2281,10 @@ m3e-dialog {
     order: -1;
     margin-inline-start: 0;
   }
+  /* フィルターの解除も横スクロールで隠れないよう、並べ替えの前に */
+  .works__clear {
+    order: -1;
+  }
 }
 
 /* ---------- 管理 › 担当 */

@@ -1,4 +1,4 @@
-import type { Principal, Revision } from "@mf100/domain";
+import type { Principal, Revision, SubmissionPolicy } from "@mf100/domain";
 import { createWork } from "../usecases/works.ts";
 import {
   beginItemUpload,
@@ -67,11 +67,12 @@ export async function uploadVerifiedItem(
     sha256: string;
     pageCount?: number;
     pdfCompatible?: boolean;
+    policy?: SubmissionPolicy;
   },
 ) {
-  const { attemptId } = await beginItemUpload(ctx, principal, { itemId: input.itemId });
   const { itemId, ...meta } = input;
-  void itemId;
+  const policy = meta.policy ? { policy: meta.policy } : {};
+  const { attemptId } = await beginItemUpload(ctx, principal, { itemId, ...policy });
   return completeItemUpload(ctx, principal, { attemptId, ...meta });
 }
 
@@ -89,11 +90,16 @@ export async function submitRevision(
     files?: number;
     requestId?: string;
     principal?: Principal;
+    /** 提出のポリシー（代理提出を試すとき） */
+    policy?: SubmissionPolicy;
+    proxyReason?: string;
   } = {},
 ): Promise<Revision> {
   const principal = opts.principal ?? principals.creator;
   const files = opts.files ?? 1;
+  const policy = opts.policy ? { policy: opts.policy } : {};
   const prepared = await prepareSubmission(ctx, principal, {
+    ...policy,
     workId,
     kind: opts.kind ?? "standard",
     reviewType: opts.reviewType ?? "general",
@@ -113,10 +119,15 @@ export async function submitRevision(
       size: 1234,
       sha256: "abc",
       pageCount: 2,
+      ...policy,
     });
   }
-  const confirmInput: Parameters<typeof confirmSubmission>[2] = { sessionId: prepared.session.id };
+  const confirmInput: Parameters<typeof confirmSubmission>[2] = {
+    sessionId: prepared.session.id,
+    ...policy,
+  };
   if (opts.requestId !== undefined) confirmInput.requestId = opts.requestId;
+  if (opts.proxyReason !== undefined) confirmInput.proxyReason = opts.proxyReason;
   const { revision } = await confirmSubmission(ctx, principal, confirmInput);
   return revision;
 }

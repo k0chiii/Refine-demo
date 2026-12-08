@@ -1,8 +1,13 @@
 import {
-  approversOf,
   canSeeNotificationSubject,
   DomainError,
   memberTeamIds,
+  type NotificationContext,
+  type NotificationEvent,
+  notificationRecipients,
+  notificationSubject,
+  notificationSubjectKey,
+  type NotificationSubjectRef,
   type Principal,
   recipientPrincipal,
   type Team,
@@ -195,6 +200,17 @@ export async function notify(
   return count;
 }
 
+/** 受け取る人の表（domain notificationRecipients）で宛先を決めて送る */
+export async function notifyEvent(
+  ctx: AppContext,
+  event: NotificationEvent,
+  context: NotificationContext,
+  input: NotifyInput,
+): Promise<number> {
+  const recipients = notificationRecipients(event, context).map((r) => r.userId);
+  return notify(ctx, recipients, context.actorId, input);
+}
+
 /** テスト通知の文面（§112） */
 export const TEST_NOTIFICATION = {
   title: "テスト通知",
@@ -293,6 +309,62 @@ export async function listMyNotifications(
   );
 }
 
+/** 通知の一覧の 1 項目: 主題（notificationSubject）ごとに 1 つ。中身は主題のいちばん新しい通知 */
+export interface NotificationItem extends PresentedNotification {
+  /** 頼んだ窓の中の、この主題の通知の数 */
+  count: number;
+  /** 窓の中のこの主題に、未読が 1 件でもあるか */
+  unread: boolean;
+}
+
+export interface NotificationFeed {
+  items: NotificationItem[];
+  /** 窓より古い通知があるか */
+  hasMore: boolean;
+}
+
+/**
+ * 通知の一覧を主題ごとにまとめて返す。新しい順に limit 件の窓を読み、窓の中だけでまとめる（unreadOnly なら未読だけの窓）。
+ * 伏せ方（presentNotifications）は 1 件ずつ先に行い、伏せた通知は主題でまとめない（中身も ID も混ぜない）
+ */
+export async function listNotificationFeed(
+  ctx: AppContext,
+  principal: Principal,
+  opts: { limit: number; unreadOnly?: boolean },
+): Promise<NotificationFeed> {
+  const rows = opts.unreadOnly
+    ? await ctx.notifications.listUnreadForUser(principal.userId, {
+        limit: opts.limit + 1,
+        order: "desc",
+      })
+    : await ctx.notifications.listForUser(principal.userId, opts.limit + 1);
+  const window = rows.slice(0, opts.limit);
+  const shown = await presentNotifications(ctx, principal, window);
+  const groups = new Map<string, NotificationItem>();
+  window.forEach((raw, i) => {
+    const n = shown[i]!;
+    const key = notificationSubjectKey(subjectAsShown(raw, n));
+    const group = groups.get(key);
+    if (!group) groups.set(key, { ...n, count: 1, unread: n.readAt === undefined });
+    else {
+      group.count++;
+      if (n.readAt === undefined) group.unread = true;
+    }
+  });
+  return { items: [...groups.values()], hasMore: rows.length > opts.limit };
+}
+
+/** 伏せて返す通知（今は見られない制作物）は、その 1 件だけを主題にする（伏せた通知どうしのつながりを見せない） */
+function subjectAsShown(raw: Notification, shown: Notification): NotificationSubjectRef {
+  return raw.workId !== undefined && shown.workId === undefined && shown.threadId === undefined
+    ? { level: "notification", id: raw.id }
+    : notificationSubject(raw);
+}
+
+/**
+ * 通知を開いた: その通知と、同じ主題（スレッド → 版 → 制作物）の自分の未読を既読にする（利用者指示 2026-11-05 をスレッドから主題へ広げる）。
+ * 開いた通知が既読でも、同じ主題に古い未読が残っていれば既読にする（1 件ずつ既読にしていたころの未読）
+ */
 export async function markNotificationRead(
   ctx: AppContext,
   principal: Principal,
@@ -301,21 +373,31 @@ export async function markNotificationRead(
   const n = await ctx.notifications.findById(id);
   if (!n || n.recipientId !== principal.userId)
     throw new DomainError("forbidden", { notificationId: id });
-  if (n.readAt !== undefined) return;
-  await ctx.notifications.update({ ...n, readAt: ctx.clock.now() });
-  // 同じスレッドの通知（同じ人からの続けてのコメントなど）もまとめて既読にする（利用者指示 2026-11-05）
-  if (n.threadId !== undefined) await markThreadNotificationsRead(ctx, principal, n.threadId);
+  if (n.readAt === undefined) await ctx.notifications.update({ ...n, readAt: ctx.clock.now() });
+  const [shown] = await presentNotifications(ctx, principal, [n]);
+  await markSubjectNotificationsRead(ctx, principal, subjectAsShown(n, shown ?? n));
 }
 
-/**
- * 同じスレッド（コメント）の未読の通知をまとめて既読にする。通知を 1 つ開いたとき、校正画面でそのスレッドを開いたときに使う
- * （利用者指示 2026-11-05「スレッド内のどれかの通知を開いたら、他のコメントの通知も既読に」）。既読にした件数を返す
- */
-export async function markThreadNotificationsRead(
+/** 校正画面でスレッドを開いたとき: そのスレッドの未読の通知をまとめて既読にする。既読にした件数を返す */
+export function markThreadNotificationsRead(
   ctx: AppContext,
   principal: Principal,
   threadId: string,
 ): Promise<number> {
+  return markSubjectNotificationsRead(ctx, principal, { level: "thread", id: threadId });
+}
+
+/**
+ * 同じ主題の未読の通知をまとめて既読にする。既読にした件数を返す。
+ * ponytail: 新しい未読 200 件の中だけを見る（それより古い同じ主題の未読は「すべて既読」で消す）
+ */
+async function markSubjectNotificationsRead(
+  ctx: AppContext,
+  principal: Principal,
+  subject: NotificationSubjectRef,
+): Promise<number> {
+  if (subject.level === "notification") return 0;
+  const key = notificationSubjectKey(subject);
   const unread = await ctx.notifications.listUnreadForUser(principal.userId, {
     limit: 200,
     order: "desc",
@@ -323,7 +405,7 @@ export async function markThreadNotificationsRead(
   const now = ctx.clock.now();
   let marked = 0;
   for (const n of unread) {
-    if (n.threadId !== threadId || n.readAt !== undefined) continue;
+    if (n.readAt !== undefined || notificationSubjectKey(notificationSubject(n)) !== key) continue;
     await ctx.notifications.update({ ...n, readAt: now });
     marked++;
   }
@@ -386,14 +468,4 @@ export async function markAllNotificationsRead(
   batchSize = MARK_ALL_READ_BATCH,
 ): Promise<MarkAllReadResult> {
   return markUnreadNotificationsRead(ctx, principal.userId, ctx.clock.now(), batchSize);
-}
-
-/** 作品の職責者（制作者・主管・校了者）。通知の既定の宛先。 */
-export function workStakeholders(work: {
-  creatorIds: readonly string[];
-  managerIds: readonly string[];
-  approverId: string;
-  approverIds?: readonly string[] | undefined;
-}): string[] {
-  return [...work.creatorIds, ...work.managerIds, ...approversOf(work)];
 }
