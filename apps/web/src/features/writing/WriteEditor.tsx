@@ -123,7 +123,7 @@ export function WriteEditor({ workId }: { workId: string }) {
       key={`${reloadKey}`}
       workId={workId}
       workTitle={workData.work.title}
-      canSubmit={workData.actions.submit || workData.actions.proxySubmit}
+      canSubmit={workData.actions.submit}
       acceptingRevisionId={
         workData.acceptingRevisionId ??
         [...workData.revisions].sort((a, b) => b.submittedAt - a.submittedAt)[0]?.id ??
