@@ -8,13 +8,17 @@ import {
   markResponded,
   markViewed,
   type Principal,
+  type ReactionSummary,
   type ReviewAssignment,
   type Revision,
   revisionLabel,
   startOfJstDay,
+  summarizeReactionEntries,
   toJstDate,
+  toggleRevisionReaction,
 } from "@mf100/domain";
 import type { AppContext } from "../ports.ts";
+import { loadAuthorizedWork } from "../shared.ts";
 import { about, notify } from "./notifications.ts";
 
 /** 期限接近リマインドの 1 回分の範囲 */
@@ -138,6 +142,20 @@ export async function completeMyReview(
   const next = markResponded(a, ctx.clock.now());
   await ctx.assignments.upsert(next);
   return next;
+}
+
+/** 版へのリアクションを付け外しする。見られる人（work.view）なら校了後も。無効化した版は不可。通知しない */
+export async function toggleRevisionReactionUseCase(
+  ctx: AppContext,
+  principal: Principal,
+  input: { revisionId: string; emoji: string },
+): Promise<ReactionSummary[]> {
+  const revision = await ctx.revisions.findById(input.revisionId);
+  if (!revision) throw new DomainError("forbidden", { revisionId: input.revisionId });
+  await loadAuthorizedWork(ctx, principal, revision.workId, "work.view");
+  const next = toggleRevisionReaction(revision, input.emoji, principal.userId);
+  await ctx.revisions.update(next);
+  return summarizeReactionEntries(next.reactions ?? [], principal.userId);
 }
 
 /**

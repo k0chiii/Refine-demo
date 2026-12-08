@@ -114,10 +114,10 @@ Convex に無い名前が登録表に 5 本ある（`collaboration:getSnapshot` 
 
 ### 出力
 
-- 公開（api.*）: 134（query 56 / mutation 76 / action 2）のうち Cloudflare にある 134
-- 内部（internal.*）: 49 のうち Cloudflare にある 20
-- web / api が使う公開関数: 127 のうち Cloudflare にある 127（無い 0）
-- 登録表: 159（Convex に無い名前 5: collaboration:getSnapshot, collaboration:getSteps, collaboration:latestVersion, collaboration:submitSnapshot, collaboration:submitSteps）
+- 公開（api.*）: 138（query 56 / mutation 80 / action 2）のうち Cloudflare にある 138
+- 内部（internal.*）: 50 のうち Cloudflare にある 20
+- web / api が使う公開関数: 131 のうち Cloudflare にある 131（無い 0）
+- 登録表: 163（Convex に無い名前 5: collaboration:getSnapshot, collaboration:getSteps, collaboration:latestVersion, collaboration:submitSnapshot, collaboration:submitSteps）
 
 | 名前                                | Convex の種類 | 公開/内部 | web・api が使う | Cloudflare にある |
 | ----------------------------------- | ------------- | --------- | --------------- | ----------------- |
@@ -161,18 +161,21 @@ Convex に無い名前が登録表に 5 本ある（`collaboration:getSnapshot` 
 | `commentFiles:expireFiles`          | mutation      | internal  | -               | -                 |
 | `commentFiles:failFileUpload`       | mutation      | internal  | -               | あり              |
 | `commentFiles:prepare`              | mutation      | public    | 1 ファイル      | あり              |
+| `commentNature:setNature`           | mutation      | public    | 1 ファイル      | あり              |
 | `comments:assign`                   | mutation      | public    | 1 ファイル      | あり              |
 | `comments:carryCandidates`          | query         | public    | 1 ファイル      | あり              |
 | `comments:carryForward`             | mutation      | public    | 1 ファイル      | あり              |
+| `comments:confirmAnchor`            | mutation      | public    | 1 ファイル      | あり              |
 | `comments:decide`                   | mutation      | public    | 1 ファイル      | あり              |
 | `comments:edit`                     | mutation      | public    | 1 ファイル      | あり              |
 | `comments:editReply`                | mutation      | public    | 1 ファイル      | あり              |
 | `comments:events`                   | query         | public    | 1 ファイル      | あり              |
 | `comments:markRead`                 | mutation      | public    | 1 ファイル      | あり              |
 | `comments:migratedFromFeedback`     | query         | public    | 1 ファイル      | あり              |
-| `comments:post`                     | mutation      | public    | 1 ファイル      | あり              |
+| `comments:post`                     | mutation      | public    | 2 ファイル      | あり              |
 | `comments:remove`                   | mutation      | public    | 1 ファイル      | あり              |
 | `comments:removeReply`              | mutation      | public    | 1 ファイル      | あり              |
+| `comments:replaceAnchor`            | mutation      | public    | 1 ファイル      | あり              |
 | `comments:reply`                    | mutation      | public    | 1 ファイル      | あり              |
 | `comments:searchMentionCandidates`  | query         | public    | 1 ファイル      | あり              |
 | `comments:setSubscription`          | mutation      | public    | 1 ファイル      | あり              |
@@ -203,6 +206,7 @@ Convex に無い名前が登録表に 5 本ある（`collaboration:getSnapshot` 
 | `home:submitTargets`                | query         | public    | 1 ファイル      | あり              |
 | `me:me`                             | query         | public    | 9 ファイル      | あり              |
 | `me:setAvatar`                      | mutation      | public    | 1 ファイル      | あり              |
+| `migrations:rebuildWorkCounters`    | mutation      | internal  | -               | -                 |
 | `notation:categories`               | query         | public    | 1 ファイル      | あり              |
 | `notation:decide`                   | mutation      | public    | 1 ファイル      | あり              |
 | `notation:decideMany`               | mutation      | public    | 1 ファイル      | あり              |
@@ -220,6 +224,7 @@ Convex に無い名前が登録表に 5 本ある（`collaboration:getSnapshot` 
 | `notificationPrefs:get`             | query         | public    | 1 ファイル      | あり              |
 | `notificationPrefs:update`          | mutation      | public    | 2 ファイル      | あり              |
 | `notifications:continueMarkAllRead` | mutation      | internal  | -               | -                 |
+| `notifications:feed`                | query         | public    | 1 ファイル      | あり              |
 | `notifications:list`                | query         | public    | 3 ファイル      | あり              |
 | `notifications:markAllRead`         | mutation      | public    | 2 ファイル      | あり              |
 | `notifications:markRead`            | mutation      | public    | 3 ファイル      | あり              |
@@ -258,9 +263,10 @@ Convex に無い名前が登録表に 5 本ある（`collaboration:getSnapshot` 
 | `reviews:myQueue`                   | query         | public    | -               | あり              |
 | `reviews:setReviewers`              | mutation      | public    | 2 ファイル      | あり              |
 | `revisions:closeExpired`            | mutation      | internal  | -               | -                 |
-| `revisions:get`                     | query         | public    | 8 ファイル      | あり              |
+| `revisions:get`                     | query         | public    | 10 ファイル     | あり              |
 | `revisions:markViewed`              | mutation      | public    | 1 ファイル      | あり              |
 | `revisions:remindDeadlines`         | mutation      | internal  | -               | -                 |
+| `revisions:toggleReaction`          | mutation      | public    | 1 ファイル      | あり              |
 | `seed:demo`                         | mutation      | internal  | -               | -                 |
 | `semanticRules:current`             | query         | internal  | -               | -                 |
 | `semanticRules:indexRule`           | action        | internal  | -               | -                 |
@@ -291,12 +297,12 @@ Convex に無い名前が登録表に 5 本ある（`collaboration:getSnapshot` 
 | `teams:remove`                      | mutation      | public    | 1 ファイル      | あり              |
 | `teams:save`                        | mutation      | public    | 1 ファイル      | あり              |
 | `users:avatars`                     | query         | public    | 1 ファイル      | あり              |
-| `users:byIds`                       | query         | public    | 1 ファイル      | あり              |
+| `users:byIds`                       | query         | public    | 2 ファイル      | あり              |
 | `users:search`                      | query         | public    | 1 ファイル      | あり              |
 | `workMetrics:counts`                | query         | public    | -               | あり              |
 | `works:changeLifecycle`             | mutation      | public    | -               | あり              |
 | `works:create`                      | mutation      | public    | 1 ファイル      | あり              |
-| `works:get`                         | query         | public    | 12 ファイル     | あり              |
+| `works:get`                         | query         | public    | 13 ファイル     | あり              |
 | `works:importBatch`                 | mutation      | public    | 1 ファイル      | あり              |
 | `works:importDirectory`             | query         | public    | 1 ファイル      | あり              |
 | `works:listMine`                    | query         | public    | 1 ファイル      | あり              |

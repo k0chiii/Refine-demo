@@ -70,6 +70,7 @@ import {
   M3eMenuTrigger,
 } from "@m3e/react/menu";
 import { M3eToolbar } from "@m3e/react/toolbar";
+import { CompleteReviewButton } from "./CompleteReviewButton";
 import { InfoTab } from "./InfoTab";
 import { LeaveReviewPrompt } from "./LeaveReviewPrompt";
 import { VersionsTab } from "./VersionsTab";
@@ -211,7 +212,7 @@ export function Editor({
     atMaxZoom,
     rotation,
   } = useEditorView({ workId, artifactId, artifactType: artifact?.type });
-  const { draft, dispatchDraft, setDraft, resetCompose, composeStore } = useDraft({
+  const { draft, repositioning, dispatchDraft, setDraft, resetCompose, composeStore } = useDraft({
     artifactId,
     setMarksHidden,
   });
@@ -232,7 +233,6 @@ export function Editor({
     setWebStates,
     mentionDirectory,
     doPost,
-    doComplete,
     doCarry,
     allThreads,
     threads,
@@ -249,6 +249,7 @@ export function Editor({
     setArtifactId,
     text,
     draft,
+    repositioning,
     dispatchDraft,
     setDraft,
     composeStore,
@@ -372,6 +373,11 @@ export function Editor({
     ? revision.reviewState === "open" && isBeforeDeadline(now, revision.deadlineAt)
     : false;
   const canComment = can?.comment ?? false;
+  // 持ち越したコメントの位置を選び直すあいだ（「位置を変更」）、狭い画面はシートを下げて紙面を見せる
+  const choosingPlace = repositioning !== null;
+  useEffect(() => {
+    if (choosingPlace && mobile && sheetOpen && drawer) toggleSheet(drawer);
+  }, [choosingPlace]);
   /** 新しいコメントを書いている（位置を選び終えた。SNS 投稿のプレビューの位置は、プレビューの上の欄で書く） */
   const composing = draft !== null && !draft.marking && !draft.anchor && canComment;
   // 広い画面の投稿欄は引き出し「コメント」の下にある。位置を選ぶたびに引き出しをコメントにする（ほかのタブへは移れる）。
@@ -603,7 +609,8 @@ export function Editor({
       if (layout === "panel") openThread(t, { reveal: true });
       else jumpTo(t);
     },
-    canComment,
+    // 位置を選び直すあいだは、コメントできない版（締切後など）でも紙面で位置を選べる（投稿欄は出さない）
+    canComment: canComment || choosingPlace,
   };
   /** 紙面を出してよいか（中身が決まり、PDF・画像・動画は最初の 1 枚を描き終えた） */
   const paperDone = (() => {
@@ -1018,17 +1025,9 @@ export function Editor({
             />
           </Suspense>
           <PinButton workId={workId} />
-          {/* 校正者の「いまやる 1 つ」は文字付きの filled（アイコンだけでは弱い。M3 Usability。§35 A-20。利用者決定 2026-10-15） */}
-          {initial ? null : can?.completeReview ? (
-            <M3eButton
-              variant="filled"
-              className="appbar-primary"
-              disabled={doComplete.pending}
-              onClick={() => void doComplete.run()}
-            >
-              <M3eIcon slot="icon" name="task_alt" />
-              校正を完了
-            </M3eButton>
+          {/* 校正者の「いまやる 1 つ」。押すと一言（任意）を添えて完了するダイアログ */}
+          {initial ? null : can?.completeReview && revisionId ? (
+            <CompleteReviewButton revisionId={revisionId} canComment={canComment} />
           ) : data?.myAssignment?.state === "responded" ? (
             <span className="ws__done" role="img" title="校正完了" aria-label="校正完了">
               <M3eIcon name="check_circle" className="icon--filled" />
@@ -1064,6 +1063,20 @@ export function Editor({
           <div className={`ws__viewer ${pending ? "ws__viewer--pending" : ""}`} ref={setViewerEl}>
             {/* 読み込み中の指標は、ここに 1 つだけ。版・ファイル・ビューア・最初の描画のどの段でも同じ要素のまま動かさない（文字も付けない） */}
             {pending ? <Loading label="制作物を読み込んでいます" className="ws__loading" /> : null}
+            {/* 「位置を変更」の途中: 紙面に重ねて出す（紙面の大きさは変えない）。Esc でもやめられる */}
+            {repositioning ? (
+              <div className="ws__replacing" role="status">
+                <M3eIcon name="location_on" />
+                <span>コメントの新しい位置を紙面で選択してください</span>
+                <M3eButton
+                  variant="text"
+                  disabled={repositioning.sending}
+                  onClick={() => dispatchDraft({ type: "cancelled" })}
+                >
+                  キャンセル
+                </M3eButton>
+              </div>
+            ) : null}
             {compareWith ? (
               <div className="compare-wrap">
                 <CompareStatus

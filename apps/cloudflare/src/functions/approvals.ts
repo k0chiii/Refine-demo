@@ -26,6 +26,7 @@ export const approvals = {
       expectedVersion: z.number().optional(),
       requestId: z.string().optional(),
       autoProofreadNote: z.string().optional(),
+      note: z.string().optional(),
     }),
     handler: async (ctx, args) => {
       const { event, finalized, declared, quorum } = await finalizeWork(ctx.db, ctx.principal!, {

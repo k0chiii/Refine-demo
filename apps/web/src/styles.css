@@ -2527,6 +2527,13 @@ m3e-dialog {
   display: grid;
   gap: 8px;
 }
+/* 校正完了・校了に添えた一言（平文。改行はそのまま、長い語は折り返す） */
+.info-tab__note {
+  margin-top: 2px;
+  color: var(--mf-on-surface);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 
 /* ---------- 校正ワークスペース（U-05） */
 /* エディタ: 見出し・戻る・操作は共通アプリバー（64）へ差し込み、残りの高さ全部を紙面に使う */
@@ -2868,6 +2875,31 @@ m3e-dialog {
   gap: 12px;
   align-content: start;
   padding: 24px;
+}
+
+/* 「位置を変更」の途中の案内（紙面の上に重ねる。紙面の大きさは変えない） */
+.ws__replacing {
+  position: absolute;
+  inset-block-start: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 21;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  padding: 4px 4px 4px 16px;
+  border-radius: 16px;
+  background: var(--mf-surface-container-high);
+  color: var(--mf-on-surface);
+  box-shadow: var(--mf-elevation-2);
+  font: var(--mf-type-body-medium);
+  /* 狭い画面で文が折り返しても、アイコンとボタンは縮めない */
+  & > m3e-icon,
+  & > m3e-button {
+    flex: none;
+  }
 }
 
 /* 下部のフローティングツールバー（M3E toolbar） */
@@ -3416,6 +3448,10 @@ m3e-dialog {
 .info-tab__section {
   display: grid;
   gap: 8px;
+}
+/* 版へのリアクション: 何も付いていなければ「付ける」ボタンだけを見出しの右に（thread__reactions--solo の置き方） */
+.revision-reactions {
+  position: relative;
 }
 .info-tab__h {
   font: var(--mf-type-title-small);

@@ -9,7 +9,7 @@ import {
   type CommentEventType,
   type CommentThread,
 } from "./CommentThread.ts";
-import { canConfirmCarriedAnchor } from "./carryAnchor.ts";
+import { canConfirmCarriedAnchor, canReplaceCarriedAnchor } from "./carryAnchor.ts";
 import { type CommentNature, type NatureSource, presentNature } from "./nature.ts";
 import { canEditReply } from "./replyEdit.ts";
 
@@ -184,6 +184,7 @@ const inTimeline: Record<CommentEventType, boolean> = {
   assigned: true,
   carried_forward: true,
   nature_changed: true,
+  anchor_replaced: true,
   edited: false,
   reply_edited: false,
   deleted: false,
@@ -231,7 +232,8 @@ export type ThreadView<T extends CommentThread = CommentThread> = T & {
   reasonRequired: boolean;
   /**
    * 閲覧者ができる操作。画面は権限を推測せず、これに従う。削除すると返信もまとめて消える。
-   * decide=採否（お疲れ様は対象外）、changeNature=性質の変更、confirmAnchor=持ち越した位置の確認
+   * decide=採否（お疲れ様は対象外）、changeNature=性質の変更、confirmAnchor=持ち越した位置の確認、
+   * replaceAnchor=持ち越した位置の変更（画面は PDF・画像・動画の紙面を出しているときだけ出す）
    */
   can: {
     delete: boolean;
@@ -239,6 +241,7 @@ export type ThreadView<T extends CommentThread = CommentThread> = T & {
     decide: boolean;
     changeNature: boolean;
     confirmAnchor: boolean;
+    replaceAnchor: boolean;
   };
 };
 
@@ -278,6 +281,7 @@ export function presentThread<T extends CommentThread>(
       decide: n.canDecide,
       changeNature: n.canChangeNature,
       confirmAnchor: canConfirmCarriedAnchor(thread, who, lifecycle),
+      replaceAnchor: canReplaceCarriedAnchor(thread, who, lifecycle),
     },
   };
 }

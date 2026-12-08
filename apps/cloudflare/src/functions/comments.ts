@@ -2,6 +2,7 @@ import {
   assignThread,
   carryForwardThread,
   confirmThreadAnchor,
+  replaceThreadAnchor,
   decideThread,
   deleteReply,
   deleteThread,
@@ -307,6 +308,15 @@ export const comments = {
     args: object({ threadId: vId }),
     handler: async (ctx, args) => {
       await confirmThreadAnchor(ctx.db, ctx.principal!, args);
+      return null;
+    },
+  }),
+  /** 持ち越したコメントの位置を置き直す（「位置を変更」） */
+  "comments:replaceAnchor": mutation({
+    auth: "user",
+    args: object({ threadId: vId, anchor: vAnchor }),
+    handler: async (ctx, args) => {
+      await replaceThreadAnchor(ctx.db, ctx.principal!, args);
       return null;
     },
   }),

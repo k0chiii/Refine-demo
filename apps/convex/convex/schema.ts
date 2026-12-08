@@ -460,6 +460,8 @@ export default defineSchema({
     /** 校了を止める未対応の指摘と、規則で指摘から外れたもの（無い古い行は works.get がスレッドから数える） */
     openFindingCount: v.optional(v.number()),
     autoExcludedCount: v.optional(v.number()),
+    /** 版へのリアクション（コメントと同じ形。誰も付けていなければ持たない） */
+    reactions: v.optional(vReactionEntries),
   })
     .index("by_work", ["workId"])
     .index("by_work_state", ["workId", "reviewState"])
@@ -676,6 +678,7 @@ export default defineSchema({
       v.literal("deleted"),
       v.literal("reply_deleted"),
       v.literal("reply_edited"),
+      v.literal("anchor_replaced"),
     ),
     actorId: v.string(),
     reason: v.optional(v.string()),
@@ -1111,6 +1114,8 @@ export default defineSchema({
     requiredChecksSnapshot: v.any(),
     exceptionReason: v.optional(v.string()),
     reason: v.optional(v.string()),
+    /** 宣言・校了に添えた一言（任意。例外校了の理由・自動校正の確認メモとは別） */
+    note: v.optional(v.string()),
     createdAt: v.number(),
   }).index("by_work", ["workId"]),
 

@@ -287,6 +287,15 @@ export const SCENARIO: Step[] = [
     replyEventId: ref("eventsA.events.1.id"),
     emoji: "🙏",
   }),
+  // 版へのリアクション（revisions:get の revision.reactions と can.react が揃うか）
+  m("reviewer", "revisions:toggleReaction", { revisionId: ref("conf.revisionId"), emoji: "👀" }),
+  m("creator", "revisions:toggleReaction", { revisionId: ref("conf.revisionId"), emoji: "👀" }),
+  m(
+    "creator",
+    "revisions:toggleReaction",
+    { revisionId: ref("conf.revisionId"), emoji: "🎉" },
+    { save: "revisionReactions" },
+  ),
   ...readAll("creator", "s3"),
   ...readAll("reviewer", "s3r"),
 
@@ -336,9 +345,11 @@ export const SCENARIO: Step[] = [
   ...readAll("approver", "s5a"),
   tick(HOUR),
   m("reviewer", "reviews:complete", { revisionId: ref("conf.revisionId") }),
+  // 未解決が残るので両側とも校了できない（note は strictObject の引数に通るか）
   m("approver", "approvals:finalize", {
     workId: ref("workA"),
     revisionId: ref("conf.revisionId"),
+    note: "校了します",
   }),
   m("admin", "acl:revoke", { workId: ref("workA"), userId: ref("stranger") }),
   q("admin", "acl:list", { workId: ref("workA") }),
@@ -399,12 +410,14 @@ export const SCENARIO: Step[] = [
     { service: true },
   ),
   m("creator", "submissions:confirm", { sessionId: ref("prep2.sessionId") }, { save: "conf2" }),
-  q("creator", "revisions:get", { revisionId: ref("conf2.revisionId") }),
+  q("creator", "revisions:get", { revisionId: ref("conf2.revisionId") }, "rev2"),
   q("creator", "comments:carryCandidates", { revisionId: ref("conf2.revisionId") }),
-  m("creator", "comments:carryForward", {
-    threadId: ref("threadC"),
-    targetRevisionId: ref("conf2.revisionId"),
-  }),
+  m(
+    "creator",
+    "comments:carryForward",
+    { threadId: ref("threadC"), targetRevisionId: ref("conf2.revisionId") },
+    { save: "carriedC" },
+  ),
   m(
     "creator",
     "comments:carryForward",
@@ -413,6 +426,23 @@ export const SCENARIO: Step[] = [
   ),
   q("reviewer", "revisions:get", { revisionId: ref("conf2.revisionId") }),
   m("reviewer", "comments:confirmAnchor", { threadId: ref("carriedE") }),
+  // 位置を置けずに持ち越したコメントに、次版の紙面で位置を置く（「位置を変更」）
+  m(
+    "creator",
+    "comments:replaceAnchor",
+    {
+      threadId: ref("carriedC"),
+      anchor: {
+        type: "pdf_rect",
+        artifactId: ref("rev2.artifacts.0.id"),
+        page: 2,
+        rect: { x: 0.2, y: 0.2, w: 0.3, h: 0.1 },
+      },
+    },
+    { save: "replacedC" },
+  ),
+  q("creator", "comments:events", { threadId: ref("carriedC") }),
+  q("reviewer", "revisions:get", { revisionId: ref("conf2.revisionId") }),
   tick(HOUR),
   m(
     "reviewer",

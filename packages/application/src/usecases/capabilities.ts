@@ -1,6 +1,7 @@
 import {
   canCompleteChecks,
   canManageGroups,
+  canReactToRevision,
   declarationReachesQuorum,
   hasOrgPermission,
   isAllowed,
@@ -86,6 +87,8 @@ export function revisionCapabilities(input: RevisionCapabilityInput) {
         revision.reviewState === "open",
       carryForward: allowed("comment.decide") && notFinalized && isAcceptingOne,
       completeReview: input.myAssignment !== null && isUnresponded(input.myAssignment),
+      // 版へのリアクション: 見られる人なら校了後・受付終了後も。無効化した版だけ不可
+      react: allowed("work.view") && canReactToRevision(revision),
     },
     commentBlockedReason,
   };

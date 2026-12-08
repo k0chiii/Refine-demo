@@ -9,6 +9,7 @@ import {
   presentThreadActivity,
   remindUpcomingDeadlinesBatch,
   revisionCapabilities,
+  toggleRevisionReactionUseCase,
 } from "@mf100/application";
 import { DomainError, isAllowed, presentThread, revisionLabel } from "@mf100/domain";
 import { v } from "convex/values";
@@ -71,6 +72,7 @@ export const get = query({
           a.latestReplies.flatMap((r) => [r.authorId, ...r.mentionIds]),
         ),
         ...assignments.map((a) => a.reviewerId),
+        ...reactorIds(revision.reactions),
         ...checks.flatMap((c) => [
           ...(c.assigneeId ? [c.assigneeId] : []),
           ...(c.doneBy ? [c.doneBy] : []),
@@ -96,6 +98,7 @@ export const get = query({
           ...revision,
           label: revisionLabel(revision),
           submitter: users.get(revision.submittedBy),
+          reactions: reactionViews(revision.reactions, principal.userId, users),
         },
         work: {
           id: work.id,
@@ -134,6 +137,15 @@ export const get = query({
         commentBlockedReason,
       };
     });
+  },
+});
+
+/** 版へのリアクションを付け外しする（見られる人なら校了後も。無効化した版は不可。通知しない） */
+export const toggleReaction = mutation({
+  args: { revisionId: v.id("revisions"), emoji: v.string() },
+  handler: async (ctx, args) => {
+    const { principal } = await requireUser(ctx);
+    return runUseCase(() => toggleRevisionReactionUseCase(createAppContext(ctx), principal, args));
   },
 });
 

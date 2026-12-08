@@ -98,6 +98,17 @@ describe("校正画面の操作可否（revisionCapabilities）", () => {
     ).toBe(false);
     expect((await caps(principals.reviewer)).can.completeReview).toBe(false);
   });
+
+  it("版へのリアクションは見られる人なら校了後・受付終了後も付けられる。無効化した版には付けられない", async () => {
+    const finalized = await work({ lifecycle: "finalized" });
+    expect((await caps(principals.creator, { work: finalized })).can.react).toBe(true);
+    const closed = { ...revision, reviewState: "closed" as const };
+    expect(
+      (await caps(principals.reviewer, { revision: closed, acceptingRevisionId: null })).can.react,
+    ).toBe(true);
+    const voided = { ...revision, reviewState: "void" as const };
+    expect((await caps(principals.creator, { revision: voided })).can.react).toBe(false);
+  });
 });
 
 describe("専門確認の操作可否（checkCapabilities）", () => {

@@ -601,6 +601,66 @@ export class App {
     await this.settle();
   }
 
+  /** 「位置を変更」の途中の案内（紙面の上。キャンセルのボタンがある） */
+  replacingNotice() {
+    return this.page.locator(".ws__replacing");
+  }
+
+  /** パネルの「⋮」から「位置を変更」を選び、案内が出るまで待つ（狭い画面は操作のシートから） */
+  async startReplacingAnchor(panel: Locator) {
+    await panel.locator("m3e-icon-button.thread__more").click();
+    await this.settle();
+    const sheetItem = this.page
+      .locator(".action-sheet m3e-list-action:visible")
+      .filter({ hasText: "位置を変更" });
+    const menuItem = this.page.locator("m3e-menu-item.thread__replace-anchor:visible");
+    await sheetItem.or(menuItem).first().click();
+    await this.replacingNotice().waitFor();
+  }
+
+  /** 校正者がアプリバーの「校正を完了」から完了にする（メッセージは任意）。完了の印が出るまで待つ */
+  async completeReview(message?: string) {
+    await this.page.locator("m3e-button.ws__complete").click();
+    await this.page.waitForSelector("m3e-dialog[open] textarea.complete-review__message");
+    await this.settle();
+    if (message !== undefined)
+      await this.dialog().locator("textarea.complete-review__message").fill(message);
+    await this.dialog().locator('[slot="actions"] m3e-button[variant="filled"]').click();
+    await this.page.waitForSelector("m3e-dialog[open]", { state: "detached" });
+    await this.page.locator(".ws__done").waitFor();
+    await this.settle();
+  }
+
+  /** 「情報」の校了履歴の行と、そこに出る一言 */
+  approvalHistory() {
+    const section = this.page.locator('[aria-label="校了履歴"]');
+    return { rows: section.locator("li"), notes: section.locator(".info-tab__note") };
+  }
+
+  /** 校了のダイアログの一言の欄（例外校了の理由とは別の欄） */
+  finalizeNoteField() {
+    return this.dialog().locator("textarea.finalize__note");
+  }
+
+  /** 「情報」の、表示中の版へのリアクション（付いた絵文字のチップ） */
+  revisionReactions() {
+    return this.page.locator(".revision-reactions m3e-filter-chip");
+  }
+
+  /** 表示中の版に、メニューの nth 番目の絵文字でリアクションを付ける（まだ付いていない絵文字を選ぶ） */
+  async reactToRevision(nth: number) {
+    const section = this.page.locator(".revision-reactions");
+    const chips = this.revisionReactions();
+    const before = await chips.count();
+    // 引き出しのスクロールが止まってから開く（スクロールするとメニューは閉じる）
+    await section.scrollIntoViewIfNeeded();
+    await this.settle();
+    await section.locator("m3e-icon-button.thread__react").click();
+    await section.locator(".reaction-menu m3e-menu-item").nth(nth).click();
+    await expect(chips).toHaveCount(before + 1);
+    await this.settle();
+  }
+
   /** 表示中の版を無効にする（「版」の引き出しから。理由が要る） */
   async voidShownRevision(reason: string) {
     await this.drawer("版");
