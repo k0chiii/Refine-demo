@@ -6,16 +6,20 @@ import { fixture, PAMPHLET, WEB_SITE, type App } from "./app";
  * 終わったときのサインイン中の人は各関数の説明のとおり（次の手順の頭で signInAs し直してよい）
  */
 
-/** 制作者が制作物に最初の版を出す。終わると制作者のまま、第1版（/v/1）を開いている */
+/**
+ * 制作者が制作物に最初の版を出す。終わると制作者のまま、第1版（/v/1）を開いている。
+ * ready は紙面の描き終わりの待ち方（既定は PDF）
+ */
 export async function submitFirstRevision(
   app: App,
   title = PAMPHLET,
   files = [fixture("sample.pdf")],
+  ready?: () => Promise<unknown>,
 ) {
   await app.signInAs("mock-nogiku-creator");
   const workPath = await app.openWork(title);
   await app.uploadRevision("最初の版を提出", files, "初稿。", () => app.tickSelfChecks());
-  const revisionPath = await app.confirmRevision(1);
+  const revisionPath = await app.confirmRevision(1, ready);
   return { workPath, revisionPath };
 }
 

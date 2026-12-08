@@ -13,6 +13,7 @@ import {
   workSubGenres,
   type WorkGenre,
   type WorkSubGenre,
+  workKindOf,
 } from "@mf100/domain";
 import type { FunctionReturnType } from "convex/server";
 import { useQuery } from "convex/react";
@@ -385,7 +386,7 @@ export function WorkFormFields({
   // SNS 投稿の制作物: どのアカウント（本体の設定）で投稿するか
   const profiles = useQuery(
     api.social.list,
-    mode === "edit" && form.mediaType === "sns" ? {} : "skip",
+    mode === "edit" && workKindOf(form.mediaType).socialProfile ? {} : "skip",
   );
   const pickSubGenre = (code: WorkSubGenre | "") =>
     setForm((f) => {
@@ -574,7 +575,7 @@ export function WorkFormFields({
       <M3eExpansionPanel className="expansion">
         <span slot="header">
           詳細設定（制作物 ID・区分
-          {form.mediaType === "sns" && mode === "edit" ? "・SNS アカウント" : ""}）
+          {workKindOf(form.mediaType).socialProfile && mode === "edit" ? "・SNS アカウント" : ""}）
         </span>
         <div className="form">
           <Field label="区分" required>
@@ -585,7 +586,7 @@ export function WorkFormFields({
               onChange={set("category")}
             />
           </Field>
-          {mode === "edit" && form.mediaType === "sns" ? (
+          {mode === "edit" && workKindOf(form.mediaType).socialProfile ? (
             <Field label="SNS アカウント">
               <Select value={form.socialProfileId} onChange={set("socialProfileId")}>
                 <option value="">未設定</option>

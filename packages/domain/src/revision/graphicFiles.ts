@@ -7,15 +7,17 @@
  * - .indd: ブラウザでは描けない。保管・ダウンロードだけ。
  * 実体を見るのは Worker（R2 に置いた直後）。ここは先頭のバイト列の見分け方と拡張子の規則だけを持つ（入出力を持たない）。
  */
-import type { MediaType } from "../work/Work.ts";
+import { workKindOf } from "../work/kinds.ts";
+import { mediaTypes, type MediaType } from "../work/Work.ts";
 import type { ArtifactType } from "./Artifact.ts";
 
-/** グラフィック制作物の媒体。印刷物は PDF、Web バナーなどは画像で出す（どちらも同じ受け入れ） */
-export const graphicMediaTypes: readonly MediaType[] = ["pdf", "image"];
-
+/** グラフィック制作物か（種類の登録表で PDF・画像・.ai・.indd を受ける種類） */
 export function isGraphicMediaType(mediaType: string | undefined): boolean {
-  return mediaType !== undefined && (graphicMediaTypes as readonly string[]).includes(mediaType);
+  return workKindOf(mediaType).submitInput === "graphic_files";
 }
+
+/** グラフィック制作物の媒体。印刷物は PDF、Web バナーなどは画像で出す（どちらも同じ受け入れ） */
+export const graphicMediaTypes: readonly MediaType[] = mediaTypes.filter(isGraphicMediaType);
 
 /** 拡張子（小文字。無ければ空） */
 export function fileExtension(fileName: string): string {

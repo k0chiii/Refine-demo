@@ -1,0 +1,186 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useRevealThread } from "@/features/review/revealThread";
+import { useMedia, useWindowClass } from "@/lib/useMedia";
+import { prepareBottomSheet } from "@/ui/bottomSheet";
+import type { Drawer } from "./search";
+
+export type Layout = "panel" | "aligned" | "pins";
+const LAYOUT_KEY = "mf100.workspace.layout";
+export const layouts: Array<{ id: Layout; icon: string; label: string }> = [
+  { id: "panel", icon: "view_sidebar", label: "横に一覧" },
+  { id: "aligned", icon: "view_agenda", label: "ピンの高さに並べる" },
+  { id: "pins", icon: "location_on", label: "ピンだけ" },
+];
+function readLayout(): Layout {
+  try {
+    const v = localStorage.getItem(LAYOUT_KEY);
+    if (v === "panel" || v === "aligned" || v === "pins") return v;
+  } catch {}
+  return "panel";
+}
+
+type SheetElement = HTMLElement & { show?: (detent?: number) => void; hide?: () => void };
+
+/**
+ * 画面の割り付け: 引き出し（コメント・版・情報）とその幅、狭い画面のボトムシート、コメントの並べ方。
+ * コメントを選んだら一覧が見えるようにするのもここ（一覧の位置合わせは features/review/revealThread）
+ */
+export function useEditorLayout({
+  tab,
+  openThreadId,
+  setOpenThreadId,
+  reveal,
+  allThreads,
+  who,
+  setWho,
+}: {
+  tab: Drawer | undefined;
+  openThreadId: string | null;
+  setOpenThreadId: (id: string | null) => void;
+  reveal: { id: string; n: number } | null;
+  allThreads: ReadonlyArray<{ id: string; origin?: unknown }>;
+  who: "all" | "human" | "bot";
+  setWho: (who: "all" | "human" | "bot") => void;
+}) {
+  // M3 の compact/medium（839 以下）: 補助ペインは置けないので、引き出しはツールバーから開くボトムシート（普段は閉じて紙面を全面に）
+  const mobile = useMedia("(max-width: 839px)");
+  /** 指で操作する端末（長押しで範囲選択。AnchorOverlay） */
+  const touch = useMedia("(pointer: coarse)");
+  // compact（<600）: 添付の切り替えはボトムシート、ツールバーの文字（ページ・倍率の −／＋）を省く
+  const compact = useWindowClass() === "compact";
+  const [layoutPref, setLayoutPref] = useState<Layout>(readLayout);
+  const layout: Layout = mobile ? "panel" : layoutPref;
+  const [drawer, setDrawer] = useState<Drawer | null>(
+    tab ?? (readLayout() === "panel" ? "comments" : null),
+  );
+  // 固定ペイン（引き出し）の幅。supporting pane は temporary resizing: 閉じたら既定（expanded 360 / large 412）に戻す
+  const [paneW, setPaneW] = useState<number | null>(null);
+  const [lastDrawer, setLastDrawer] = useState<Drawer>("comments");
+  const defaultPane = useMedia("(min-width: 1200px)") ? 412 : 360;
+  const [bodyEl, setBodyEl] = useState<HTMLDivElement | null>(null); // 本体は読み込み後に現れるので callback ref
+  const [bodyW, setBodyW] = useState(0);
+  useEffect(() => {
+    if (!bodyEl) return;
+    const ro = new ResizeObserver(() => setBodyW(bodyEl.clientWidth));
+    ro.observe(bodyEl);
+    return () => ro.disconnect();
+  }, [bodyEl]);
+  const sheetRef = useRef<HTMLElement | null>(null);
+  // 狭い画面の引き出し（ボトムシート）が開いているか。ツールバーのボタンの選択状態に使う
+  const [sheetOpen, setSheetOpen] = useState(false);
+  // シートの下の、投稿欄を埋め込む場所（シートが開いているあいだの新規コメント）
+  const [sheetComposeHost, setSheetComposeHost] = useState<HTMLDivElement | null>(null);
+
+  const setLayout = (l: Layout) => {
+    setLayoutPref(l);
+    try {
+      localStorage.setItem(LAYOUT_KEY, l);
+    } catch {}
+    if (l === "panel") setDrawer("comments");
+    else if (drawer === "comments") setDrawer(null);
+  };
+  useEffect(() => {
+    if (drawer === null) setPaneW(null);
+    else setLastDrawer(drawer);
+  }, [drawer]);
+  /** 狭い画面: 引き出しのシートを開く（同じものが開いていれば閉じる） */
+  const toggleSheet = (d: Drawer) => {
+    const el = sheetRef.current as SheetElement | null;
+    if (!el) return;
+    if (sheetOpen && drawer === d) {
+      el.hide?.();
+      setSheetOpen(false);
+      return;
+    }
+    setDrawer(d);
+    if (!sheetOpen) el.show?.(0);
+    setSheetOpen(true);
+  };
+  /** 狭い画面: 引き出しのシートを指定の高さ（0: 半分・1: いっぱい）で開く（開いていれば高さだけ変える） */
+  const showSheet = (d: Drawer, detent: number) => {
+    const el = sheetRef.current as SheetElement | null;
+    if (!el) return;
+    setDrawer(d);
+    el.show?.(detent);
+    setSheetOpen(true);
+  };
+  const openDrawer = (d: Drawer) => {
+    if (drawer === d) setDrawer(null);
+    else {
+      setDrawer(d);
+      if (d === "comments" && layout !== "panel") setLayout("panel");
+    }
+  };
+  useEffect(() => {
+    if (tab) setDrawer(tab);
+  }, [tab]);
+  // ボトムシート（狭い画面）: 普段は閉じて紙面を画面いっぱいに使い、ツールバーの「コメント・版・情報」で開く
+  // （利用者指示 2026-10-15。以前は下にタブだけの覗き見を常に出していた）。半分 → 全部、下に払うと閉じる。
+  // 止まる高さとハンドルは属性でしか渡せないので、シートが DOM に入った時点で ref で設定する
+  // （以前は effect で detents だけ設定していた。シートが後から現れると設定されず、ハンドルも出ず上下に動かせなかった）
+  const attachSheet = useCallback((el: HTMLElement | null) => {
+    sheetRef.current = el;
+    if (!el) return;
+    prepareBottomSheet(el);
+    const onOpened = () => setSheetOpen(true);
+    // シートを閉じたら、開いていたスレッドも閉じる（開き直すと一覧から。書きかけの返信は残る）
+    const onClosed = () => {
+      setSheetOpen(false);
+      setOpenThreadId(null);
+    };
+    el.addEventListener("opened", onOpened);
+    el.addEventListener("closed", onClosed);
+    return () => {
+      el.removeEventListener("opened", onOpened);
+      el.removeEventListener("closed", onClosed);
+      sheetRef.current = null;
+    };
+  }, []);
+
+  // コメントを選んだら（紙面のピン・範囲、URL の ?thread=、通知）、一覧が見える状態にしてからそのカードまでスクロールする。
+  // 一覧の位置合わせは features/review/revealThread。ここでは「一覧を見せる」ところまで（狭い画面はシートを開き、広い画面は
+  // 引き出しをコメントに切り替える）。選ぶたびに 1 回だけで、ライブ更新で動かさない
+  const revealHandled = useRef<number | null>(null);
+  useEffect(() => {
+    if (!reveal || revealHandled.current === reveal.n) return;
+    const t = allThreads.find((x) => x.id === reveal.id);
+    if (!t) return; // 版のデータが届いたら、もう一度ここへ来る
+    revealHandled.current = reveal.n;
+    // 絞り込みで隠れているときは外す（解決済みは選択中の分だけ下の threads が出す）
+    if (who !== "all" && (who === "bot") !== Boolean(t.origin)) setWho("all");
+    if (mobile) {
+      // スレッドを開くときはシートいっぱいに、一覧だけのときは半分に開く
+      if (openThreadId === reveal.id) showSheet("comments", 1);
+      else if (!(sheetOpen && drawer === "comments")) toggleSheet("comments");
+    } else if ((layout === "panel" || openThreadId === reveal.id) && drawer !== "comments")
+      setDrawer("comments");
+  }, [reveal, allThreads]);
+  useRevealThread(reveal, drawer === "comments" && (!mobile || sheetOpen));
+
+  const desktopDrawer = drawer !== null && !mobile;
+  return {
+    mobile,
+    touch,
+    compact,
+    layout,
+    setLayout,
+    drawer,
+    setDrawer,
+    openDrawer,
+    desktopDrawer,
+    /** 狭い画面のシートに出す引き出し */
+    sheetTab: drawer ?? ("comments" as Drawer),
+    paneW,
+    setPaneW,
+    lastDrawer,
+    defaultPane,
+    setBodyEl,
+    bodyW,
+    sheetOpen,
+    attachSheet,
+    toggleSheet,
+    showSheet,
+    sheetComposeHost,
+    setSheetComposeHost,
+  };
+}

@@ -1,4 +1,5 @@
 import { isAllowed, rolesOf, type AuthorizationContext } from "../acl/authorize.ts";
+import { workKinds } from "./kinds.ts";
 import type { MediaType } from "./Work.ts";
 
 /**
@@ -30,9 +31,7 @@ export const defaultSubmitTargetPolicy: SubmitTargetPolicy = {
 export type SubmitRoute = "upload" | "write" | "post";
 
 export function submitRouteFor(mediaType: MediaType): SubmitRoute {
-  if (mediaType === "document") return "write";
-  if (mediaType === "sns") return "post";
-  return "upload";
+  return workKinds[mediaType].submitRoute;
 }
 
 /**

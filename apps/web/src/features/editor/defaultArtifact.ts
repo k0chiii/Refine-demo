@@ -1,4 +1,4 @@
-import { pickReviewArtifact, POST_MANIFEST_NAME, type Artifact } from "@mf100/domain";
+import { pickReviewArtifact, POST_MANIFEST_NAME, workKindOf, type Artifact } from "@mf100/domain";
 
 /**
  * 版を開いたときに紙面に出す添付（利用者が選ぶ前の既定）。Editor がこれで選び、
@@ -11,7 +11,7 @@ export function defaultArtifactId(
 ): string | null {
   return (
     artifacts.find((a) => a.fileName === POST_MANIFEST_NAME)?.id ??
-    pickReviewArtifact(artifacts, mediaType === "video" ? "video" : undefined)?.id ??
+    pickReviewArtifact(artifacts, workKindOf(mediaType).preferredArtifact)?.id ??
     artifacts[0]?.id ??
     null
   );
