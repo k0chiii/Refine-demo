@@ -345,8 +345,6 @@ export interface AuditEntry {
 
 export interface AuditLogger {
   record(entry: AuditEntry): Promise<void>;
-  /** その対象の記録（記録した順。高々 100 件） */
-  listByEntity(entityType: string, entityId: string): Promise<AuditEntry[]>;
 }
 
 /**

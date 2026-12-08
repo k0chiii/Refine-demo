@@ -1,9 +1,4 @@
-import {
-  defaultSubmissionPolicy,
-  type Principal,
-  type Work,
-  type WorkPermissionGrant,
-} from "@mf100/domain";
+import { type Principal, type Work, type WorkPermissionGrant } from "@mf100/domain";
 import { describe, expect, it } from "vite-plus/test";
 import {
   accountCapabilities,
@@ -221,57 +216,10 @@ describe("制作物の詳細の操作可否（workCapabilities）", () => {
     expect((await of(principals.creator, "active")).submit).toBe(true);
     expect((await of(principals.stranger, "active")).submit).toBe(true);
     expect((await of(principals.creator, "on_hold")).submit).toBe(false);
-    expect((await of(principals.manager, "active")).submit).toBe(false);
+    expect((await of(principals.manager, "active")).submit).toBe(true);
+    expect((await of(principals.reviewer, "active", [])).submit).toBe(false);
     expect((await of(principals.approver, "finalized")).reopen).toBe(true);
     expect((await of(principals.approver, "active")).reopen).toBe(false);
-  });
-});
-
-describe("代理提出の旗（workCapabilities）", () => {
-  const approval = { approverIds: [principals.approver.userId], declaredIds: [], quorum: 1 };
-  const proxyOn = defaultSubmissionPolicy;
-
-  it("代理提出を切ると統括は版を出せない", async () => {
-    const caps = workCapabilities({
-      work: await work(),
-      grants: [],
-      principal: principals.manager,
-      approval,
-      submissionPolicy: { ...defaultSubmissionPolicy, proxySubmission: [] },
-    });
-    expect(caps.can.submit).toBe(false);
-    expect(caps.actions).toMatchObject({ submit: false, proxySubmit: false });
-  });
-
-  it("既定では統括・校了者は代理提出の入口を使える。SNS の投稿も同じ（利用者決定 2026-12-07）", async () => {
-    const of = async (principal: Principal, lifecycle: Work["lifecycle"] = "active") =>
-      workCapabilities({
-        work: await work({ lifecycle }),
-        grants: [],
-        principal,
-        approval,
-        submissionPolicy: proxyOn,
-      });
-    expect((await of(principals.manager)).can.submit).toBe(false);
-    expect((await of(principals.manager)).actions).toMatchObject({
-      submit: false,
-      proxySubmit: true,
-    });
-    expect((await of(principals.approver)).actions.proxySubmit).toBe(true);
-    expect((await of(principals.manager, "on_hold")).actions.proxySubmit).toBe(false);
-    const sns = workCapabilities({
-      work: await work({ mediaType: "sns" }),
-      grants: [],
-      principal: principals.manager,
-      approval,
-      submissionPolicy: proxyOn,
-    });
-    expect(sns.actions.proxySubmit).toBe(true);
-    // 制作者は本人として出す
-    expect((await of(principals.creator)).actions).toMatchObject({
-      submit: true,
-      proxySubmit: false,
-    });
   });
 });
 
@@ -325,7 +273,7 @@ describe("利用者・派生処理の旗", () => {
     });
   });
 
-  it("派生処理は設定が有効で、版を出せる人（代理提出できる統括・校了者を含む）が進行中の制作物で使える", async () => {
+  it("派生処理は設定が有効で、版を出せる人（統括・校了者を含む）が進行中の制作物で使える", async () => {
     const of = async (
       principal: Principal,
       enabled: boolean,
