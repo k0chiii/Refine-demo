@@ -226,13 +226,12 @@ export function projectThreadEvents(
 }
 
 export type ThreadView<T extends CommentThread = CommentThread> = T & {
-  /** 性質（無い古い行は種別から読む）と、不採用・持ち越しに理由が要るか */
+  /** 性質（無い古い行は校正として読む） */
   nature: CommentNature;
   natureSource: NatureSource;
-  reasonRequired: boolean;
   /**
    * 閲覧者ができる操作。画面は権限を推測せず、これに従う。削除すると返信もまとめて消える。
-   * decide=採否（お疲れ様は対象外）、changeNature=性質の変更、confirmAnchor=持ち越した位置の確認、
+   * decide=採否、changeNature=性質の変更、confirmAnchor=持ち越した位置の確認、
    * replaceAnchor=持ち越した位置の変更（画面は PDF・画像・動画の紙面を出しているときだけ出す）
    */
   can: {
@@ -274,7 +273,6 @@ export function presentThread<T extends CommentThread>(
     ...thread,
     nature: n.nature,
     natureSource: n.natureSource,
-    reasonRequired: n.reasonRequired,
     can: {
       delete: canDeleteComment(thread.authorId, viewerId, lifecycle, viewer),
       edit: canEditThreadBody(thread, viewerId, lifecycle),

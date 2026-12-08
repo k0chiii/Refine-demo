@@ -109,9 +109,9 @@ const allowed: Record<Resolution, readonly Resolution[]> = {
   resolved: ["accepted"], // 誤って解決済みにした場合の差し戻し
 };
 
-/** 理由が要るか: 不採用・持ち越しで、性質の表が理由を求めるとき（指摘） */
-export function requiresReason(action: DecisionAction, nature: CommentNature): boolean {
-  return natureRules[nature].reasonOnDecline && (action === "rejected" || action === "deferred");
+/** 理由が要るか: 不採用・持ち越し（性質によらない） */
+export function requiresReason(action: DecisionAction): boolean {
+  return action === "rejected" || action === "deferred";
 }
 
 export function decideThread(
@@ -119,16 +119,13 @@ export function decideThread(
   action: DecisionAction,
   reason: string | undefined,
 ): CommentThread {
-  const nature = natureOf(thread);
-  if (natureRules[nature].decision === "none")
-    throw new DomainError("comment_nature_no_decision", { threadId: thread.id });
   if (!allowed[thread.resolution].includes(action)) {
     throw new DomainError("comment_invalid_resolution_transition", {
       from: thread.resolution,
       to: action,
     });
   }
-  if (requiresReason(action, nature) && (reason === undefined || reason.trim() === "")) {
+  if (requiresReason(action) && (reason === undefined || reason.trim() === "")) {
     throw new DomainError("comment_reason_required", { action });
   }
   return { ...thread, resolution: action };

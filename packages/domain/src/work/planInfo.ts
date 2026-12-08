@@ -22,8 +22,6 @@ export const planInfoFieldLabels: Record<PlanInfoField, string> = {
   schedule: "開催日時",
 };
 
-export const PLAN_INFO_BOT_ID = "bot:plan-info";
-
 const MAX_LEN = 200;
 
 function invalid(field: string, reason: string, extra: Record<string, unknown> = {}) {
@@ -60,42 +58,4 @@ export function normalizeRegisteredPlanInfo(
   )
     return any ? out : null;
   return any ? out : undefined;
-}
-
-export type PlanInfoCheckItem = {
-  field: PlanInfoField;
-  ok: boolean;
-  registered: string;
-  /** 版本文側で見つかった抜粋（無ければ空） */
-  excerpt?: string;
-  message: string;
-};
-
-export function planInfoCheckFingerprint(field: PlanInfoField, registered: string): string {
-  return `plan-info|${field}|${registered.normalize("NFKC")}`;
-}
-
-/** 項目ごとのヒューリスティック照合（AI 前処理 / フォールバック。decision 70A） */
-export function checkRegisteredPlanInfoInText(
-  text: string,
-  info: RegisteredPlanInfo,
-): PlanInfoCheckItem[] {
-  const body = text.normalize("NFKC");
-  const items: PlanInfoCheckItem[] = [];
-  for (const field of planInfoFields) {
-    const registered = info[field]?.trim();
-    if (!registered) continue;
-    const needle = registered.normalize("NFKC");
-    const ok = body.includes(needle);
-    items.push({
-      field,
-      ok,
-      registered,
-      ...(ok ? { excerpt: registered } : {}),
-      message: ok
-        ? `${planInfoFieldLabels[field]}は本文と一致しています`
-        : `${planInfoFieldLabels[field]}「${registered}」が本文に見つかりません`,
-    });
-  }
-  return items;
 }

@@ -99,12 +99,11 @@ describe("Convex 統合: コメントの性質（規則・AI・人の変更・�
     expect(await threadAs(cast.creator, hello)).toMatchObject({
       nature: "note",
       natureSource: "rule",
-      can: { decide: false, changeNature: true },
+      can: { decide: true, changeNature: true },
     });
     expect(await threadAs(cast.creator, real)).toMatchObject({
       nature: "finding",
       natureSource: "default",
-      reasonRequired: true,
       can: { decide: true },
     });
     const work = await cast.creator.as.query(api.works.get, { workId });
@@ -210,7 +209,6 @@ describe("Convex 統合: コメントの性質（規則・AI・人の変更・�
     expect(await threadAs(cast.creator, id)).toMatchObject({
       nature: "note",
       natureSource: "ai",
-      can: { decide: false },
     });
     expect(await cachedMatchesRecount()).toMatchObject({ openFinding: 1, autoExcluded: 2 });
   });

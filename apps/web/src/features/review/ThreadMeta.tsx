@@ -1,13 +1,12 @@
 import { figmaDeepLink, type WebAnchorState } from "@mf100/domain";
 import { M3eIcon } from "@m3e/react/icon";
-import { natureLabel, resolutionLabel, severityLabel } from "@/lib/labels";
+import { resolutionLabel, severityLabel } from "@/lib/labels";
 import { StatusText } from "@/ui/Chip";
 import { isClosed, type Thread } from "./thread";
 
 /** カードの状態の行（解決済み・重大・持ち越し・担当・位置が外れた…）を出す必要があるか */
 export function hasThreadMeta(t: Thread, placeState: WebAnchorState | undefined): boolean {
   return (
-    t.nature === "note" ||
     Boolean(t.anchorCarried) ||
     (!isClosed(t) && t.resolution !== "open") ||
     isClosed(t) ||
@@ -37,13 +36,6 @@ export function ThreadMeta({
   const closed = isClosed(t);
   return (
     <div className="thread__meta">
-      {/* お疲れ様だけ性質を出す（校正は出さない）。規則・AI が決めたものは「自動判定」と添える */}
-      {t.nature === "note" ? (
-        <StatusText icon="chat">
-          {natureLabel[t.nature]}
-          {t.natureSource === "rule" || t.natureSource === "ai" ? "・自動判定" : ""}
-        </StatusText>
-      ) : null}
       {placeState === "detached" ? (
         <StatusText tone="error" icon="location_off">
           位置が外れました（要素が見つかりません）

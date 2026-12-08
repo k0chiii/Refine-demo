@@ -19,7 +19,6 @@ import { me } from "./me.ts";
 import { notation } from "./notation.ts";
 import { notificationPrefs } from "./notificationPrefs.ts";
 import { notifications } from "./notifications.ts";
-import { planInfo } from "./planInfo.ts";
 import { presence } from "./presence.ts";
 import { processing } from "./processing.ts";
 import { proofreading } from "./proofreading.ts";
@@ -57,7 +56,6 @@ export const modules = {
   notation,
   notificationPrefs,
   notifications,
-  planInfo,
   presence,
   processing,
   proofreading,

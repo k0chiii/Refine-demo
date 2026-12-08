@@ -48,7 +48,7 @@ export const get = query({
       const artifacts = await app.artifacts.listByRevision(revision.id);
       // 削除されたコメントは出さない（listByRevision は削除済みを含めない。deletedKeepsReplies の古い行も同じ）
       const stored = await app.threads.listByRevision(revision.id);
-      // 採否・性質の変更・持ち越した位置の確認はスレッドごとに決まる（お疲れ様は採否の対象外）
+      // 採否・性質の変更・持ち越した位置の確認はスレッドごとに決まる
       const rights = {
         mayPost: isAllowed("comment.post", authz),
         mayDecide: isAllowed("comment.decide", authz),

@@ -1,8 +1,4 @@
-import {
-  markUnreadNotificationsRead,
-  syncPlanInfoWarnings,
-  type AppContext,
-} from "@mf100/application";
+import { markUnreadNotificationsRead, type AppContext } from "@mf100/application";
 import {
   ACCOUNT_CHANNELS,
   aiBlockReason,
@@ -21,7 +17,6 @@ import {
 import { aiConfig } from "./ai/provider.ts";
 import { executeAiJob } from "./functions/aiWorkflow.ts";
 import { classifyCommentNature } from "./functions/commentNature.ts";
-import { loadUser, principalOf } from "./functions/principal.ts";
 import { indexRule } from "./functions/semanticRules.ts";
 import { type Host, tracked } from "./run.ts";
 import { createSqliteContext } from "./sqlite/context.ts";
@@ -32,14 +27,13 @@ import type { Sql } from "./sqlite/sql.ts";
  * あとで動く仕事。Convex の scheduler.runAfter / workpool に当たる。
  * 積むのはユースケースと同じトランザクションの中（巻き戻れば仕事も消える。Convex の scheduler と同じ性質）。
  * 動かすのは Durable Object の alarm（src/db.ts）で、cron も毎分 1 回拾う（alarm が落ちても止まらない）。
- * feedbackMigration（Convex の手動起動の移行）は実行のコードごと削除済みなので kind を持たない
+ * feedbackMigration（Convex の手動起動の移行）と planInfoSync（企画情報の自動確認）は実行のコードごと削除済みなので kind を持たない
  */
 
 /** 仕事の種類と、その引数（Convex の internal.* の args と同じ） */
 export type Job =
   | { kind: "deliver"; notificationId: string }
   | { kind: "resolveSlack"; userId: string }
-  | { kind: "planInfoSync"; workId: string; userId: string }
   | { kind: "continueMarkAllRead"; recipientId: string; asOf: number }
   | { kind: "indexRule"; ruleId: string }
   | { kind: "aiProofread"; jobId: string }
@@ -275,15 +269,6 @@ async function runJob(
       // 引けなければ未確認のまま（次に送るときに引く）。やり直しは積まない
       await resolveSlackForUser(ctx(), job.userId, host.env, io);
       return DONE;
-    case "planInfoSync":
-      await host.transaction(async () => {
-        const [user] = host.sql.exec("SELECT id FROM users WHERE id = ?", job.userId);
-        if (!user) return;
-        const db = ctx();
-        const principal = await principalOf(db, loadUser(host.sql, job.userId), host.env);
-        await syncPlanInfoWarnings(db, principal, job.workId);
-      });
-      return DONE;
     case "continueMarkAllRead":
       // 続きがあれば、同じトランザクションで次の 1 回分を積む
       await host.transaction(async () => {
@@ -324,6 +309,9 @@ async function runJob(
         job.threadId,
         (fn) => host.transaction(fn),
       );
+      return DONE;
+    default:
+      // 外した仕事（planInfoSync。企画情報の自動確認）の残りは捨てる
       return DONE;
   }
 }

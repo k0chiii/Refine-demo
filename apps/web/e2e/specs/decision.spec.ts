@@ -43,7 +43,7 @@ test.describe("コメントの反映するかどうか", { tag: "@smoke" }, () =
     await expect(page.locator(".thread-panel textarea")).toBeFocused();
   });
 
-  test("お疲れ様コメントには採否のボタンが出ず、制作者が校正コメントに変更すると出て、戻すと消える", async ({
+  test("お疲れ様コメントにも採否のボタンが出て、制作者が性質を変えても出たまま", async ({
     app,
   }) => {
     const { revisionPath } = await submitFirstRevision(app);
@@ -53,10 +53,10 @@ test.describe("コメントの反映するかどうか", { tag: "@smoke" }, () =
     await app.go(revisionPath);
     await app.drawer("コメント");
     const panel = await app.openPanel(app.threads().filter({ hasText: "おつかれさま" }));
-    await expect(panel.locator(".thread__decide")).toHaveCount(0);
+    await expect(panel.locator(".thread__decide")).toHaveCount(1);
     await app.changeNature(panel, "校正コメントに変更");
     await expect(panel.locator(".thread__decide")).toHaveCount(1);
     await app.changeNature(panel, "お疲れ様コメントに変更");
-    await expect(panel.locator(".thread__decide")).toHaveCount(0);
+    await expect(panel.locator(".thread__decide")).toHaveCount(1);
   });
 });

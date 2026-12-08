@@ -41,13 +41,16 @@ async function setup() {
 }
 
 describe("お疲れ様コメント（規則）", () => {
-  it("お疲れ様として保存され、採否の対象外で、校了を止めず、件数に入らない", async () => {
+  it("お疲れ様として保存され、採否は校正と同じにでき、校了を止めず、件数に入らない", async () => {
     const { ctx, work, rev, post } = await setup();
     const t = await post("お疲れ様です！");
     expect(t).toMatchObject({ nature: "note", natureSource: "rule" });
-    await expect(
-      decideThread(ctx, principals.creator, { threadId: t.id, action: "resolved" }),
-    ).rejects.toThrow(code("comment_nature_no_decision"));
+    const decided = await decideThread(ctx, principals.creator, {
+      threadId: t.id,
+      action: "deferred",
+      reason: "次の版で",
+    });
+    expect(decided.resolution).toBe("deferred");
     expect(revisionThreadStatsOf(await ctx.threads.listByRevision(rev.id))).toMatchObject({
       openFinding: 0,
       unresolved: 0,

@@ -185,7 +185,7 @@ export function ThreadPanel({
     setText("");
   };
   const menuId = `tm-${t.id}`;
-  // 採否の操作はサーバーが返すスレッドごとの可否に従う（お疲れ様は採否の対象外）
+  // 採否の操作はサーバーが返すスレッドごとの可否に従う
   const decidable = canDecide && t.can.decide;
   const natureChoices = t.can.changeNature ? natureMenu.filter((n) => n.nature !== t.nature) : [];
   const setNature = useMutation(api.commentNature.setNature);
@@ -203,7 +203,7 @@ export function ThreadPanel({
     natureChoices.length > 0 ||
     onReplaceAnchor !== undefined;
   const showDecide = decidable && !closed && mode !== "rejected" && mode !== "deferred";
-  const showResolve = canResolve && !canDecide && t.nature !== "note" && !closed;
+  const showResolve = canResolve && !canDecide && !closed;
   const [confirmDelete, setConfirmDelete] = useState(false);
   const doDelete = useAction(async () => {
     await onDelete();
@@ -513,7 +513,7 @@ export function ThreadPanel({
             <div className="thread__form">
               <M3eFormField variant="outlined" hideSubscript="always" className="thread__field">
                 <label slot="label" htmlFor={`${t.id}-${mode}`}>
-                  {`${decisionLabel[mode]}理由（${t.reasonRequired ? "必須" : "任意"}）`}
+                  {`${decisionLabel[mode]}理由（必須）`}
                 </label>
                 <textarea
                   id={`${t.id}-${mode}`}
@@ -524,12 +524,7 @@ export function ThreadPanel({
                   onChange={(e) => setText(e.target.value)}
                   onKeyDown={(e) => {
                     if (e.key === "Escape") setMode(null);
-                    if (
-                      e.key === "Enter" &&
-                      (e.metaKey || e.ctrlKey) &&
-                      (text.trim() || !t.reasonRequired)
-                    )
-                      void submit();
+                    if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && text.trim()) void submit();
                   }}
                 />
               </M3eFormField>
@@ -540,7 +535,7 @@ export function ThreadPanel({
                 </M3eButton>
                 <M3eButton
                   variant="filled"
-                  disabled={pending === true || (t.reasonRequired && !text.trim())}
+                  disabled={pending === true || !text.trim()}
                   onClick={() => void submit()}
                 >
                   {decisionAction[mode]}

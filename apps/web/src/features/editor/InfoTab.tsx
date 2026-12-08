@@ -573,12 +573,6 @@ export function InfoTab({
               <span>未対応の指摘 {blocking} 件</span>
             </div>
           ) : null}
-          {/* 規則・AI がお疲れ様にしたもの（校了を止めない）。誤りが無いか校了者が見られるように件数を出す */}
-          {candidate && candidate.autoExcludedCount > 0 ? (
-            <div className="alert--info alert" data-testid="finalize-auto-excluded">
-              <span>自動判定のお疲れ様コメント {candidate.autoExcludedCount} 件</span>
-            </div>
-          ) : null}
           {candidate && candidate.openBotCount > 0 ? (
             <>
               <div className="alert--warn alert">

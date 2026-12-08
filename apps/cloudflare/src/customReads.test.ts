@@ -751,25 +751,6 @@ describe("approvals:confirmationStatus", () => {
   });
 });
 
-describe("planInfo:check", () => {
-  it("校正に関わる人だけが呼べる。本文は版のものだけで、呼び手の文は受け取らない", async () => {
-    const w = world();
-    const { workId } = await submittedRevision(w);
-    await w.call(
-      "works:update",
-      { workId, patch: { registeredPlanInfo: { name: "夏祭り" } } },
-      "u_manager",
-    );
-    await idOf(w, "u_stranger");
-    expect((await w.fail("planInfo:check", { workId }, "u_stranger")).status).toBe(403);
-    expect(await w.call("planInfo:check", { workId }, "u_manager")).toEqual({
-      created: 0,
-      skipped: "no_text",
-    });
-    expect((await w.fail("planInfo:check", { workId, text: "秋" }, "u_manager")).status).toBe(400);
-  });
-});
-
 describe("push:config", () => {
   it("鍵（公開鍵・秘密鍵・連絡先）が揃えば公開鍵だけ返し、欠ければ null", async () => {
     expect(await world().call("push:config", {}, "u_creator")).toBeNull();
