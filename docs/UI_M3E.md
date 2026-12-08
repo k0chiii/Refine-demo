@@ -994,7 +994,7 @@ W-01〜W-14・W-16・W-17・W-19〜W-22 を直した（W-15・W-18・W-23・W-24
 - 押すと「**版を提出する制作物**」を選ぶ。PC は M3E のダイアログ、compact はボトムシート（既存の `ui/ActionSheet` に補助テキストと空状態を足して使う）。行は「題名」と「媒体・いまの版（受付中なら『第n版が受付中』）・納期」。並びは納期の近い順
 - 選んだら: PDF・画像・Web などの添付は**その場で版提出ダイアログ**（`features/upload/SubmitDialog`。制作物ごとに作り直し、前の制作物で選んだファイルを持ち越さない）。文章は文章エディタ（`/works/$workId/write`）、SNS 投稿は投稿の編集（`/post`）へ移る
 - **提出できる制作物が無い人には FAB を出さない**（校正だけの人・主管だけの人）。万一開いた後に無くなったら M3 の空状態「版を提出できる制作物はありません」と理由を出す
-- 判定は domain の `isSubmitTarget`: 既存の提出の権限（`revision.submit`。制作者または edit 委任）と進行中（`prepareSubmission` が拒否しない状態）を**必ず**確かめ、その上で `SubmitTargetPolicy` で狭める。既定は「職責として制作者の制作物だけ」「受付中の版があっても出す（新しい版で受付中の版は新版提出で閉じる）」。提出の入口は `submitRouteFor`（文章 → write、SNS → post、ほか → upload）。application の `listSubmitTargets` が候補を作り、Convex の `home.submitTargets` はアダプタ
+- 判定は domain の `isSubmitTarget`: 既存の提出の権限（`revision.submit`。制作者・統括・校了者または edit 委任）と進行中（`prepareSubmission` が拒否しない状態）を**必ず**確かめ、その上で `SubmitTargetPolicy` で狭める。既定は「職責として制作者の制作物だけ」「受付中の版があっても出す（新しい版で受付中の版は新版提出で閉じる）」。提出の入口は `submitRouteFor`（文章 → write、SNS → post、ほか → upload）。application の `listSubmitTargets` が候補を作り、Convex の `home.submitTargets` はアダプタ
 - 「**制作物を登録**」は登録権限（Nogiku の組織権限 `works:create` と `approvers:assign`。`me.canCreateWorks` と `me.canAssignApprovers` で出し分け、認可はサーバーで別に確かめる）のある人だけ、**制作物の一覧のアプリバーの操作**（アイコンボタン `note_add`）に置く。ダイアログは従来どおり（`?new=1`）
 
 ### 制作物の一括登録（管理 › 制作物）
